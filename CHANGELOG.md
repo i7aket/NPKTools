@@ -74,7 +74,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   beside the field.
 
 - Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became
-  0.45 ppm and the water was read as almost pure.
+  0.45 ppm and the water was read as almost pure. A converted reading is still yours: picking a water type
+  does not replace it.
 - Opening somebody's link no longer replaces the setup this browser remembers. The link's setup is shown
   under a notice and is saved only when you press **Keep this one**; **Back to mine** returns to yours.
 
@@ -98,6 +99,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   salt after a reload.
 - Clearing the reservoir volume asks for one. With acidification on it used to stop the app, and a reload
   in that state lost the whole target.
+- A link carrying a number too large to hold (`1e999`) opens without that number. It was read as infinity, which
+  cannot be saved, and the page stopped.
 - A concentrate tank that will set as gypsum is no longer passed in silence. Calcium from any salt is checked
   against the sulfate and phosphate of every other salt in its tank; before, a salt carrying both calcium and
   phosphate was skipped, and the calculator's own first recipe has one. The check now goes by strength, so a

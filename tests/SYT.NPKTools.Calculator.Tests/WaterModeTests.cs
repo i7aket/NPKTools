@@ -230,22 +230,71 @@ public class WaterModeTests
     }
 
     /// <summary>
-    /// A whole-number ppm reading survives a look at the other scale and back.
+    /// A reading survives a look at another scale and back. The figures are the ones that sit next to a
+    /// preset's own, 235 and 330 ppm, or land on it once rounded.
     /// </summary>
     [Theory]
-    [InlineData(EcUnit.Ppm500, 333)]
-    [InlineData(EcUnit.Ppm700, 333)]
+    [InlineData(EcUnit.Ppm500, 333, EcUnit.MilliSiemensPerCm)]
+    [InlineData(EcUnit.Ppm500, 236, EcUnit.MilliSiemensPerCm)]
+    [InlineData(EcUnit.Ppm500, 236, EcUnit.Ppm700)]
+    [InlineData(EcUnit.Ppm700, 333, EcUnit.MilliSiemensPerCm)]
+    [InlineData(EcUnit.Ppm700, 329, EcUnit.MilliSiemensPerCm)]
+    [InlineData(EcUnit.Ppm700, 331, EcUnit.MilliSiemensPerCm)]
+    [InlineData(EcUnit.Ppm700, 331, EcUnit.Ppm500)]
+    [InlineData(EcUnit.MilliSiemensPerCm, 0.47, EcUnit.Ppm500)]
     [Trait("Category", "Unit")]
-    public void ChangeEcUnit_ThereAndBack_KeepsTheReading(EcUnit unit, double reading)
+    public void ChangeEcUnit_ThereAndBack_KeepsTheReading(EcUnit unit, double reading, EcUnit other)
     {
         CalculatorModel model = new() { WaterEcUnit = unit, WaterEc = reading };
 
-        model.ChangeEcUnit(EcUnit.MilliSiemensPerCm);
+        model.ChangeEcUnit(other);
         double inBetween = model.WaterEc;
         model.ChangeEcUnit(unit);
 
-        inBetween.Should().BeLessThan(1);
+        inBetween.Should().NotBe(reading);
         model.WaterEc.Should().Be(reading);
+    }
+
+    /// <summary>
+    /// A typed reading is still the grower's own on another scale. Taken for a suggestion, 236 ppm would
+    /// become the hard-water figure on picking that type, with twice the calcium that is in the water.
+    /// </summary>
+    [Theory]
+    [InlineData(EcUnit.Ppm500, 236, EcUnit.MilliSiemensPerCm, 0.472)]
+    [InlineData(EcUnit.Ppm500, 236, EcUnit.Ppm700, 330)]
+    [InlineData(EcUnit.Ppm700, 329, EcUnit.MilliSiemensPerCm, 0.47)]
+    [InlineData(EcUnit.Ppm700, 331, EcUnit.MilliSiemensPerCm, 0.473)]
+    [InlineData(EcUnit.MilliSiemensPerCm, 0.47, EcUnit.Ppm500, 235)]
+    [Trait("Category", "Unit")]
+    public void SeedReadingFromPreset_AfterAChangeOfUnit_LeavesATypedReadingAlone(
+        EcUnit unit, double reading, EcUnit other, double converted)
+    {
+        CalculatorModel model = new() { WaterEcUnit = unit, WaterEc = reading };
+
+        model.ChangeEcUnit(other);
+        model.WaterPresetId = WaterPreset.CalciumBicarbonateHard.Id;
+        model.SeedReadingFromPreset();
+
+        model.WaterEc.Should().Be(converted);
+    }
+
+    /// <summary>
+    /// Clearing a converted reading gives the field back to the suggestions.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SeedReadingFromPreset_AfterClearingAConvertedReading_SuggestsAgain()
+    {
+        CalculatorModel model = new() { WaterEc = 0.47 };
+        model.ChangeEcUnit(EcUnit.Ppm500);
+
+        model.WaterEc = 0;
+        model.SeedReadingFromPreset();
+        model.WaterEc.Should().Be(235);
+
+        model.WaterPresetId = WaterPreset.CalciumBicarbonateHard.Id;
+        model.SeedReadingFromPreset();
+        model.WaterEc.Should().Be(446);
     }
 
     /// <summary>

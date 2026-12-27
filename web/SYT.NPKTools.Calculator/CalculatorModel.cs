@@ -275,16 +275,23 @@ public sealed class CalculatorModel
     /// </remarks>
     public void SeedReadingFromPreset()
     {
-        bool untouched = WaterEc <= 0 || WaterPreset.All.Any(p => IsNominal(p, WaterEc));
-
-        if (untouched)
+        if (WaterEc <= 0 || SuggestedBy is not null)
         {
             WaterEc = FromMicroSiemens(Preset.NominalMicroSiemensPerCm);
+            _converted = null;
         }
     }
 
+    // What a typed reading became on another scale, and the water it stood for. Rounded to whole ppm,
+    // 0.47 mS/cm turns into 235, which is also what a preset suggests: the figure alone cannot tell.
+    private (double Reading, double MicroSiemens)? _converted;
+
+    // The preset whose nominal figure the reading still is, or null when somebody typed it.
+    private WaterPreset? SuggestedBy =>
+        WaterEc == _converted?.Reading ? null : WaterPreset.All.FirstOrDefault(p => IsNominal(p, WaterEc));
+
     private bool IsNominal(WaterPreset preset, double reading) =>
-        Math.Abs(reading - FromMicroSiemens(preset.NominalMicroSiemensPerCm)) < 0.005;
+        Math.Abs(reading - FromMicroSiemens(preset.NominalMicroSiemensPerCm)) < 0.0005;
 
     /// <summary>
     /// Switches the meter's scale and rewrites the reading in it, so the water stays the same.
@@ -294,11 +301,15 @@ public sealed class CalculatorModel
     {
         // A suggested reading is converted from the preset rather than from its own rounded figure, so
         // that it is still recognised as a suggestion afterwards.
-        double microSiemens = WaterPreset.All.FirstOrDefault(p => IsNominal(p, WaterEc))
-            ?.NominalMicroSiemensPerCm ?? WaterMicroSiemensPerCm;
+        WaterPreset? suggestedBy = SuggestedBy;
+        double microSiemens = suggestedBy?.NominalMicroSiemensPerCm
+            ?? (_converted is { } earlier && earlier.Reading == WaterEc
+                ? earlier.MicroSiemens
+                : WaterMicroSiemensPerCm);
 
         WaterEcUnit = unit;
         WaterEc = FromMicroSiemens(microSiemens);
+        _converted = suggestedBy is null ? (WaterEc, microSiemens) : null;
     }
 
     // Three decimals of mS/cm, because a ppm reading converted to two would come back as another number.

@@ -288,4 +288,21 @@ public class DraftTests
 
         model.Selected.Should().BeEquivalentTo([.. model.BuiltInNames, "One"]);
     }
+
+    /// <summary>
+    /// A number no double can hold is left out. Read as infinity it got as far as the save, which throws,
+    /// so a link could stop the page.
+    /// </summary>
+    [Theory]
+    [InlineData("cs=One%7EKNO3%7EA%7E%7E1e999")]
+    [InlineData("w=Ca:1e999")]
+    [InlineData("c=1e999")]
+    [Trait("Category", "Unit")]
+    public void Open_ForALinkWithAnInfiniteNumber_CanStillBeSaved(string part)
+    {
+        CalculatorModel model = new();
+        model.Open("#v=2&t=K%3D200%20L%3D100&" + part, null);
+
+        model.Invoking(m => m.Capture().ToJson()).Should().NotThrow();
+    }
 }

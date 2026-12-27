@@ -341,7 +341,7 @@ public sealed class CalculatorState
                 {
                     string[] halves = form.Split(':', 2);
                     if (halves.Length == 2 &&
-                        double.TryParse(halves[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double percent))
+                        TryNumber(halves[1], out double percent))
                     {
                         salt.Percentages[halves[0]] = percent;
                     }
@@ -349,8 +349,8 @@ public sealed class CalculatorState
             }
 
             if (fields.Length > 4 &&
-                double.TryParse(fields[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double solubility) &&
-                double.IsFinite(solubility) && solubility > 0)
+                TryNumber(fields[4], out double solubility) &&
+                solubility > 0)
             {
                 salt.SolubilityGramsPerLitre = solubility;
             }
@@ -364,7 +364,7 @@ public sealed class CalculatorState
             {
                 string[] halves = entry.Split(':', 2);
                 if (halves.Length == 2 &&
-                    double.TryParse(halves[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                    TryNumber(halves[1], out double value))
                 {
                     state.Water[halves[0]] = value;
                 }
@@ -372,7 +372,7 @@ public sealed class CalculatorState
         }
 
         if (parts.TryGetValue("c", out string? concentrate) &&
-            double.TryParse(concentrate, NumberStyles.Float, CultureInfo.InvariantCulture, out double litres))
+            TryNumber(concentrate, out double litres))
         {
             state.ConcentrateLiters = litres;
         }
@@ -422,9 +422,13 @@ public sealed class CalculatorState
         }
     }
 
+    // "1e999" parses, as infinity, and JSON has no way to write that: the page would throw on the next save.
+    private static bool TryNumber(string raw, out double value) =>
+        double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+
     private static double? Number(Dictionary<string, string> parts, string key) =>
         parts.TryGetValue(key, out string? raw) &&
-        double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+        TryNumber(raw, out double value)
             ? value
             : null;
 }
