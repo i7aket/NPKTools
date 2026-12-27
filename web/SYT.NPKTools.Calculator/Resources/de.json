@@ -139,7 +139,7 @@
   "recipe.th.grams": "Gramm",
   "recipe.th.tank": "Behälter",
   "recipe.total": "Gesamt",
-  "recipe.substitute": "Oder die gleiche Menge (Gewicht) {0}: Die Zusammensetzung ist gleich.",
+  "recipe.substitute": "Oder das gleiche Gewicht an {0}: Die Zusammensetzung ist gleich.",
   "recipe.inReservoir": "Im Behälter — Salze plus Ausgangswasser",
   "recipe.th.element": "Element",
   "recipe.th.target": "Ziel",
