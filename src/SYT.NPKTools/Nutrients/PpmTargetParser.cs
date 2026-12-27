@@ -36,7 +36,8 @@ public sealed class PpmTargetParser : IPpmTargetParser
     /// <summary>
     /// Parses the provided string input into a PpmTarget object. Each pair in the input string
     /// should be in the format "element=value". The method checks for correct formatting, 
-    /// validates elements against a set list, and handles duplicates appropriately.
+    /// validates elements against a set list, and handles duplicates appropriately. Elements the string
+    /// does not mention are listed in <see cref="PpmTarget.Unset"/>, so "S=0" and no S at all stay apart.
     /// </summary>
     /// <param name="input">The input string containing the element-value pairs.</param>
     /// <returns>A PpmTarget object populated based on the input string.</returns>
@@ -87,7 +88,10 @@ public sealed class PpmTargetParser : IPpmTargetParser
             new SeleniumPpmTarget(values.GetValueOrDefault(Names.Se, 0)),
             new SodiumPpmTarget(values.GetValueOrDefault(Names.Na, 0)),
             new WaterVolumeLitersPpmTarget(values.GetValueOrDefault(Names.Liters, 1))
-        );
+        )
+        {
+            Unset = ElementGroups.All.Where(element => !values.ContainsKey(element)).ToHashSet()
+        };
 
         return ppmTarget;
     }

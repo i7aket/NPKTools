@@ -63,25 +63,13 @@ public static class PpmTargetExtensions
         double se = Deduct(Names.Se, target.Se.Value, water.Selenium.Value, excesses);
         double na = Deduct(Names.Na, target.Na.Value, water.Sodium.Value, excesses);
 
-        PpmTarget adjusted = new PpmTargetBuilder()
-            .AddN(n)
-            .AddP(p)
-            .AddK(k)
-            .AddCa(ca)
-            .AddMg(mg)
-            .AddS(s)
-            .AddFe(fe)
-            .AddCu(cu)
-            .AddMn(mn)
-            .AddZn(zn)
-            .AddB(b)
-            .AddMo(mo)
-            .AddCl(cl)
-            .AddSi(si)
-            .AddSe(se)
-            .AddNa(na)
-            .AddLiters(target.Liters.Value)
-            .Build();
+        PpmTarget adjusted = new(
+            new(n), new(p), new(k), new(ca), new(mg), new(s),
+            new(fe), new(cu), new(mn), new(zn), new(b), new(mo), new(cl), new(si), new(se), new(na),
+            target.Liters)
+        {
+            Unset = target.Unset
+        };
 
         return new WaterAdjustedTarget(adjusted, excesses);
     }

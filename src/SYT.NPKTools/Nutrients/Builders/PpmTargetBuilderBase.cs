@@ -32,7 +32,10 @@ public class PpmTargetBuilderBase<TBuilder> : BuilderBase<TBuilder>
             new SeleniumPpmTarget(Se),
             new SodiumPpmTarget(Na),
             new WaterVolumeLitersPpmTarget(Liters)
-        );
+        )
+        {
+            Unset = ElementGroups.All.Where(element => !PropertiesSet.Contains(element)).ToHashSet()
+        };
     }
 
     public TBuilder AddN(double value) => SetValue(ref N, value, nameof(N));

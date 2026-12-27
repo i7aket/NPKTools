@@ -94,6 +94,17 @@ public sealed class PpmTarget
     public WaterVolumeLitersPpmTarget Liters { get; }
 
     /// <summary>
+    /// Gets the elements this target says nothing about. Their value reads as zero, which is not the same as asking
+    /// for zero.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="PpmTargetParser"/> and <see cref="PpmTargetBuilder"/> fill this in; a target constructed directly
+    /// sets every element. <see cref="Recipes.RecipeFinder"/> tells the two apart. The older
+    /// <see cref="IFertilizerOptimizationService"/> does not: it reads both as zero.
+    /// </remarks>
+    public IReadOnlySet<string> Unset { get; init; } = new HashSet<string>();
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="PpmTarget"/> class.
     /// </summary>
     /// <param name="n">Nitrogen (N) target in ppm.</param>
