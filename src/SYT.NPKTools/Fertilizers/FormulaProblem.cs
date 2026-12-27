@@ -36,6 +36,12 @@ public enum FormulaProblemKind
     /// a name as well as a formula, and kept here so a caller has one thing to switch on.
     /// </summary>
     NameMissing,
+
+    /// <summary>The formula is longer than <see cref="ChemicalFormula.MaxLength"/>.</summary>
+    TooLong,
+
+    /// <summary>A number, or the count it multiplies out to, is larger than any formula could mean.</summary>
+    NumberTooLarge,
 }
 
 /// <summary>

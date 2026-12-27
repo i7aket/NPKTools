@@ -350,7 +350,7 @@ public sealed class CalculatorState
 
             if (fields.Length > 4 &&
                 double.TryParse(fields[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double solubility) &&
-                solubility > 0)
+                double.IsFinite(solubility) && solubility > 0)
             {
                 salt.SolubilityGramsPerLitre = solubility;
             }

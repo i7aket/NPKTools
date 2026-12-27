@@ -10,8 +10,14 @@ namespace SYT.NPKTools.Optimization;
 /// This class translates user-defined nutrient targets and fertilizer data
 /// into an optimization problem that can be solved algorithmically.
 /// </summary>
+/// <remarks>
+/// Fertilizers with exactly the same composition and price are one variable: the first is offered to the solver,
+/// and the rest are reported as <see cref="Solution.Substitutes"/> of the solutions that use it.
+/// </remarks>
 public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
 {
+    private static readonly FertilizerAttributesComparer SameComposition = new();
+
     /// <summary>
     /// Creates an optimization problem from given nutrient targets, a collection of fertilizers,
     /// and solution finder settings. This method sets up the necessary variables,
@@ -20,7 +26,7 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
     /// <param name="target">The target nutrient levels to be achieved.</param>
     /// <param name="sourceCollection">The collection of fertilizers available for use.</param>
     /// <param name="settings">Settings that influence the optimization process, such as tolerance levels and cost considerations.</param>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <exception cref="InvalidOperationException">Thrown when two fertilizers share an identifier.</exception>
     /// <returns>An OptimizationProblem object configured with all necessary variables and constraints.</returns>
     public OptimizationProblem CreateOptimizationProblem(PpmTarget target,
         IReadOnlyList<Fertilizer> sourceCollection, SolutionFinderSettings settings)
@@ -30,14 +36,16 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
         ThrowIf.NullOrEmpty(sourceCollection);
 
         OptimizationProblem problem = new();
-        HashSet<Fertilizer> fertilizerSet = new HashSet<Fertilizer>(new FertilizerAttributesComparer());
         HashSet<Guid> idsSet = [];
         foreach (Fertilizer fertilizer in sourceCollection)
         {
             if (!idsSet.Add(fertilizer.RefId.Value))
                 throw new InvalidOperationException($"Duplicate fertilizer ID detected: {fertilizer.RefId.Value}.");
-            ThrowIf.Duplicate(fertilizerSet, fertilizer);
+        }
 
+        List<Fertilizer> candidates = [.. sourceCollection.Distinct<Fertilizer>(SameComposition)];
+        foreach (Fertilizer fertilizer in candidates)
+        {
             string fertilizerIdKey = fertilizer.RefId.Value.ToString();
             problem.Variables[fertilizerIdKey] = 0;
             problem.Objective.Coefficients[fertilizerIdKey] = fertilizer.Price.Value;
@@ -66,7 +74,7 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
         {
             if (element.Value.accuracy == 0) continue;
             Dictionary<string, double> constraintCoefficients = new();
-            foreach (Fertilizer fertilizer in sourceCollection)
+            foreach (Fertilizer fertilizer in candidates)
             {
                 double nutrientValue = element.Key switch
                 {
@@ -114,10 +122,10 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
     /// <param name="originalSourceCollection">The original collection of fertilizers used in the optimization.</param>
     /// <param name="waterLiters">The amount of water to be used with the fertilizers, affecting the final solution concentrations.</param>
     /// <returns>
-    /// A Solution object detailing the types and quantities of fertilizers to be used,
-    /// or null when every fertilizer came back with a zero quantity.
+    /// A Solution object detailing the types and quantities of fertilizers to be used. It is empty when every
+    /// fertilizer came back with a zero quantity, which means the target needs nothing added.
     /// </returns>
-    public Solution? CreateSolution(Dictionary<string, double> solutionValues,
+    public Solution CreateSolution(Dictionary<string, double> solutionValues,
         IReadOnlyList<Fertilizer> originalSourceCollection, double waterLiters = 1)
     {
         ThrowIf.NullOrEmpty(solutionValues);
@@ -125,6 +133,7 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(waterLiters);
 
         List<Fertilizer> selected = [];
+        List<Fertilizer> substitutes = [];
         foreach (KeyValuePair<string, double> item in solutionValues)
         {
             Guid itemId = Guid.Parse(item.Key);
@@ -134,15 +143,17 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
 
             ArgumentNullException.ThrowIfNull(fertilizerOptimizationModel);
             ArgumentOutOfRangeException.ThrowIfNegative(item.Value);
-            if (item.Value == 0) continue;
 
-            FertilizerWeight weight =
-                new FertilizerWeight(Math.Round(item.Value, OptimizationSettings.RoundingPrecision));
-            selected.Add(fertilizerOptimizationModel.With(new FertilizerWeight(weight.Value * waterLiters)));
+            double gramsPerLiter = Math.Round(item.Value, OptimizationSettings.RoundingPrecision);
+            if (gramsPerLiter == 0) continue;
+
+            FertilizerWeight weight = new(gramsPerLiter * waterLiters);
+            selected.Add(fertilizerOptimizationModel.With(weight));
+            substitutes.AddRange(originalSourceCollection
+                .Where(f => f.RefId.Value != itemId && SameComposition.Equals(f, fertilizerOptimizationModel))
+                .Select(f => f.With(weight)));
         }
 
-        return selected.Count == 0
-            ? null
-            : new Solution(selected, waterLiters);
+        return new Solution(selected, waterLiters) { Substitutes = substitutes };
     }
 }

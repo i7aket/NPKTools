@@ -36,6 +36,8 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
         .AddFe(1).AddCu(1).AddMn(1).AddZn(1).AddB(1).AddMo(1).AddSi(1).AddSe(1)
         .Build();
 
+    private static readonly Solutions NothingToAdd = new([]) { NothingToAdd = true };
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FertilizerOptimizationService"/> class.
     /// </summary>
@@ -59,7 +61,10 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
     /// </summary>
     /// <param name="target">The target ppm values for macro nutrients.</param>
     /// <param name="cancellationToken">Token used to cancel the search.</param>
-    /// <returns>The distinct solutions found, or <see cref="Solutions.Empty"/> when there are none.</returns>
+    /// <returns>
+    /// The distinct solutions found. Empty when there are none, with <see cref="Solutions.NothingToAdd"/> saying
+    /// whether that is because none are needed.
+    /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="target"/> is null.</exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is signalled.</exception>
     public Solutions FindMacroSolutions(PpmTarget target, CancellationToken cancellationToken = default)
@@ -68,9 +73,16 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
 
         IReadOnlyList<IReadOnlyList<Fertilizer>> bundle = _fertilizerBundleRepository.Macro();
 
-        List<Solution> found = [];
-        found.AddRange(Solve(bundle, MacroSettings, target, cancellationToken));
-        found.AddRange(Solve(bundle, MacroSettingsWithoutSulfur, target, cancellationToken));
+        // "Nothing to add" is only ever read from the pass that honours sulfur. The other one ignores it, so it
+        // would call a target of sulfur alone already met.
+        List<Solution> found = Solve(bundle, MacroSettings, target, cancellationToken);
+        if (NeedsNothing(found))
+        {
+            return NothingToAdd;
+        }
+
+        found.AddRange(Solve(bundle, MacroSettingsWithoutSulfur, target, cancellationToken)
+            .Where(solution => solution.Count > 0));
 
         return Distinct(found);
     }
@@ -80,7 +92,10 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
     /// </summary>
     /// <param name="target">The target ppm values for micro nutrients.</param>
     /// <param name="cancellationToken">Token used to cancel the search.</param>
-    /// <returns>The distinct solutions found, or <see cref="Solutions.Empty"/> when there are none.</returns>
+    /// <returns>
+    /// The distinct solutions found. Empty when there are none, with <see cref="Solutions.NothingToAdd"/> saying
+    /// whether that is because none are needed.
+    /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="target"/> is null.</exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is signalled.</exception>
     public Solutions FindMicroSolutions(PpmTarget target, CancellationToken cancellationToken = default)
@@ -89,7 +104,9 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
 
         IReadOnlyList<IReadOnlyList<Fertilizer>> bundle = _fertilizerBundleRepository.Micro();
 
-        return Distinct(Solve(bundle, MicroSettings, target, cancellationToken));
+        List<Solution> found = Solve(bundle, MicroSettings, target, cancellationToken);
+
+        return NeedsNothing(found) ? NothingToAdd : Distinct(found);
     }
 
     /// <summary>
@@ -109,6 +126,10 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
             FindMacroSolutions(target, cancellationToken),
             FindMicroSolutions(target, cancellationToken));
     }
+
+    // A price is always positive, so the optimizer adds no salt only when the target asks for none — and then
+    // every bundle says the same.
+    private static bool NeedsNothing(List<Solution> found) => found.Exists(solution => solution.Count == 0);
 
     private List<Solution> Solve(IReadOnlyList<IReadOnlyList<Fertilizer>> bundle,
         SolutionFinderSettings settings,

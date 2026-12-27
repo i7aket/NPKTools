@@ -222,6 +222,9 @@ public sealed class CalculatorModel
     /// <summary>Litres in each concentrate tank. Null means the caller does not want a concentrate.</summary>
     public double? ConcentrateLiters { get; set; } = 1;
 
+    /// <summary>Whether two tanks this size hold more than the reservoir they are meant to go into.</summary>
+    public bool ConcentrateTooLarge => ConcentrateLiters * 2 > Liters;
+
     /// <summary>How the source water is being described.</summary>
     public WaterInputMode Mode { get; set; } = WaterInputMode.Osmosis;
 
@@ -355,6 +358,22 @@ public sealed class CalculatorModel
     public IReadOnlyList<NutrientExcess> Excesses { get; private set; } = [];
     public IReadOnlyList<string> UncoveredElements { get; private set; } = [];
     public IReadOnlyList<RecipeView> Recipes { get; private set; } = [];
+
+    /// <summary>
+    /// Whether there is no recipe because the water already supplies everything the target asks for,
+    /// micronutrients included. False when the target asks for nothing.
+    /// </summary>
+    public bool NothingToAdd { get; private set; }
+
+    /// <summary>
+    /// What the water leaves short when no macronutrient is needed: elements the target asks for and this
+    /// calculator does not work out a dose for. Empty in every other case.
+    /// </summary>
+    public IReadOnlyList<string> MissingElements { get; private set; } = [];
+
+    /// <summary>Whether the target asks for no element at all.</summary>
+    public bool TargetIsEmpty => TargetFields.Values.All(ppm => ppm <= 0);
+
     public bool HasRun { get; private set; }
 
     /// <summary>
@@ -400,6 +419,8 @@ public sealed class CalculatorModel
         HasRun = true;
         Error = null;
         ErrorKey = null;
+        NothingToAdd = false;
+        MissingElements = [];
         Recipes = [];
         Excesses = [];
         UncoveredElements = [];
@@ -463,6 +484,17 @@ public sealed class CalculatorModel
 
         Solutions found = new FertilizerOptimizationService(_optimizer, bundles)
             .FindMacroSolutions(adjusted.Target);
+
+        if (found.NothingToAdd)
+        {
+            // That is the macronutrient search's answer, and it never looked at these.
+            MissingElements =
+            [
+                .. ElementGroups.Micro.Append("Na").Where(symbol => ValueOf(adjusted.Target, symbol) > 0)
+            ];
+            NothingToAdd = MissingElements.Count == 0 && !TargetIsEmpty;
+            return;
+        }
 
         if (found.Count == 0)
         {
@@ -680,6 +712,14 @@ public sealed class CalculatorModel
         return builder.Build();
     }
 
+    // The published figures plus whatever the grower copied off their own bags. A file can carry any number,
+    // and one that is not a quantity leaves the salt unchecked rather than stopping the page.
+    private SolubilityTable Solubility() => _customSalts
+        .Where(salt => salt.SolubilityGramsPerLitre > 0)
+        .Aggregate(
+            SolubilityTable.Default,
+            (table, salt) => table.With(salt.Name.Trim(), salt.SolubilityGramsPerLitre!.Value));
+
     private RecipeView Describe(Solution mix)
     {
         // Measured, not assumed: the ppm comes back through the same calculator the library uses, and
@@ -688,9 +728,9 @@ public sealed class CalculatorModel
         Ppm inTank = fromSalts.Plus(_effectiveWater);
 
         ConcentratePlan? plan = null;
-        if (ConcentrateLiters is > 0 && ConcentrateLiters < mix.WaterLiters)
+        if (ConcentrateLiters is > 0 && ConcentrateLiters * 2 <= mix.WaterLiters)
         {
-            plan = mix.AsConcentrate(ConcentrateLiters.Value);
+            plan = mix.AsConcentrate(ConcentrateLiters.Value, Solubility());
         }
 
         return new RecipeView(

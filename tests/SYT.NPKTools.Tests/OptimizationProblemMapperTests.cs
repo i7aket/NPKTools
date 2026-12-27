@@ -986,24 +986,108 @@ public class OptimizationProblemMapperTests
         Assert.Throws<ArgumentException>(() => Mapper.CreateSolution(solution, sourceCollection));
     }
 
+    /// <summary>
+    /// Two bags of the same salt under two names is an ordinary shelf, not a mistake. It used to throw; now the
+    /// first is the variable and the second never reaches the solver, where it would be the same column twice.
+    /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void CreateOptimizationProblem_WithDuplicateFertilizerAttributes_ThrowsInvalidOperationException()
+    public void CreateOptimizationProblem_WithTwoSaltsOfTheSameComposition_KeepsTheFirst()
     {
         // Arrange
-        IReadOnlyList<Fertilizer> sourceCollection = new List<Fertilizer>()
+        Fertilizer[] shelf = TwoBagsOfCalciumNitrate();
+        PpmTarget target = new PpmTargetBuilder().AddN(110).Build();
+        SolutionFinderSettings settings = new SolutionFinderSettingsBuilder().AddN(1).Build();
+
+        // Act
+        OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, shelf, settings);
+
+        // Assert
+        string first = shelf[0].RefId.Value.ToString();
+        Assert.Equal([first], problem.Variables.Keys);
+        Assert.Equal([first], problem.Objective.Coefficients.Keys);
+        Assert.Equal([first], Assert.Single(problem.Constraints).Coefficients.Keys);
+    }
+
+    /// <summary>
+    /// The bag that was left out is named, with the weight that would replace the one used, so nobody is left
+    /// wondering why a salt they ticked is in no recipe.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CreateSolution_WithTwoSaltsOfTheSameComposition_ReportsTheSecondAsASubstitute()
+    {
+        // Arrange
+        Fertilizer other = new FertilizerBuilder().AddName("Epsom").AddMgNonChelated(9.86).AddS(13.01).Build();
+        Fertilizer[] shelf = [.. TwoBagsOfCalciumNitrate(), other];
+        Dictionary<string, double> weights = new()
         {
-            new FertilizerBuilder().AddId(Guid.NewGuid()).AddNo3(11).AddCaNonChelated(16).Build(),
-            new FertilizerBuilder().AddId(Guid.NewGuid()).AddNo3(11).AddCaNonChelated(16).Build()
+            [shelf[0].RefId.Value.ToString()] = 0.5,
+            [other.RefId.Value.ToString()] = 0.25,
         };
 
-        PpmTarget target = new PpmTargetBuilder().Build();
-        SolutionFinderSettings settings = new SolutionFinderSettingsBuilder().Build();
+        // Act
+        Solution? solution = Mapper.CreateSolution(weights, shelf, 10);
 
-        // Act & Assert
-        Assert.Throws<InvalidOperationException>(() =>
-            Mapper.CreateOptimizationProblem(target, sourceCollection, settings));
+        // Assert
+        Assert.Equal(["Bag one", "Epsom"], solution!.Select(f => f.Name.Value));
+        Fertilizer substitute = Assert.Single(solution!.Substitutes);
+        Assert.Equal("Bag two", substitute.Name.Value);
+        Assert.Equal(5, substitute.Weight.Value, 9);
     }
+
+    /// <summary>
+    /// A salt the recipe does not use has no twin worth naming.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CreateSolution_WhenTheSaltIsNotUsed_ReportsNoSubstitute()
+    {
+        // Arrange
+        Fertilizer other = new FertilizerBuilder().AddName("Epsom").AddMgNonChelated(9.86).AddS(13.01).Build();
+        Fertilizer[] shelf = [.. TwoBagsOfCalciumNitrate(), other];
+        Dictionary<string, double> weights = new()
+        {
+            [shelf[0].RefId.Value.ToString()] = 0,
+            [other.RefId.Value.ToString()] = 0.25,
+        };
+
+        // Act
+        Solution? solution = Mapper.CreateSolution(weights, shelf);
+
+        // Assert
+        Assert.Empty(solution!.Substitutes);
+    }
+
+    /// <summary>
+    /// All-zero weights are an answer — nothing to add — and null is the solver finding none. Rounding noise
+    /// left by a subtraction is zero too: 0.00 g of a salt is not a recipe.
+    /// </summary>
+    /// <param name="gramsPerLiter">What the solver returned for the only salt.</param>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1e-12)]
+    [Trait("Category", "Unit")]
+    public void CreateSolution_WhenEveryWeightIsZero_IsEmptyRatherThanNull(double gramsPerLiter)
+    {
+        // Arrange
+        Fertilizer[] shelf = [TwoBagsOfCalciumNitrate()[0]];
+        Dictionary<string, double> weights = new() { [shelf[0].RefId.Value.ToString()] = gramsPerLiter };
+
+        // Act
+        Solution? solution = Mapper.CreateSolution(weights, shelf, 100);
+
+        // Assert
+        Assert.NotNull(solution);
+        Assert.Empty(solution);
+        Assert.Equal(100, solution.WaterLiters);
+    }
+
+    private static Fertilizer[] TwoBagsOfCalciumNitrate() =>
+    [
+        new FertilizerBuilder().AddName("Bag one").AddNo3(11).AddCaNonChelated(16).Build(),
+        new FertilizerBuilder().AddName("Bag two").AddNo3(11).AddCaNonChelated(16).Build(),
+    ];
 
     [Fact]
     [Trait("Category", "Unit")]

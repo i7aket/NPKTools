@@ -88,15 +88,39 @@
             <p class="card-note">
                 @T["concentrate.note"]
             </p>
+            @if (Model.Liters > 0 && Model.ConcentrateTooLarge)
+            {
+                <div class="notice warn" role="status">
+                    <Icon Kind="IconKind.Warning" />
+                    <span>
+                        @T.Format(
+                            "concentrate.tooLarge",
+                            Litres(Model.ConcentrateLiters!.Value),
+                            Litres(Model.Liters),
+                            Litres(Model.Liters / 2))
+                    </span>
+                </div>
+            }
         </section>
 
     </div>
 
     @* ------------------------------------------------------------------ results *@
     <div class="col-8">
-        @if (!Model.HasRun)
+        @if (!Model.HasRun || Model.TargetIsEmpty)
         {
             <div class="card empty">@T["recipes.empty.noRun"]</div>
+        }
+        else if (Model.MissingElements.Count > 0)
+        {
+            <div class="notice warn" role="status">
+                <Icon Kind="IconKind.Warning" />
+                <span>@T.Format("recipes.empty.missing", string.Join(", ", Model.MissingElements))</span>
+            </div>
+        }
+        else if (Model.NothingToAdd)
+        {
+            <div class="card empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
         }
         else if (Model.Recipes.Count == 0)
         {
@@ -131,6 +155,9 @@
                 "{1}",
                 Model.Target!.Liters.Value.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
                 StringComparison.Ordinal);
+
+    private static string Litres(double value) =>
+        value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override void OnInitialized()
     {

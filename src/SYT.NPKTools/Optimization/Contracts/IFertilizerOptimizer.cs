@@ -16,7 +16,7 @@ public interface IFertilizerOptimizer
     /// <param name="settings">Settings to guide the optimization process.</param>
     /// <returns>
     /// A solution detailing the optimized quantities of each fertilizer to meet the nutrient targets.
-    /// Returns null if an optimal solution cannot be found.
+    /// It is empty when the target needs nothing added, and null when no mix reaches the target.
     /// </returns>
     Solution? Optimize(PpmTarget target, IReadOnlyList<Fertilizer> sourceCollection, SolutionFinderSettings settings);
 }

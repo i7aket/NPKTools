@@ -357,7 +357,7 @@ public sealed class FertilizerCollectionBuilder
     public FertilizerCollectionBuilder CopperEdta() => Add(new FertilizerBuilder()
         .AddName("EDTA Cu15%")
         .AddFormula("C₁₀H₁₂CuN₂Na₂O₈*2H₂O")
-        .AddType(ConcentrateType.B)
+        .AddType(ConcentrateType.A)
         .AddCuEdta(14.65).Build());
 
     /// <summary>
@@ -367,7 +367,7 @@ public sealed class FertilizerCollectionBuilder
     public FertilizerCollectionBuilder ManganeseEdta() => Add(new FertilizerBuilder()
         .AddName("EDTA Mn13%")
         .AddFormula("C₁₀H₁₂N₂O₈Na₂Mn*2H₂O")
-        .AddType(ConcentrateType.B)
+        .AddType(ConcentrateType.A)
         .AddMnEdta(12.922).Build());
 
     /// <summary>
@@ -377,7 +377,7 @@ public sealed class FertilizerCollectionBuilder
     public FertilizerCollectionBuilder ZincEdta() => Add(new FertilizerBuilder()
         .AddName("EDTA Zn15%")
         .AddFormula("C₁₀H₁₂N₂O₈Na₂Zn*2H₂O")
-        .AddType(ConcentrateType.B)
+        .AddType(ConcentrateType.A)
         .AddZnEdta(15.009).Build());
 
     /// <summary>
@@ -387,7 +387,7 @@ public sealed class FertilizerCollectionBuilder
     public FertilizerCollectionBuilder IronEdta() => Add(new FertilizerBuilder()
         .AddName("EDTA Fe13%")
         .AddFormula("C₁₀H₁₂N₂O₈NaFe*3H₂O")
-        .AddType(ConcentrateType.B)
+        .AddType(ConcentrateType.A)
         .AddFeEdta(13.262).Build());
 
     /// <summary>

@@ -23,6 +23,9 @@ public interface IOptimizationProblemMapper
     /// <param name="solutionValues">The optimized values obtained from solving the optimization problem.</param>
     /// <param name="originalSourceCollection">The original collection of fertilizers used in the optimization problem.</param>
     /// <param name="waterLiters">The amount of water in liters to be used with the fertilizers.</param>
-    /// <returns>A <see cref="Solution"/> containing the optimized amounts of each fertilizer.</returns>
+    /// <returns>
+    /// A <see cref="Solution"/> containing the optimized amounts of each fertilizer, empty when the target needs
+    /// nothing added.
+    /// </returns>
     Solution? CreateSolution(Dictionary<string, double> solutionValues, IReadOnlyList<Fertilizer> originalSourceCollection, double waterLiters = 1);
 }

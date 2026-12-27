@@ -330,4 +330,26 @@ public class FertilizerBundleGeneratorTests
         repository.Micro().Should().BeEmpty();
         repository.UnusableSalts.Should().BeEmpty();
     }
+
+    /// <summary>
+    /// Two bags of one salt are held out together. Holding out one alone would solve the same recipe again
+    /// under the other bag's name, and the recipe without that salt would never be tried.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GenerateMacro_SaltsOfTheSameComposition_AreHeldOutTogether()
+    {
+        // Arrange
+        Fertilizer[] shelf = [.. Shelf(), Salt("Another Potassium Nitrate", n: 13.85, k: 38.67)];
+
+        // Act
+        GeneratedBundles result = FertilizerBundleGenerator.GenerateMacro(shelf);
+
+        // Assert
+        result.Bundles.Should().HaveCount(Shelf().Length + 1);
+        result.Bundles[0].Should().HaveCount(shelf.Length);
+        result.Bundles.Should().ContainSingle(bundle => !bundle.Any(f => f.Potassium.Value == 38.67));
+        result.Bundles.Where(bundle => bundle.Any(f => f.Potassium.Value == 38.67))
+            .Should().OnlyContain(bundle => bundle.Count(f => f.Potassium.Value == 38.67) == 2);
+    }
 }

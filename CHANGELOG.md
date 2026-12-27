@@ -26,6 +26,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   they travel in links and files. A formula that looks like a chelate is flagged: the ligand's
   nitrogen holds the metal rather than feeding the plant, and a formula cannot tell the two apart.
 - `ChemicalFormula` and `FormulaComposition` in `SYT.NPKTools`.
+- `Solution.Substitutes`: salts left out of a recipe because one in it has exactly the same composition and
+  price, each with the weight that would replace it. The calculator names them beside the salt it used.
+- `Solutions.NothingToAdd` tells "the water already covers this target" from "no mix reaches it". Both used to
+  be an empty set, and the calculator answered the first by suggesting more salts. It speaks only for the
+  elements that search covers, so when micronutrients are still short the calculator names them instead.
 - Groundwork for translation: plural forms follow each language's own rules rather than English's,
   numbers accept a comma as a decimal point while still displaying a dot, and a picker offers eight
   languages — English, Russian, Ukrainian, Dutch, German, Spanish, Polish, Turkish. All eight show
@@ -55,6 +60,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   where it is. The English prose is still there as `FormulaProblem.Message`, for a developer reading a
   log. An application showing a refused formula to the person who typed it cannot write a sentence in
   their language from prose, and that notice reaches somebody who has just made a mistake.
+- **Breaking, `SYT.NPKTools`.** `IFertilizerOptimizer.Optimize` and `OptimizationProblemMapper.CreateSolution`
+  return an empty `Solution`, not null, when the target needs nothing added. Null from `Optimize` now only
+  means that no mix reaches the target. The `Find…` methods still return no empty recipes.
+- Formulas longer than 200 characters are refused (`FormulaProblemKind.TooLong`). The limit is a guideline: the
+  longest formula in the catalogue is under forty.
+
+- The EDTA chelates go in concentrate tank A by default, beside the calcium, rather than in B with the acid.
+- Warnings about a concentrate say "probably": a published solubility moves with temperature and with what else
+  is in the tank.
+- **Breaking, `SYT.NPKTools`.** `AsConcentrate` refuses a tank larger than half the working volume, because two
+  of them go into the same reservoir. It used to accept anything below the whole volume. The calculator says so
+  beside the field.
 
 - Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became
   0.45 ppm and the water was read as almost pure.
@@ -77,10 +94,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The **Link** button copies the setup on screen. It copied the address the page had been opened with,
   which on an ordinary visit is the bare address of the site with no setup in it.
 - A shelf with nothing ticked comes back empty instead of fully ticked.
-- The solubility entered for a custom salt travels in the link, and so does a name with `~` in it. A
-  space at the end of the name no longer unticks the salt after a reload.
+- A custom salt with `~` in its name survives the link. A space at the end of the name no longer unticks the
+  salt after a reload.
 - Clearing the reservoir volume asks for one. With acidification on it used to stop the app, and a reload
   in that state lost the whole target.
+- A concentrate tank that will set as gypsum is no longer passed in silence. Calcium from any salt is checked
+  against the sulfate and phosphate of every other salt in its tank; before, a salt carrying both calcium and
+  phosphate was skipped, and the calculator's own first recipe has one. The check now goes by strength, so a
+  weak mix is not flagged.
+- The solubility entered for a salt of your own is used. It was stored and never read; it now travels in links
+  too. Existing links keep working.
+- Three solubility figures that raised false alarms: magnesium nitrate hexahydrate 1010 g/L (was 420), ferrous
+  sulfate heptahydrate 468 (was 256, the anhydrous salt) and zinc sulfate monohydrate 545 (was 350).
+- Two salts with the same composition and different names no longer stop the search with an exception. They give
+  the recipes one of them gives, and the recipe without that salt is still offered.
+- A number too long to read in a chemical formula is refused (`FormulaProblemKind.NumberTooLarge`) instead of
+  escaping as an `OverflowException`. Counts that overflowed only when multiplied out were worse: they wrapped
+  round without an error and gave wrong percentages.
 - Changing the language now redraws the page, not just the header. Blazor skips a child component whose
   parameters have not changed, and a language change is not a parameter — the same mechanism that had
   kept the acidification card invisible. Every panel now listens for it. Found by measuring the rendered
