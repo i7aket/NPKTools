@@ -103,13 +103,29 @@ Three consequences worth knowing before changing anything here:
 - **The search can take a noticeable time**, because it is a linear program per bundle. Every
   `Find…` method takes a `CancellationToken`.
 
+## The closest recipe
+
+`RecipeFinder` is the search that replaces the one above; the calculator has not moved to it yet. It differs in
+three ways. Macro and micro are one problem, so a complete feed takes part with everything in it. The target is
+something to get close to rather than a set of equalities, so a short shelf gives an approximate recipe and not
+"no recipe". And it solves four linear programs in a row, not one per bundle, each constrained to keep what the
+ones before it achieved: the largest miss among N, P, K, Ca and Mg; the sum of the misses; sulfur; the weight.
+
+The largest miss comes first because the sum alone is happy to put all of it on one element: with four bags, 22 %
+too much nitrogen where 8.8 % each on four elements is possible. An element nothing on the shelf carries is left
+out of that first step, since its miss is the same whatever is mixed and would hide the others.
+
+Misses are solved for in thousandths of a target, because the managed solver's tolerances are absolute.
+`RecipeFinderEquivalenceTests` compares every step with OR-Tools on 360 real problems and 500 random ones.
+
 ## Namespaces, and what lives where
 
 | Namespace | What it holds |
 |---|---|
-| `SYT.NPKTools` | `NpkTools` — the static factory that is the whole entry point — plus `Solution`, `Solutions`, the curated catalogue, the bundle repositories and both service interfaces |
+| `SYT.NPKTools` | `NpkTools` — the static factory for everything but `RecipeFinder` — plus `Solution`, `Solutions`, the curated catalogue, the bundle repositories and both service interfaces |
 | `SYT.NPKTools.Nutrients` | the domain: `Ppm`, `PpmTarget`, `WaterProfile`, `Acid`, `AcidDose`, `ElementGroups`, `NutrientRatios`, `IonBalance`, conductivity |
 | `SYT.NPKTools.Fertilizers` | what a salt is: `Fertilizer`, `FertilizerBuilder`, `ChemicalFormula`, `FormulaComposition` |
+| `SYT.NPKTools.Recipes` | `RecipeFinder`, its request and its result |
 | `SYT.NPKTools.Optimization` | the search: contracts, the simplex solver, the problem mapper, settings |
 | `SYT.NPKTools.Concentrates` | A/B tanks, solubility, saturation, `ConcentratePlan` and its warnings |
 | `SYT.NPKTools.Internal` | not public API; do not reach into it |

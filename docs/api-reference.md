@@ -15,8 +15,7 @@ way, [architecture](architecture.md).
 
 ## The entry point
 
-`NpkTools` is a static factory in namespace `SYT.NPKTools`, and it is the whole entry point. Nothing else
-needs constructing by hand.
+`NpkTools` is a static factory in namespace `SYT.NPKTools`. Nothing it returns needs constructing by hand.
 
 | Method | Returns | Use it when |
 |---|---|---|
@@ -27,6 +26,9 @@ needs constructing by hand.
 | `CreatePpmCalculator()` | `IPpmCalculationService` | you have weights and want to know what is in the tank |
 | `CreateBundleRepository()` | `IFertilizerBundleRepository` | you want the catalogue's own bundles |
 | `CreateBundleRepository(IEnumerable<Fertilizer> salts, BundleGenerationSettings? settings = null)` | `CustomFertilizerBundleRepository` | you want bundles from your own shelf |
+
+The other door is **`RecipeFinder.Find(request)`** in `SYT.NPKTools.Recipes`: one recipe for macro and micro
+together, and the closest one when the target is out of reach. See [below](#the-closest-recipe).
 
 The `solver` parameter defaults to `SimplexOptimizationSolver`, which is fully managed and therefore works
 everywhere .NET runs, WebAssembly included. That default is why the calculator is a static site.
@@ -118,11 +120,42 @@ would be a lie about the mix.
 `RelativeDifference` and `IsChargeNeutral`. This is what makes a charge imbalance visible, and
 `AcidEquivalents` is how the app reports what the acid contributed.
 
+## The closest recipe
+
+```csharp
+static RecipeResult Find(RecipeRequest request, IOptimizationProblemSolver? solver = null, CancellationToken cancellationToken = default);   // RecipeFinder
+```
+
+**`RecipeRequest`** — `Target` (the whole target, *not* one already passed through `AdjustFor`: the finder
+deducts the water itself), `Fertilizers` (macro and micro together), `Water` and `Acid`, both optional.
+
+**`RecipeResult(RecipeOutcome Outcome, IReadOnlyList<Recipe> Recipes, IReadOnlyList<string> Unsupplied)`**.
+`Outcome` is `Found`, `NothingToAdd` (the water covers it) or `Impossible` (nothing on the shelf brings it
+closer). `Unsupplied` names the elements that are short and that no usable salt carries; there can be a recipe
+all the same. The recipe comes first. When it is exact, the other exact recipes that do without one of its
+salts follow, lightest first.
+
+**`Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements)`** — `Mix` is what to weigh out,
+`InTank` what the salts, the water and the acid come to together. **`Status`** is `Exact` or `Approximate` and
+**`WorstDeviation`** the largest miss, as a fraction, among every element with a target, sulfur and
+micronutrients included. Each `RecipeElement(string Element, double? Target, double Actual)` has a `Deviation`;
+an element that came uninvited is listed with a null target.
+
+Four linear programs in a row decide it: the largest miss among N, P, K, Ca and Mg, then the sum of all misses
+but sulfur's, then sulfur, then the weight. Each keeps what the ones before it achieved.
+
+**It has no safety limits yet.** An element the target leaves out is unconstrained. With potassium chloride on
+the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply most of the nitrogen;
+and if iron sulfate is the only sulfur source, asking for sulfur alone brings iron in toxic amounts. All of it is
+in `Elements` and `InTank`. Read them, keep such salts off the shelf, or set the element to zero, which keeps
+every salt that carries it out.
+
 ## The target and the water
 
 **`PpmTarget`** — one property per element named by symbol (`N`, `P`, `K`, `Ca`, `Mg`, `S`, `Fe`, `Cu`,
 `Mn`, `Zn`, `B`, `Mo`, `Cl`, `Si`, `Se`, `Na`) plus `Liters`. `IPpmTargetParser.Parse` reads
-`"N=150 P=50 K=210 L=100"`; `L` is the reservoir volume.
+`"N=150 P=50 K=210 L=100"`; `L` is the reservoir volume. **`Unset`** lists the elements the string or the builder
+did not mention. Their value reads as 0, but `RecipeFinder` leaves them free, where `S=0` means no sulfur at all.
 
 **`WaterProfile`** — built with `WaterProfileBuilder`, and the piece other calculators do not have:
 

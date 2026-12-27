@@ -28,6 +28,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `ChemicalFormula` and `FormulaComposition` in `SYT.NPKTools`.
 - `Solution.Substitutes`: salts left out of a recipe because one in it has exactly the same composition and
   price, each with the weight that would replace it. The calculator names them beside the salt it used.
+- `RecipeFinder` in `SYT.NPKTools.Recipes`: one search for macro and micro together, over the whole shelf and with
+  the source water and the acid included. When the target is out of reach it returns the closest mix instead of
+  nothing, and says how far off every element is, so a bag of complete feed counts with everything that is in it.
+  It first makes the largest miss among N, P, K, Ca and Mg as small as it can, then the sum of the misses, then
+  the distance to the sulfur target if there is one, then the weight. Every step is checked against OR-Tools.
+  **It has no safety limits yet**: ammonium, urea, chloride and elements the target leaves out are reported but not
+  capped. The calculator still uses the previous search.
+- `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
+  and `AdjustFor` keep it. The existing search reads both as zero, as before.
 - `Solutions.NothingToAdd` tells "the water already covers this target" from "no mix reaches it". Both used to
   be an empty set, and the calculator answered the first by suggesting more salts. It speaks only for the
   elements that search covers, so when micronutrients are still short the calculator names them instead.

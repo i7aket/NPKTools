@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
+using SYT.NPKTools.Recipes;
 using Xunit;
 
 namespace SYT.NPKTools.IntegrationTests;
@@ -86,6 +87,47 @@ public class DocumentedExamplesTests
         excess.InWater.Should().BeApproximately(160, 1e-9);
         excess.Target.Should().BeApproximately(100, 1e-9);
         excess.Overshoot.Should().BeApproximately(60, 1e-9);
+    }
+
+    /// <summary>
+    /// A shelf that cannot reach the target still gives a recipe, with the miss spread and stated.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheClosestRecipeWhenTheTargetIsOutOfReach()
+    {
+        Fertilizer[] shelf =
+        [
+            new FertilizerBuilder().AddName("Calcium nitrate, greenhouse grade").AddType(ConcentrateType.A)
+                .AddNo3(14.4).AddNh4(1.1).AddCaNonChelated(19).Build(),
+            new FertilizerBuilder().AddName("Potassium Nitrate").AddType(ConcentrateType.A)
+                .AddNo3(13.85).AddK(38.67).Build(),
+            new FertilizerBuilder().AddName("Magnesium Sulfate Heptahydrate").AddType(ConcentrateType.B)
+                .AddMgNonChelated(9.86).AddS(13.01).Build(),
+            new FertilizerBuilder().AddName("Monopotassium Phosphate").AddType(ConcentrateType.B)
+                .AddP(22.76).AddK(28.73).Build(),
+            new FertilizerBuilder().AddName("EDTA Fe13%").AddType(ConcentrateType.A)
+                .AddFeEdta(13.26).Build(),
+        ];
+
+        RecipeResult result = RecipeFinder.Find(new RecipeRequest
+        {
+            Target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 Fe=2 L=100"),
+            Fertilizers = shelf,
+        });
+
+        Recipe recipe = result.Recipes[0];
+        recipe.Status.Should().Be(RecipeStatus.Approximate);
+        recipe.WorstDeviation.Should().BeApproximately(0.088, 0.0005);
+
+        double? Deviation(string element) => recipe.Elements.Single(e => e.Element == element).Deviation;
+        Deviation("N").Should().BeApproximately(0.088, 0.0005);
+        Deviation("P").Should().BeApproximately(0.088, 0.0005);
+        Deviation("K").Should().BeApproximately(-0.088, 0.0005);
+        Deviation("Ca").Should().BeApproximately(-0.088, 0.0005);
+        Deviation("Mg").Should().BeApproximately(0, 0.0005);
+        Deviation("Fe").Should().BeApproximately(0, 0.0005);
+        Deviation("S").Should().BeNull();
     }
 
     /// <summary>
