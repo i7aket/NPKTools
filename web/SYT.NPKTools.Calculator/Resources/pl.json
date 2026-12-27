@@ -166,7 +166,8 @@
   "concentrate.warn.TankInferred.detail": "Nawóz '{0}' nie ma przypisanego zbiornika, więc zbiornik {1} wybrano na podstawie jego składu.",
   "recipes.empty.noRun": "Podaj profil docelowy, a kalkulator wyliczy receptury.",
   "recipes.empty.none": "Brak receptury dla tego zestawu. Zobacz komunikat po lewej.",
-  "recipes.empty.nothingToAdd": "Nie trzeba nic odważać. Woda, razem z kwasem, jeśli jest dodawany, dostarcza już całe N, P, K, Ca, Mg i S, których wymaga ten profil docelowy.",
+  "recipes.empty.nothingToAdd": "Nie trzeba nic odważać. Woda, razem z kwasem, jeśli jest dodawany, dostarcza już wszystko, czego wymaga ten profil docelowy.",
+  "recipes.empty.missing": "Woda nie dostarcza wszystkiego, czego wymaga ten profil docelowy. Brakuje jeszcze: {0}. Kalkulator na razie nie wylicza tej dawki.",
   "recipes.title": {
     "one": "{0} receptura — {1} L",
     "few": "{0} receptury — {1} L",

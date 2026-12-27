@@ -164,7 +164,8 @@
   "concentrate.warn.TankInferred.detail": "'{0}' için ayrı bir tank belirtilmemiş; bu yüzden içeriğine bakılarak tank {1} seçildi.",
   "recipes.empty.noRun": "Bir hedef girin, hesaplayıcı reçeteleri çıkarsın.",
   "recipes.empty.none": "Bu bileşim için reçete yok. Soldaki mesaja bakın.",
-  "recipes.empty.nothingToAdd": "Tartılacak bir şey yok. Su, varsa asitle birlikte, bu hedefin istediği N, P, K, Ca, Mg ve S'nin tamamını zaten sağlıyor.",
+  "recipes.empty.nothingToAdd": "Tartılacak bir şey yok. Su, varsa asitle birlikte, bu hedefin istediği her şeyi zaten sağlıyor.",
+  "recipes.empty.missing": "Su, bu hedefin istediği her şeyi sağlamıyor. Eksik kalan: {0}. Hesaplayıcı bu dozu henüz hesaplamıyor.",
   "recipes.title": {
     "one": "{0} reçete — {1} L",
     "other": "{0} reçete — {1} L"

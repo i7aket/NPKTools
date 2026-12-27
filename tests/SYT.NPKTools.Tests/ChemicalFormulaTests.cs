@@ -185,6 +185,7 @@ public class ChemicalFormulaTests
     [InlineData("MgSO4*99999999999H2O")]
     [InlineData("K(N99999)99999")]
     [InlineData("MgSO4*99999H99999")]
+    [InlineData("MgSO4*65536(H2O)65536")]
     [InlineData("K2147483647K")]
     [InlineData("K2147483647(K)")]
     [Trait("Category", "Unit")]

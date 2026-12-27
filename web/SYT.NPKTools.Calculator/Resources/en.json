@@ -164,7 +164,8 @@
   "concentrate.warn.TankInferred.detail": "'{0}' has no tank of its own, so tank {1} was chosen from what it contains.",
   "recipes.empty.noRun": "Enter a target and the calculator will work out the recipes.",
   "recipes.empty.none": "No recipe for this combination. See the message on the left.",
-  "recipes.empty.nothingToAdd": "Nothing to weigh out. The water, with any acid in it, already supplies all the N, P, K, Ca, Mg and S this target asks for.",
+  "recipes.empty.nothingToAdd": "Nothing to weigh out. The water, with any acid in it, already supplies everything this target asks for.",
+  "recipes.empty.missing": "The water does not supply everything this target asks for. Still missing: {0}. The calculator does not work out that dose yet.",
   "recipes.title": {
     "one": "{0} recipe — {1} L",
     "other": "{0} recipes — {1} L"

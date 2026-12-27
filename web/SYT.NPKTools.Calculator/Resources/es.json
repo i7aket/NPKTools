@@ -164,7 +164,8 @@
   "concentrate.warn.TankInferred.detail": "'{0}' no tiene tanque propio, así que se eligió el tanque {1} por lo que contiene.",
   "recipes.empty.noRun": "Introduzca un objetivo y la calculadora resolverá las recetas.",
   "recipes.empty.none": "Ninguna receta para esta combinación. Vea el mensaje de la izquierda.",
-  "recipes.empty.nothingToAdd": "No hay nada que pesar. El agua, con el ácido si lo lleva, ya aporta todo el N, P, K, Ca, Mg y S que pide este objetivo.",
+  "recipes.empty.nothingToAdd": "No hay nada que pesar. El agua, con el ácido si lo lleva, ya aporta todo lo que pide este objetivo.",
+  "recipes.empty.missing": "El agua no aporta todo lo que pide este objetivo. Aún falta: {0}. La calculadora todavía no calcula esa dosis.",
   "recipes.title": {
     "one": "{0} receta — {1} L",
     "other": "{0} recetas — {1} L"

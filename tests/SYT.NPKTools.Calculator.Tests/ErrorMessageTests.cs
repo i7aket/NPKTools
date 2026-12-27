@@ -105,4 +105,68 @@ public class ErrorMessageTests
         model.NothingToAdd.Should().BeFalse(because: "it must not outlive the target it was about");
         model.Recipes.Should().NotBeEmpty();
     }
+
+    /// <summary>
+    /// The recipe search covers macronutrients only, so "no salts needed" from it says nothing about iron. A
+    /// grower with hard water who asked for iron must not be told there is nothing to weigh out: the elements
+    /// still short are named instead.
+    /// </summary>
+    /// <param name="target">The target.</param>
+    /// <param name="iron">Iron in the water, which also carries Ca 60 and Mg 20.</param>
+    /// <param name="missing">The elements to name.</param>
+    [Theory]
+    [InlineData("Ca=50 Mg=15 Fe=2 L=100", 0, "Fe")]
+    [InlineData("Ca=50 Mg=15 Fe=2 L=100", 0.5, "Fe")]
+    [InlineData("Fe=2 Mn=1 L=100", 0, "Fe, Mn")]
+    [InlineData("Cu=1 Zn=1 B=1 Mo=1 Si=1 Se=1 L=100", 0, "Cu, Zn, B, Mo, Si, Se")]
+    [InlineData("Na=20 L=100", 0, "Na")]
+    [Trait("Category", "Unit")]
+    public void Recalculate_WhenOnlyMicronutrientsAreShort_NamesThemInsteadOfNothingToAdd(
+        string target, double iron, string missing)
+    {
+        CalculatorModel model = new() { TargetText = target, Mode = WaterInputMode.Analysis };
+        model.Water["Ca"] = 60;
+        model.Water["Mg"] = 20;
+        model.Water["Fe"] = iron;
+
+        model.Recalculate();
+
+        model.NothingToAdd.Should().BeFalse();
+        string.Join(", ", model.MissingElements).Should().Be(missing);
+
+        model.TargetText = "Ca=50 Mg=15 L=100";
+        model.Recalculate();
+
+        model.MissingElements.Should().BeEmpty(because: "they must not outlive the target they were about");
+        model.NothingToAdd.Should().BeTrue();
+    }
+
+    /// <summary>Iron the water does carry counts: then there really is nothing to add.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Recalculate_WhenTheWaterCoversTheMicronutrientsToo_SaysThereIsNothingToAdd()
+    {
+        CalculatorModel model = new() { TargetText = "Ca=50 Fe=2 L=100", Mode = WaterInputMode.Analysis };
+        model.Water["Ca"] = 60;
+        model.Water["Fe"] = 2;
+
+        model.Recalculate();
+
+        model.NothingToAdd.Should().BeTrue();
+        model.MissingElements.Should().BeEmpty();
+    }
+
+    /// <summary>A target that asks for nothing is not one the water covers: the page asks for a target.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Recalculate_ForAnEmptyTarget_DoesNotSayTheWaterCoversIt()
+    {
+        CalculatorModel model = new() { TargetText = "L=100" };
+
+        model.Recalculate();
+
+        model.TargetIsEmpty.Should().BeTrue();
+        model.NothingToAdd.Should().BeFalse();
+        model.ErrorKey.Should().BeNull();
+    }
 }

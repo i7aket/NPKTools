@@ -56,7 +56,8 @@ foreach (Solution solution in result.Macro)
 
 `FindMacroSolutions`, `FindMicroSolutions` and `FindSolutions` return empty sets rather than `null`
 when nothing satisfies the target, so the loops above need no null check. When the set is empty because the
-water already covers the target, its `NothingToAdd` is true.
+water already covers the target, its `NothingToAdd` is true. Each search answers for its own elements: after
+`FindMacroSolutions` it says nothing about iron.
 
 A macro search solves 36 linear programs in sequence — the 18 bundles once honouring the sulfur target
 and once ignoring it — so pass a token if you need to bail out:

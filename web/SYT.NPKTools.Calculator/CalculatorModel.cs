@@ -331,8 +331,21 @@ public sealed class CalculatorModel
     public IReadOnlyList<string> UncoveredElements { get; private set; } = [];
     public IReadOnlyList<RecipeView> Recipes { get; private set; } = [];
 
-    /// <summary>Whether there is no recipe because the water already supplies everything the target asks for.</summary>
+    /// <summary>
+    /// Whether there is no recipe because the water already supplies everything the target asks for,
+    /// micronutrients included. False when the target asks for nothing.
+    /// </summary>
     public bool NothingToAdd { get; private set; }
+
+    /// <summary>
+    /// What the water leaves short when no macronutrient is needed: elements the target asks for and this
+    /// calculator does not work out a dose for. Empty in every other case.
+    /// </summary>
+    public IReadOnlyList<string> MissingElements { get; private set; } = [];
+
+    /// <summary>Whether the target asks for no element at all.</summary>
+    public bool TargetIsEmpty => TargetFields.Values.All(ppm => ppm <= 0);
+
     public bool HasRun { get; private set; }
 
     /// <summary>
@@ -379,6 +392,7 @@ public sealed class CalculatorModel
         Error = null;
         ErrorKey = null;
         NothingToAdd = false;
+        MissingElements = [];
         Recipes = [];
         Excesses = [];
         UncoveredElements = [];
@@ -435,7 +449,12 @@ public sealed class CalculatorModel
 
         if (found.NothingToAdd)
         {
-            NothingToAdd = true;
+            // That is the macronutrient search's answer, and it never looked at these.
+            MissingElements =
+            [
+                .. ElementGroups.Micro.Append("Na").Where(symbol => ValueOf(adjusted.Target, symbol) > 0)
+            ];
+            NothingToAdd = MissingElements.Count == 0 && !TargetIsEmpty;
             return;
         }
 

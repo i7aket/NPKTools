@@ -164,7 +164,8 @@
   "concentrate.warn.TankInferred.detail": "'{0}' heeft geen eigen tank, dus tank {1} is gekozen op basis van de samenstelling.",
   "recipes.empty.noRun": "Voer streefwaarden in en de calculator werkt de recepten uit.",
   "recipes.empty.none": "Geen recept voor deze combinatie. Zie de melding links.",
-  "recipes.empty.nothingToAdd": "Er hoeft niets te worden afgewogen. Het water, met eventueel toegevoegd zuur, levert al alle N, P, K, Ca, Mg en S die deze streefwaarden vragen.",
+  "recipes.empty.nothingToAdd": "Er hoeft niets te worden afgewogen. Het water, met eventueel toegevoegd zuur, levert al alles wat deze streefwaarden vragen.",
+  "recipes.empty.missing": "Het water levert niet alles wat deze streefwaarden vragen. Er ontbreekt nog: {0}. De calculator berekent die dosering nog niet.",
   "recipes.title": {
     "one": "{0} recept — {1} L",
     "other": "{0} recepten — {1} L"

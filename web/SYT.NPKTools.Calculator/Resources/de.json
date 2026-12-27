@@ -164,7 +164,8 @@
   "concentrate.warn.TankInferred.detail": "'{0}' hat keinen eigenen Behälter, daher wurde Behälter {1} anhand des Inhalts gewählt.",
   "recipes.empty.noRun": "Geben Sie einen Zielwert ein, dann berechnet der Rechner die Rezepte.",
   "recipes.empty.none": "Kein Rezept für diese Kombination. Siehe die Meldung links.",
-  "recipes.empty.nothingToAdd": "Es ist nichts abzuwiegen. Das Wasser liefert, gegebenenfalls zusammen mit der Säure, bereits alles an N, P, K, Ca, Mg und S, was dieser Zielwert verlangt.",
+  "recipes.empty.nothingToAdd": "Es ist nichts abzuwiegen. Das Wasser liefert, gegebenenfalls zusammen mit der Säure, bereits alles, was dieser Zielwert verlangt.",
+  "recipes.empty.missing": "Das Wasser liefert nicht alles, was dieser Zielwert verlangt. Es fehlt noch: {0}. Diese Dosis berechnet der Rechner bisher nicht.",
   "recipes.title": {
     "one": "{0} Rezept — {1} L",
     "other": "{0} Rezepte — {1} L"

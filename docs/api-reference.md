@@ -75,6 +75,7 @@ being trusted.
 several reach the target; they differ in which salts they use. Nothing is "best" — that depends on what is
 on your shelf and what you would rather spend. An empty set with **`NothingToAdd`** means the target needs no
 salts, usually because the water already covers it; an empty set without it means no mix reaches the target.
+It speaks only for the elements that search covers: from a macro search it says nothing about the micronutrients.
 
 **`Solution`** is `IReadOnlyList<Fertilizer>` plus `WaterLiters`. Each `Fertilizer` in it carries the
 `Weight` to measure out. **`Substitutes`** lists the salts left out because one in the recipe has exactly the
