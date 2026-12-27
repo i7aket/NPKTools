@@ -56,4 +56,18 @@ public class FertilizerCollectionBuilderTests
         Assert.Contains(fert1, result);
         Assert.Contains(fert2, result);
     }
+
+    /// <summary>
+    /// Chelates go beside the calcium by default. Eurofins' manual allows either tank, but fills A with
+    /// them: they are sensitive to low pH, and most of the acid belongs in B.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Chelates_ByDefault_GoToTankA()
+    {
+        IReadOnlyList<Fertilizer> chelates = new FertilizerCollectionBuilder()
+            .IronEdta().ManganeseEdta().ZincEdta().CopperEdta().Build();
+
+        Assert.All(chelates, chelate => Assert.Equal(ConcentrateType.A, chelate.Type));
+    }
 }

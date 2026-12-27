@@ -72,6 +72,19 @@
             <p class="card-note">
                 @T["concentrate.note"]
             </p>
+            @if (Model.Liters > 0 && Model.ConcentrateTooLarge)
+            {
+                <div class="notice warn" role="status">
+                    <Icon Kind="IconKind.Warning" />
+                    <span>
+                        @T.Format(
+                            "concentrate.tooLarge",
+                            Litres(Model.ConcentrateLiters!.Value),
+                            Litres(Model.Liters),
+                            Litres(Model.Liters / 2))
+                    </span>
+                </div>
+            }
         </section>
 
     </div>
@@ -126,6 +139,9 @@
                 "{1}",
                 Model.Target!.Liters.Value.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
                 StringComparison.Ordinal);
+
+    private static string Litres(double value) =>
+        value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override void OnInitialized()
     {

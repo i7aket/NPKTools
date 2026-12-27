@@ -226,6 +226,13 @@ public sealed class CalculatorState
                     .Select(p => $"{p.Key}:{p.Value.ToString("R", CultureInfo.InvariantCulture)}"));
 
             string entry = string.Join('~', salt.Name, salt.Formula ?? string.Empty, salt.Tank, forms);
+
+            // A fifth part only when there is something to put in it. Readers that know four ignore it.
+            if (salt.SolubilityGramsPerLitre is { } solubility)
+            {
+                entry += "~" + solubility.ToString("R", CultureInfo.InvariantCulture);
+            }
+
             builder.Append("&cs=").Append(Uri.EscapeDataString(entry));
         }
 
@@ -328,6 +335,13 @@ public sealed class CalculatorState
                         salt.Percentages[halves[0]] = percent;
                     }
                 }
+            }
+
+            if (fields.Length > 4 &&
+                double.TryParse(fields[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double solubility) &&
+                double.IsFinite(solubility))
+            {
+                salt.SolubilityGramsPerLitre = solubility;
             }
 
             state.CustomSalts.Add(salt);

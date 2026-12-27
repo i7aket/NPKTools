@@ -1,4 +1,5 @@
 using SYT.NPKTools.Fertilizers;
+using SYT.NPKTools.Internal;
 
 namespace SYT.NPKTools.Concentrates;
 
@@ -7,6 +8,13 @@ namespace SYT.NPKTools.Concentrates;
 /// </summary>
 public static class ConcentrateExtensions
 {
+    // What a saturated solution holds of calcium and of the anion alike, in mmol/L: CaSO4·2H2O at 18 °C
+    // (Hulett and Allen, 1902) and CaHPO4·2H2O in CO2-free water at 25 °C, 0.136 g/L (Cameron and Seidell,
+    // 1904). Both are quoted from A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed., 1919:
+    // https://archive.org/details/solubilinorganic00seidrich
+    private const double GypsumMillimolar = 14.8;
+    private const double CalciumPhosphateMillimolar = 1.0;
+
     /// <summary>
     /// Splits a mix into two concentrate tanks, keeping calcium away from sulfate and phosphate.
     /// </summary>
@@ -14,8 +22,8 @@ public static class ConcentrateExtensions
     /// The mix as the optimizer produced it, carrying the weights for its own water volume.
     /// </param>
     /// <param name="concentrateLiters">
-    /// The volume of each tank. The whole recipe's salt goes into this much water, so a 100-liter recipe
-    /// concentrated into 1 liter gives a 1:100 dilution.
+    /// The volume of each of the two tanks. The whole recipe's salt goes into this much water, so a
+    /// 100-liter recipe concentrated into 1 liter gives a 1:100 dilution.
     /// </param>
     /// <param name="solubility">
     /// The solubility figures to check each salt's tank strength against. Defaults to
@@ -25,8 +33,8 @@ public static class ConcentrateExtensions
     /// <returns>The tanks, the dilution ratio, and anything worth checking before mixing.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="solution"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <paramref name="concentrateLiters"/> is not positive, or is not smaller than the mix's
-    /// own water volume — a "concentrate" at or above working volume is not concentrating anything.
+    /// Thrown when <paramref name="concentrateLiters"/> is not positive, or when two tanks of it hold more
+    /// than the mix's own water volume — both go into the same reservoir, so together they have to fit.
     /// </exception>
     /// <remarks>
     /// <para>
@@ -36,11 +44,14 @@ public static class ConcentrateExtensions
     /// guessing silently is how a custom sulfate ends up next to calcium.
     /// </para>
     /// <para>
-    /// The precipitation check is a rule of thumb, not a solubility calculation: it flags calcium and
-    /// sulfate or phosphate arriving in one tank from <em>different</em> salts. A single salt carrying
-    /// both internally — monocalcium phosphate, for instance — is not flagged, because it is a soluble
-    /// compound rather than two reagents that happen to be adjacent. Predicting actual precipitation
-    /// needs solubility products, pH and temperature, none of which this library models.
+    /// The precipitation check is a screen, not a prediction. It asks two things of a tank. Does calcium
+    /// from one salt share it with sulfate or phosphate from <em>another</em>? A salt carrying both
+    /// internally — monocalcium phosphate, for instance — is not flagged by itself, but its calcium counts
+    /// against everything else in the tank. And is there more of the pair than a saturated solution of
+    /// gypsum, or of dibasic calcium phosphate, holds in pure water? That is a cautious line: strong
+    /// nitrates keep several times more gypsum dissolved, and an acid tank more calcium phosphate. This
+    /// library models neither pH nor ionic strength, so a flag means "probably", and what is not flagged
+    /// is not guaranteed.
     /// </para>
     /// </remarks>
     public static ConcentratePlan AsConcentrate(
@@ -53,12 +64,13 @@ public static class ConcentrateExtensions
 
         solubility ??= SolubilityTable.Default;
 
-        if (concentrateLiters >= solution.WaterLiters)
+        if (concentrateLiters * 2 > solution.WaterLiters)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(concentrateLiters),
                 concentrateLiters,
-                $"A concentrate must hold less water than the working solution ({solution.WaterLiters} L).");
+                "Two concentrate tanks of this volume hold more than the working solution "
+                    + $"({solution.WaterLiters} L).");
         }
 
         List<ConcentrateWarning> warnings = [];
@@ -117,7 +129,8 @@ public static class ConcentrateExtensions
                     tank.Tank,
                     [c.Fertilizer.Name.Value],
                     $"Tank {tank.Tank} needs {c.GramsPerLiter:F1} g/L of '{c.Fertilizer.Name.Value}', "
-                        + $"which dissolves to {c.SolubilityLimit:F0} g/L at 20 °C. Use a larger "
+                        + $"which dissolves to about {c.SolubilityLimit:F0} g/L at 20 °C, so it will "
+                        + "probably not dissolve. Use a larger "
                         + "concentrate volume, or a more soluble source of that element.",
                     c.GramsPerLiter,
                     c.SolubilityLimit)));
@@ -205,49 +218,64 @@ public static class ConcentrateExtensions
     }
 
     /// <summary>
-    /// Flags calcium meeting sulfate or phosphate in one tank, from separate salts.
+    /// Flags calcium meeting another salt's sulfate or phosphate in one tank, above what stays dissolved.
     /// </summary>
     private static IEnumerable<ConcentrateWarning> FindPrecipitationRisks(
         ConcentrateType tank,
         IReadOnlyList<ConcentrateComponent> components)
     {
-        List<string> calciumSources = [];
-        List<string> sulfateOrPhosphateSources = [];
+        List<string> collidingAnions =
+        [
+            .. Colliding(components, f => f.Sulfur.Value, AtomicMasses.S, GypsumMillimolar),
+            .. Colliding(components, f => f.Phosphorus.Value, AtomicMasses.P, CalciumPhosphateMillimolar)
+        ];
 
-        foreach (ConcentrateComponent component in components)
-        {
-            Fertilizer fertilizer = component.Fertilizer;
-            bool hasCalcium = fertilizer.Calcium.Value > 0;
-            bool hasSulfateOrPhosphate = fertilizer.Sulfur.Value > 0 || fertilizer.Phosphorus.Value > 0;
-
-            // A salt holding both is a compound, not a collision, so it counts as neither source.
-            if (hasCalcium && hasSulfateOrPhosphate)
-            {
-                continue;
-            }
-
-            if (hasCalcium)
-            {
-                calciumSources.Add(fertilizer.Name.Value);
-            }
-            else if (hasSulfateOrPhosphate)
-            {
-                sulfateOrPhosphateSources.Add(fertilizer.Name.Value);
-            }
-        }
-
-        if (calciumSources.Count == 0 || sulfateOrPhosphateSources.Count == 0)
+        if (collidingAnions.Count == 0)
         {
             yield break;
         }
 
+        string[] calciumSources =
+            [.. components.Where(c => c.Fertilizer.Calcium.Value > 0).Select(c => c.Fertilizer.Name.Value)];
+        string[] anionSources = [.. collidingAnions.Distinct()];
+
         yield return new ConcentrateWarning(
             ConcentrateWarningKind.PrecipitationRisk,
             tank,
-            [.. calciumSources, .. sulfateOrPhosphateSources],
+            [.. calciumSources.Union(anionSources)],
             $"Tank {tank} holds calcium ({string.Join(", ", calciumSources)}) together with sulfate or "
-                + $"phosphate ({string.Join(", ", sulfateOrPhosphateSources)}). These precipitate at "
-                + "concentrate strength even though they stay dissolved at working strength. Move one "
-                + "group to the other tank.");
+                + $"phosphate ({string.Join(", ", anionSources)}). At this strength they will probably settle "
+                + "out as gypsum or calcium phosphate, even though they stay dissolved at working strength. "
+                + "Move one group to the other tank; replace a salt that carries both.");
     }
+
+    /// <summary>
+    /// Names the salts supplying an anion, when another salt's calcium meets it above saturation.
+    /// </summary>
+    private static IEnumerable<string> Colliding(
+        IReadOnlyList<ConcentrateComponent> components,
+        Func<Fertilizer, double> anionPercent,
+        double anionMass,
+        double saturatedMillimolar)
+    {
+        ConcentrateComponent[] calcium = [.. components.Where(c => c.Fertilizer.Calcium.Value > 0)];
+        ConcentrateComponent[] anions = [.. components.Where(c => anionPercent(c.Fertilizer) > 0)];
+
+        // One and the same salt on both sides is a compound, not a collision.
+        if (!calcium.Any(c => anions.Any(a => !ReferenceEquals(a, c))))
+        {
+            return [];
+        }
+
+        double product = calcium.Sum(c => Millimolar(c, c.Fertilizer.Calcium.Value, AtomicMasses.Ca))
+            * anions.Sum(a => Millimolar(a, anionPercent(a.Fertilizer), anionMass));
+
+        return product > saturatedMillimolar * saturatedMillimolar
+            ? anions.Select(a => a.Fertilizer.Name.Value)
+            : [];
+    }
+
+    // 1 g/L of a salt holding 1% of an element is 10 mg/L of that element.
+    private static double Millimolar(ConcentrateComponent component, double percent, double atomicMass) =>
+        component.GramsPerLiter * percent * 10 / atomicMass;
 }

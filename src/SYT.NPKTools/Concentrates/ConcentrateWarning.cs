@@ -21,7 +21,7 @@ public enum ConcentrateWarningKind
     TankInferred,
 
     /// <summary>
-    /// A salt is asked to dissolve past its solubility, so the tank cannot be mixed as specified. The
+    /// A salt is asked to dissolve past its solubility, so the tank probably cannot be mixed as specified. The
     /// most certain of the three: precipitation is a prediction and an inferred tank is a guess, but this
     /// is arithmetic against a published figure. Dilute the concentrate or change the source of that
     /// element.

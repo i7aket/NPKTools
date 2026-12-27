@@ -370,9 +370,11 @@ public class SolubilityTests
     /// under the hydrate's name, overstating both — the direction that passes a tank which cannot dissolve.
     /// </para>
     /// <para>
-    /// So the whole table is pinned. Each expected value is ten times the published "g per 100 mL" entry for
-    /// the named hydrate, which is the basis the table documents, and a change to any of them now has to be
-    /// deliberate.
+    /// So the whole table is pinned, and a change to any figure has to be deliberate. That review then
+    /// overcorrected: magnesium nitrate, ferrous sulfate and zinc sulfate were left with figures a third
+    /// to more than a half too low, and raised false alarms. Those three are now worked from
+    /// a measured saturated solution, and <c>Default_TheThreeCorrectedFigures_FollowFromTheirSource</c>
+    /// repeats the working.
     /// </para>
     /// </remarks>
     [Theory]
@@ -383,7 +385,7 @@ public class SolubilityTests
     [InlineData("Potassium Chloride", 344)]
     [InlineData("Ammonium Chloride", 372)]
     [InlineData("Monoammonium Phosphate", 383)]
-    [InlineData("Magnesium Nitrate Hexahydrate (MAG)", 420)]
+    [InlineData("Magnesium Nitrate Hexahydrate (MAG)", 1010)]
     [InlineData("Potassium Nitrate", 316)]
     [InlineData("Magnesium Sulfate Heptahydrate (MGS)", 710)]
     [InlineData("Ammonium Sulfate", 754)]
@@ -394,15 +396,39 @@ public class SolubilityTests
     // Micro salts.
     [InlineData("Boric Acid", 49)]
     [InlineData("Sodium Borate Decahydrate", 51)]
-    [InlineData("Iron(II) Sulfate Heptahydrate", 256)]
+    [InlineData("Iron(II) Sulfate Heptahydrate", 468)]
     [InlineData("Copper Sulfate Pentahydrate", 320)]
-    [InlineData("Zinc Sulfate Monohydrate", 350)]
+    [InlineData("Zinc Sulfate Monohydrate", 545)]
     [InlineData("Sodium Molybdate Dihydrate", 840)]
     [Trait("Category", "Unit")]
     public void Default_EverySolubilityFigure_IsPinned(string name, double expected)
     {
         // Act & Assert
         SolubilityTable.Default.Limit(name).Should().Be(expected);
+    }
+
+    /// <summary>
+    /// Three figures worked from their source: Seidell, Solubilities (1919), gives the anhydrous salt in a
+    /// saturated solution as a mass percentage, and that solution's specific gravity. Together with the
+    /// molar masses that is grams of the hydrate per litre of tank.
+    /// </summary>
+    [Theory]
+    [InlineData("Magnesium Nitrate Hexahydrate (MAG)", 42.33, 1.384, 256.41, 148.31)] // 18 °C
+    [InlineData("Iron(II) Sulfate Heptahydrate", 20.99, 1.219, 278.01, 151.90)]       // 26.56 g/100 g water, 20 °C
+    [InlineData("Zinc Sulfate Monohydrate", 33.81, 1.452, 179.45, 161.44)]            // 15 °C
+    [Trait("Category", "Unit")]
+    public void Default_TheThreeCorrectedFigures_FollowFromTheirSource(
+        string name,
+        double anhydrousPercent,
+        double specificGravity,
+        double hydrateMolarMass,
+        double anhydrousMolarMass)
+    {
+        // Act
+        double gramsPerLitre = anhydrousPercent * 10 * specificGravity * hydrateMolarMass / anhydrousMolarMass;
+
+        // Assert
+        SolubilityTable.Default.Limit(name).Should().BeApproximately(gramsPerLitre, gramsPerLitre * 0.005);
     }
 
     /// <summary>
