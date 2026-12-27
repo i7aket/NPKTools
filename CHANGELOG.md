@@ -5,6 +5,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-preview.4] - 2026-12-27
+
+**Safer answers.** Ordinary input no longer throws, a concentrate tank that would set as gypsum is caught, and
+the calculator speaks eight languages. Coming from preview.3, read the entries marked **Breaking** first:
+`FormulaProblem` replaces the `string` error, and `Optimize` returns an empty `Solution` when nothing is needed.
+
+### Known issues
+
+Each of these is planned before 1.0.0.
+
+- **Urea can carry nitrogen without saying so.** The search minimises weight, and urea holds the most nitrogen
+  per gram, so it is often picked. Plants in hydroponics take it up unreliably. Leave urea out of the
+  collection you pass to the finder unless you want it.
+- **Sulfur may miss its target.** The second pass of the search ignores sulfur, so some recipes are far from the
+  sulfur you asked for. Compare the recipe's sulfur with the target before you use it.
+- **The EC estimate reads high**, by about 12 % for a typical nutrient solution. Do not add salt to reach it.
+
 ### Added
 
 - Source water can be described by a meter reading and an optional hardness drop test, not only by a

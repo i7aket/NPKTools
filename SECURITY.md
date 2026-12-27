@@ -4,7 +4,7 @@
 
 | Package | Version | Supported |
 | --- | --- | --- |
-| `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` | 1.0.0-preview.2 | Yes |
+| `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` | 1.0.0-preview.4 | Yes |
 | the `NPKTools.*` packages | 1.1.x and earlier | No — superseded; see [CHANGELOG.md](CHANGELOG.md) for the migration table |
 
 ## Reporting a vulnerability
