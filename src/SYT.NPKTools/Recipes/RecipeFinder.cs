@@ -13,7 +13,10 @@ namespace SYT.NPKTools.Recipes;
 /// Four linear programs in a row, each keeping what the ones before it achieved:
 /// </para>
 /// <list type="number">
-/// <item>make the largest relative miss among N, P, K, Ca and Mg as small as it can be;</item>
+/// <item>
+/// make the largest relative miss among N, P, K, Ca and Mg as small as it can be, leaving aside what the water is
+/// already over by and what is <see cref="RecipeResult.OutOfReach"/>: nothing on the shelf can mend either;
+/// </item>
 /// <item>make the sum of the relative misses of everything in the target but sulfur as small as it can be;</item>
 /// <item>if sulfur is in the target, come as close to it as the first two allow;</item>
 /// <item>weigh out as little as possible.</item>
@@ -44,6 +47,18 @@ public static class RecipeFinder
     /// Without it, rounding in the solver would make the next step infeasible.
     /// </summary>
     private const double Slack = 1e-6 * Whole;
+
+    /// <summary>
+    /// A salt that gives less than this of every target is a remnant of <see cref="Slack"/>, not a dose.
+    /// </summary>
+    private const double Speck = 10 * Slack;
+
+    /// <summary>
+    /// The part of a shortage a shelf must be able to make up, before it takes another element as far over, for that
+    /// element to be balanced with the others. A guideline without a source: past a half, the other one goes over by
+    /// more than this one gains.
+    /// </summary>
+    private const double WorthChasing = 0.5;
 
     private const string WorstMiss = "worst";
 
@@ -115,7 +130,7 @@ public static class RecipeFinder
         List<string> missing = [.. target.Keys.Where(search.IsShort)];
         if (missing.Count == 0)
         {
-            return new RecipeResult(RecipeOutcome.NothingToAdd, [], []);
+            return new RecipeResult(RecipeOutcome.NothingToAdd, [], [], [], search.InWater);
         }
 
         // Salts never take anything out, so "none of this element" means none of the salts that carry it.
@@ -126,19 +141,27 @@ public static class RecipeFinder
                 .Where(salt => !target.Any(wanted => wanted.Value == 0 && Search.Content(salt, wanted.Key) > 0)),
         ];
         List<string> unsupplied = [.. missing.Where(element => !Search.IsCarried(salts, element))];
-
-        Recipe? best = unsupplied.Count < missing.Count ? search.Solve(salts) : null;
-        if (best is null)
+        if (unsupplied.Count == missing.Count)
         {
-            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied);
+            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied, [], search.InWater);
+        }
+
+        Solution mix = search.Solve(salts, out List<string> hopeless)
+                       ?? throw new InvalidOperationException("The solver found no answer to a problem that has one.");
+        List<string> outOfReach = [.. hopeless.Intersect(missing).Except(unsupplied)];
+        if (mix.Count == 0)
+        {
+            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied, outOfReach, search.InWater);
         }
 
         // Only an exact recipe has alternatives worth offering: from an approximate one, taking a salt away can only
-        // move it further off.
+        // move it further off. An alternative the solver fails on is left out.
+        Recipe best = search.Describe(mix);
         IEnumerable<Recipe> alternatives = best.Status == RecipeStatus.Exact
-            ? best.Mix
-                .Select(used => search.Solve([.. salts.Where(salt => salt.RefId != used.RefId)]))
-                .OfType<Recipe>()
+            ? mix
+                .Select(used => search.Solve([.. salts.Where(salt => salt.RefId != used.RefId)], out _))
+                .OfType<Solution>()
+                .Select(search.Describe)
                 .Where(recipe => recipe.Status == RecipeStatus.Exact)
                 .OrderBy(recipe => recipe.Mix.Sum(salt => salt.Weight.Value))
             : [];
@@ -146,7 +169,9 @@ public static class RecipeFinder
         return new RecipeResult(
             RecipeOutcome.Found,
             [.. alternatives.Prepend(best).DistinctBy(recipe => string.Join('+', recipe.Mix.Select(salt => salt.RefId.Value).Order()))],
-            unsupplied);
+            unsupplied,
+            outOfReach,
+            search.InWater);
     }
 
     /// <summary>
@@ -159,6 +184,8 @@ public static class RecipeFinder
         CancellationToken cancellationToken)
     {
         private readonly WaterProfile _water = WithAcid(request.Water, request.Acid);
+
+        public IReadOnlyList<RecipeElement> InWater => Compare(_water.AsPpm());
 
         /// <summary>
         /// The ppm of an element that one gram of a salt gives in one litre.
@@ -173,13 +200,17 @@ public static class RecipeFinder
             Values[element].Ppm(_water.AsPpm()) < target[element] * (1 - Recipe.ExactTolerance);
 
         /// <summary>
-        /// Runs the four steps. Null when the best thing to do with these salts is to use none of them.
+        /// Runs the four steps. Empty when the best thing to do with these salts is to use none of them, null when
+        /// the solver fails at the first step.
         /// </summary>
-        public Recipe? Solve(List<Fertilizer> salts)
+        /// <param name="salts">The salts to choose from.</param>
+        /// <param name="outOfReach">N, P, K, Ca or Mg that is short and that these salts barely carry, or do not.</param>
+        public Solution? Solve(List<Fertilizer> salts, out List<string> outOfReach)
         {
+            outOfReach = [];
             if (salts.Count == 0)
             {
-                return null;
+                return new Solution([], request.Target.Liters.Value);
             }
 
             Dictionary<string, double> variables = salts.ToDictionary(Id, _ => 0.0);
@@ -195,37 +226,41 @@ public static class RecipeFinder
                 row[Over(element)] = -1;
                 variables[Short(element)] = variables[Over(element)] = 0;
 
-                double stillNeeded = Whole * (1 - Values[element].Ppm(_water.AsPpm()) / target[element]);
-                constraints.Add(new() { Name = element, LowerBound = stillNeeded, UpperBound = stillNeeded, Coefficients = row });
-            }
-
-            // An element no salt carries misses by the same amount whatever is mixed. Letting it set the largest miss
-            // would leave the others free to miss by as much.
-            List<string> balanced =
-            [
-                .. dosed.Where(element => element is Names.N or Names.P or Names.K or Names.Ca or Names.Mg
-                                          && IsCarried(salts, element)),
-            ];
-            foreach (string element in balanced)
-            {
-                variables[WorstMiss] = 0;
                 constraints.Add(new()
                 {
-                    Name = $"{element} {WorstMiss}",
-                    LowerBound = double.NegativeInfinity,
-                    UpperBound = 0,
-                    Coefficients = new Dictionary<string, double>
-                    {
-                        [Short(element)] = 1,
-                        [Over(element)] = 1,
-                        [WorstMiss] = -1,
-                    },
+                    Name = element,
+                    LowerBound = StillNeeded(element),
+                    UpperBound = StillNeeded(element),
+                    Coefficients = row,
                 });
             }
 
+            // What the water is over by is there whatever is mixed, so only what the salts add to it counts.
+            List<string> macro = [.. dosed.Where(element => element is Names.N or Names.P or Names.K or Names.Ca or Names.Mg)];
+            foreach (string element in macro)
+            {
+                variables[WorstMiss] = 0;
+                constraints.Add(AtMostTheWorst(Over(element), allowance: Math.Max(0, -StillNeeded(element))));
+            }
+
+            // The same goes for a shortage these salts cannot mend. Letting it set the largest miss would leave the
+            // others free to miss by as much, and a trace of magnesium in a feed would be chased by pouring in feed.
+            // An element does no worse alone than together with the rest, so most need no problem of their own.
+            Dictionary<string, OptimizationProblem.OptimizationConstraint> shortages =
+                macro.ToDictionary(element => element, element => AtMostTheWorst(Short(element), allowance: 0));
+            Dictionary<string, double>? together =
+                macro.Count > 0 ? Minimize([WorstMiss], variables, [.. constraints, .. shortages.Values]) : null;
+            List<string> hopeless =
+            [
+                .. macro.Where(element => IsHopeless(element, together)
+                                          && IsHopeless(element, Minimize([WorstMiss], variables, [.. constraints, shortages[element]]))),
+            ];
+            constraints.AddRange(macro.Except(hopeless).Select(element => shortages[element]));
+            outOfReach = hopeless;
+
             string[][] steps =
             [
-                balanced.Count > 0 ? [WorstMiss] : [],
+                macro.Count > 0 ? [WorstMiss] : [],
                 [.. dosed.Where(element => element != Names.S).SelectMany(Misses)],
                 [.. dosed.Where(element => element == Names.S).SelectMany(Misses)],
                 [.. salts.Select(Id)],
@@ -234,15 +269,7 @@ public static class RecipeFinder
             Dictionary<string, double>? values = null;
             foreach (string[] step in steps.Where(step => step.Length > 0))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                Dictionary<string, double> objective = step.ToDictionary(name => name, _ => 1.0);
-                Dictionary<string, double>? refined = solver.Solve(new OptimizationProblem
-                {
-                    Variables = variables,
-                    Constraints = constraints,
-                    Objective = new() { Coefficients = objective },
-                });
+                Dictionary<string, double>? refined = Minimize(step, variables, constraints);
 
                 // Every step has an answer, so null is the solver's rounding: one random problem in 30,000. What the
                 // earlier steps achieved still stands, and the misses are measured from the weights below.
@@ -258,37 +285,70 @@ public static class RecipeFinder
                     Name = $"step {constraints.Count}",
                     LowerBound = double.NegativeInfinity,
                     UpperBound = step.Sum(name => values[name]) + Slack,
-                    Coefficients = objective,
+                    Coefficients = step.ToDictionary(name => name, _ => 1.0),
                 });
             }
 
             if (values is null)
             {
-                throw new InvalidOperationException("The solver found no answer to a problem that has one.");
+                return null;
             }
 
-            Solution mix = Mapper.CreateSolution(
-                salts.ToDictionary(Id, salt => Math.Max(0, values[Id(salt)]) / Whole),
-                request.Fertilizers,
-                request.Target.Liters.Value);
+            Dictionary<string, double> doses = salts
+                .Where(salt => dosed.Any(element => values[Id(salt)] * Content(salt, element) / target[element] > Speck))
+                .ToDictionary(Id, salt => values[Id(salt)] / Whole);
 
-            return mix.Count == 0 ? null : Describe(mix);
+            return doses.Count == 0
+                ? new Solution([], request.Target.Liters.Value)
+                : Mapper.CreateSolution(doses, request.Fertilizers, request.Target.Liters.Value);
         }
 
         // Measured from the weights rather than read off the solver, so it is what weighing them out gives.
-        private Recipe Describe(Solution mix)
+        public Recipe Describe(Solution mix)
         {
             Ppm inTank = Calculator.CalculatePpm(mix, mix.WaterLiters).Plus(_water);
 
-            return new Recipe(mix, inTank,
-            [
-                .. from element in ElementGroups.All
-                   let wanted = target.TryGetValue(element, out double ppm) ? ppm : (double?)null
-                   let actual = Values[element].Ppm(inTank)
-                   where wanted is not null || actual > 0
-                   select new RecipeElement(element, wanted, actual),
-            ]);
+            return new Recipe(mix, inTank, Compare(inTank));
         }
+
+        private RecipeElement[] Compare(Ppm solution) =>
+        [
+            .. from element in ElementGroups.All
+               let wanted = target.TryGetValue(element, out double ppm) ? ppm : (double?)null
+               let actual = Values[element].Ppm(solution)
+               where wanted is not null || actual > 0
+               select new RecipeElement(element, wanted, actual),
+        ];
+
+        /// <summary>What the water leaves to be added, in thousandths of the target. Negative when it is over.</summary>
+        private double StillNeeded(string element) =>
+            Whole * (1 - Values[element].Ppm(_water.AsPpm()) / target[element]);
+
+        private bool IsHopeless(string element, Dictionary<string, double>? values) =>
+            StillNeeded(element) > 0 && values?[WorstMiss] > (1 - WorthChasing) * StillNeeded(element) + Slack;
+
+        private Dictionary<string, double>? Minimize(
+            IEnumerable<string> sum,
+            Dictionary<string, double> variables,
+            List<OptimizationProblem.OptimizationConstraint> constraints)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return solver.Solve(new OptimizationProblem
+            {
+                Variables = variables,
+                Constraints = constraints,
+                Objective = new() { Coefficients = sum.ToDictionary(name => name, _ => 1.0) },
+            });
+        }
+
+        private static OptimizationProblem.OptimizationConstraint AtMostTheWorst(string miss, double allowance) => new()
+        {
+            Name = $"{miss} {WorstMiss}",
+            LowerBound = double.NegativeInfinity,
+            UpperBound = allowance,
+            Coefficients = new Dictionary<string, double> { [miss] = 1, [WorstMiss] = -1 },
+        };
 
         // An acid's nutrient is in the reservoir exactly as the water's is.
         private static WaterProfile WithAcid(WaterProfile water, AcidPlan? acid)

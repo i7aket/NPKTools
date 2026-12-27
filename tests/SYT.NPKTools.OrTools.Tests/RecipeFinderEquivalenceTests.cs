@@ -100,11 +100,16 @@ public class RecipeFinderEquivalenceTests
         foreach ((string name, RecipeRequest request) in Cases(shelf, withSulfur))
         {
             (RecipeResult result, List<double> optima) = AssertSameOptima(request, name);
-            Assert.True(optima.Count >= (withSulfur ? 4 : 3), $"{name}: only {optima.Count} steps were solved.");
+            int steps = withSulfur ? 4 : 3;
+            Assert.True(optima.Count >= steps, $"{name}: only {optima.Count} steps were solved.");
+            Assert.Empty(result.OutOfReach);
 
             // What the recipe reports is what the first step promised, in thousandths of a target, so nothing was
             // lost on the way to grams.
-            Assert.Equal(optima[0] / 1000, WorstMacroMiss(result.Recipes[0]), 1e-5);
+            Assert.Equal(optima[^steps] / 1000, WorstMissTheSaltsMake(result), 1e-5);
+
+            // What the solver's slack leaves of a salt nobody needs is not something to weigh out.
+            Assert.DoesNotContain(result.Recipes[0].Mix, salt => salt.Weight.Value < 0.001);
             cases++;
         }
 
@@ -213,38 +218,49 @@ public class RecipeFinderEquivalenceTests
 
         Assert.True(expected.Outcome == result.Outcome, $"{name}: OR-Tools {expected.Outcome}, simplex {result.Outcome}");
 
-        // The first recipe only. Which salts it uses can differ between two equally good mixes, and that decides
-        // which alternatives are tried after it.
-        int steps = Math.Min(4, Math.Min(simplex.Optima.Count, orTools.Optima.Count));
-        for (int i = 0; i < steps && simplex.Steps[i] == simplex.Steps[0] + i; i++)
+        // The first recipe only: the alternatives have a salt fewer. Which salts the first one uses can differ
+        // between two equally good mixes, and that decides which alternatives are tried after it. In front of its
+        // steps come the problems that ask what is out of reach.
+        List<double> optima = simplex.OfFirstRecipe();
+        List<double> expectedOptima = orTools.OfFirstRecipe();
+        for (int i = 0; i < Math.Min(optima.Count, expectedOptima.Count); i++)
         {
-            double scale = Math.Max(1, Math.Abs(orTools.Optima[i]));
-            Assert.True(Math.Abs(orTools.Optima[i] - simplex.Optima[i]) / scale < 1e-6,
-                $"{name}, step {i + 1}: OR-Tools {orTools.Optima[i]}, simplex {simplex.Optima[i]}");
+            double scale = Math.Max(1, Math.Abs(expectedOptima[i]));
+            Assert.True(Math.Abs(expectedOptima[i] - optima[i]) / scale < 1e-6,
+                $"{name}, problem {i + 1}: OR-Tools {expectedOptima[i]}, simplex {optima[i]}");
         }
 
-        return (result, simplex.Optima);
+        Assert.Equal(expected.OutOfReach, result.OutOfReach);
+        return (result, optima);
     }
+
+    // Without what the water is over by, which no salt can mend and the first step leaves out.
+    private static double WorstMissTheSaltsMake(RecipeResult result) => result.Recipes[0].Elements
+        .Where(element => element.Element is "N" or "P" or "K" or "Ca" or "Mg")
+        .Max(element => element.Deviation is > 0
+            ? element.Deviation.Value - Math.Max(0, result.InWater.Single(e => e.Element == element.Element).Deviation!.Value)
+            : -(element.Deviation ?? 0));
 
     private static double WorstMacroMiss(Recipe recipe) => recipe.Elements
         .Where(element => element.Element is "N" or "P" or "K" or "Ca" or "Mg")
         .Max(element => Math.Abs(element.Deviation ?? 0));
 
     /// <summary>
-    /// Keeps the optimum of every problem that passes through, and how many constraints it had: a step adds one, so a
-    /// drop marks the start of the next recipe.
+    /// Keeps the optimum of every problem that passes through, and how many variables it had.
     /// </summary>
     private sealed class RecordingSolver(IOptimizationProblemSolver inner) : IOptimizationProblemSolver
     {
-        public List<double> Optima { get; } = [];
+        private readonly List<(double Optimum, int Variables)> _solved = [];
 
-        public List<int> Steps { get; } = [];
+        public List<double> OfFirstRecipe() =>
+            [.. _solved.TakeWhile(problem => problem.Variables == _solved[0].Variables).Select(problem => problem.Optimum)];
 
         public Dictionary<string, double>? Solve(OptimizationProblem problem)
         {
             Dictionary<string, double>? values = inner.Solve(problem);
-            Optima.Add(values is null ? double.NaN : problem.Objective.Coefficients.Sum(term => term.Value * values[term.Key]));
-            Steps.Add(problem.Constraints.Count);
+            _solved.Add((
+                values is null ? double.NaN : problem.Objective.Coefficients.Sum(term => term.Value * values[term.Key]),
+                problem.Variables.Count));
             return values;
         }
     }

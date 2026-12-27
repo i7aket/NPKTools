@@ -33,6 +33,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   nothing, and says how far off every element is, so a bag of complete feed counts with everything that is in it.
   It first makes the largest miss among N, P, K, Ca and Mg as small as it can, then the sum of the misses, then
   the distance to the sulfur target if there is one, then the weight. Every step is checked against OR-Tools.
+  An element the shelf carries only as a trace, such as the 0.3 % of magnesium in a complete feed, does not steer
+  that first step: chasing it would double the feed. It is named in `RecipeResult.OutOfReach` instead.
   **It has no safety limits yet**: ammonium, urea, chloride and elements the target leaves out are reported but not
   capped. The calculator still uses the previous search.
 - `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder

@@ -129,11 +129,16 @@ static RecipeResult Find(RecipeRequest request, IOptimizationProblemSolver? solv
 **`RecipeRequest`** — `Target` (the whole target, *not* one already passed through `AdjustFor`: the finder
 deducts the water itself), `Fertilizers` (macro and micro together), `Water` and `Acid`, both optional.
 
-**`RecipeResult(RecipeOutcome Outcome, IReadOnlyList<Recipe> Recipes, IReadOnlyList<string> Unsupplied)`**.
-`Outcome` is `Found`, `NothingToAdd` (the water covers it) or `Impossible` (nothing on the shelf brings it
-closer). `Unsupplied` names the elements that are short and that no usable salt carries; there can be a recipe
-all the same. The recipe comes first. When it is exact, the other exact recipes that do without one of its
-salts follow, lightest first.
+**`RecipeResult`** — `Outcome` is `Found`, `NothingToAdd` (the water covers it) or `Impossible` (nothing on the
+shelf brings it closer). In `Recipes` the recipe comes first. When it is exact, the other exact recipes that do
+without one of its salts follow, lightest first. Three lists say what the shelf and the water have to do with it:
+
+- **`Unsupplied`** — elements that are short and that no usable salt carries. There can be a recipe all the same.
+- **`OutOfReach`** — those of N, P, K, Ca and Mg that a salt does carry, but too little of: not even half of what is
+  short can be made up without taking another of the five as far over. With 4-18-38 (0.3 % Mg) and no magnesium
+  sulfate that is magnesium. The half is a guideline.
+- **`InWater`** — what the water and the acid hold against the target before any salt goes in. `NothingToAdd` can
+  also mean far too much: read the deviations here.
 
 **`Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements)`** — `Mix` is what to weigh out,
 `InTank` what the salts, the water and the acid come to together. **`Status`** is `Exact` or `Approximate` and
@@ -142,7 +147,10 @@ micronutrients included. Each `RecipeElement(string Element, double? Target, dou
 an element that came uninvited is listed with a null target.
 
 Four linear programs in a row decide it: the largest miss among N, P, K, Ca and Mg, then the sum of all misses
-but sulfur's, then sulfur, then the weight. Each keeps what the ones before it achieved.
+but sulfur's, then sulfur, then the weight. Each keeps what the ones before it achieved. The first leaves out a
+shortage that is `Unsupplied` or `OutOfReach`, and whatever the water is already over by: the others would be free
+to miss by as much. A source just rich enough to count can still take another element up to half over, and several
+such sources together somewhat more, so read `WorstDeviation`.
 
 **It has no safety limits yet.** An element the target leaves out is unconstrained. With potassium chloride on
 the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply a fifth of the nitrogen or more;

@@ -112,8 +112,11 @@ something to get close to rather than a set of equalities, so a short shelf give
 ones before it achieved: the largest miss among N, P, K, Ca and Mg; the sum of the misses; sulfur; the weight.
 
 The largest miss comes first because the sum alone is happy to put all of it on one element: with four bags, 22 %
-too much nitrogen where 8.8 % each on four elements is possible. An element nothing on the shelf carries is left
-out of that first step, since its miss is the same whatever is mixed and would hide the others.
+too much nitrogen where 8.8 % each on four elements is possible. What the shelf cannot mend is left out of that
+first step, since a large miss there would let every other element miss by as much: an element nothing carries, one
+the water is already over on, and one carried only as a trace. Each of the five is solved for alone to find the
+last kind, unless the five together already do well enough. With 4-18-38 and no magnesium sulfate, letting
+its 0.3 % of magnesium count took 122.6 g of feed instead of 65.0 and nearly doubled phosphorus and potassium.
 
 Misses are solved for in thousandths of a target, because the managed solver's tolerances are absolute.
 `RecipeFinderEquivalenceTests` compares every step with OR-Tools on 360 real problems and 500 random ones.

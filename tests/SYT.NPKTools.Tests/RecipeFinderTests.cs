@@ -193,13 +193,14 @@ public class RecipeFinderTests
     [Trait("Category", "Unit")]
     public void Find_WhenTheWaterCoversTheTarget_SaysNothingToAdd()
     {
-        WaterProfile water = new WaterProfileBuilder().AddCa(100).AddMg(30).Build();
+        WaterProfile water = new WaterProfileBuilder().AddCa(300).AddMg(30).Build();
 
         RecipeResult result = Find("Ca=80 Mg=30", SixSalts, water);
 
         result.Outcome.Should().Be(RecipeOutcome.NothingToAdd);
         result.Recipes.Should().BeEmpty();
         result.Unsupplied.Should().BeEmpty();
+        result.InWater.Should().Equal(new RecipeElement("Ca", 80, 300), new RecipeElement("Mg", 30, 30));
     }
 
     [Fact]
@@ -227,6 +228,7 @@ public class RecipeFinderTests
 
         result.Outcome.Should().Be(RecipeOutcome.Impossible);
         result.Unsupplied.Should().BeEmpty();
+        result.OutOfReach.Should().Equal("K");
     }
 
     /// <summary>
@@ -244,6 +246,172 @@ public class RecipeFinderTests
         Deviation(recipe, "Mg").Should().Be(-1);
         Deviation(recipe, "N").Should().BeApproximately(0.088, 0.0005);
         Deviation(recipe, "K").Should().BeApproximately(-0.088, 0.0005);
+    }
+
+    /// <summary>
+    /// The label of 4-18-38 names 0.3 % of magnesium. Without magnesium sulfate that trace is the only source, and
+    /// chasing it used to pour in feed until phosphorus and potassium were nearly double: 122.6 g for 3.7 ppm. The
+    /// expected figures are those of the same shelf with no magnesium in the feed at all.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]     // pure water
+    [InlineData(40)]    // most of the magnesium is in the water: what counts is the part still missing
+    [Trait("Category", "Unit")]
+    public void Find_WithOnlyATraceOfMagnesium_DoesNotChaseItWithTheFeed(double magnesiumInWater)
+    {
+        Fertilizer[] shelf = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Build()];
+
+        RecipeResult result = Find(Start, shelf, new WaterProfileBuilder().AddMg(magnesiumInWater).Build());
+
+        Recipe recipe = result.Recipes.Should().ContainSingle().Subject;
+        recipe.Mix.Single(salt => salt.Name.Value == "4-18-38").Weight.Value.Should().BeApproximately(64.98, 0.01);
+        Deviation(recipe, "N").Should().BeApproximately(0.0232, 0.0001);
+        Deviation(recipe, "P").Should().BeApproximately(0.0232, 0.0001);
+        Deviation(recipe, "K").Should().BeApproximately(-0.0232, 0.0001);
+        Deviation(recipe, "Ca").Should().BeApproximately(-0.0232, 0.0001);
+        Actual(recipe, "Mg").Should().BeApproximately(magnesiumInWater + 1.949, 0.001);
+        result.OutOfReach.Should().Equal("Mg");
+        result.Unsupplied.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A feed with 6 % of magnesium is a real source of it, and magnesium is balanced with the rest.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_WithARealSourceOfMagnesiumInTheFeed_BalancesIt()
+    {
+        Fertilizer feed = new FertilizerBuilder().AddName("Feed with magnesium")
+            .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(6).Build();
+
+        RecipeResult result = Find(Start, [feed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Build()]);
+
+        result.OutOfReach.Should().BeEmpty();
+        Deviation(result.Recipes[0], "P").Should().BeApproximately(0.1339, 0.0001);
+        Deviation(result.Recipes[0], "Mg").Should().BeApproximately(-0.1339, 0.0001);
+    }
+
+    /// <summary>
+    /// The water is 30 % over on magnesium whatever is mixed. That used to let everything else miss by 30 % too:
+    /// nitrogen came out 22 % over instead of 8.8 %.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_WhenTheWaterIsOverOnOneElement_StillBalancesTheRest()
+    {
+        RecipeResult result = Find(Start, FourBags, new WaterProfileBuilder().AddMg(65).Build());
+
+        result.OutOfReach.Should().BeEmpty();
+        Recipe recipe = result.Recipes.Should().ContainSingle().Subject;
+        Deviation(recipe, "Mg").Should().BeApproximately(0.3, 1e-6);
+        Deviation(recipe, "N").Should().BeApproximately(0.0876, 0.0001);
+        Deviation(recipe, "K").Should().BeApproximately(-0.0876, 0.0001);
+    }
+
+    /// <summary>
+    /// Every element, its own target, its own source and its own amount in the water, so that one read from
+    /// another's place gives a wrong weight.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_AllSixteenElements_AreEachDosedFromTheirOwnSource()
+    {
+        (string Element, double Target, double Water, double Percent, Func<FertilizerBuilder, double, FertilizerBuilder> Source, Func<Ppm, double> Ppm)[] all =
+        [
+            ("N", 150, 11, 15, (salt, percent) => salt.AddNo3(percent), ppm => ppm.Nitrogen.Value),
+            ("P", 50, 2, 21, (salt, percent) => salt.AddP(percent), ppm => ppm.Phosphorus.Value),
+            ("K", 210, 13, 39, (salt, percent) => salt.AddK(percent), ppm => ppm.Potassium.Value),
+            ("Ca", 160, 31, 19, (salt, percent) => salt.AddCaNonChelated(percent), ppm => ppm.Calcium.Value),
+            ("Mg", 48, 7, 9, (salt, percent) => salt.AddMgNonChelated(percent), ppm => ppm.Magnesium.Value),
+            ("S", 65, 17, 18, (salt, percent) => salt.AddS(percent), ppm => ppm.Sulfur.Value),
+            ("Fe", 2, 0.3, 11, (salt, percent) => salt.AddFeEdta(percent), ppm => ppm.Iron.Value),
+            ("Cu", 0.05, 0.01, 25, (salt, percent) => salt.AddCuEdta(percent), ppm => ppm.Copper.Value),
+            ("Mn", 0.5, 0.06, 32, (salt, percent) => salt.AddMnEdta(percent), ppm => ppm.Manganese.Value),
+            ("Zn", 0.33, 0.07, 22, (salt, percent) => salt.AddZnEdta(percent), ppm => ppm.Zinc.Value),
+            ("B", 0.4, 0.08, 17, (salt, percent) => salt.AddB(percent), ppm => ppm.Boron.Value),
+            ("Mo", 0.06, 0.02, 40, (salt, percent) => salt.AddMo(percent), ppm => ppm.Molybdenum.Value),
+            ("Si", 14, 5, 12, (salt, percent) => salt.AddSi(percent), ppm => ppm.Silicon.Value),
+            ("Se", 0.01, 0.003, 45, (salt, percent) => salt.AddSe(percent), ppm => ppm.Selenium.Value),
+            ("Cl", 35, 19, 48, (salt, percent) => salt.AddCl(percent), ppm => ppm.Chlorine.Value),
+            ("Na", 28, 23, 27, (salt, percent) => salt.AddNa(percent), ppm => ppm.Sodium.Value),
+        ];
+        FormattableString target = $"L=100 {string.Join(' ', all.Select(e => FormattableString.Invariant($"{e.Element}={e.Target}")))}";
+        double InWater(string element) => all.Single(e => e.Element == element).Water;
+
+        RecipeResult result = Find(
+            FormattableString.Invariant(target),
+            [.. all.Select(e => e.Source(new FertilizerBuilder().AddName(e.Element), e.Percent).Build())],
+            new WaterProfileBuilder()
+                .AddNitrate(InWater("N")).AddP(InWater("P")).AddK(InWater("K")).AddCa(InWater("Ca")).AddMg(InWater("Mg"))
+                .AddS(InWater("S")).AddFe(InWater("Fe")).AddCu(InWater("Cu")).AddMn(InWater("Mn")).AddZn(InWater("Zn"))
+                .AddB(InWater("B")).AddMo(InWater("Mo")).AddSi(InWater("Si")).AddSe(InWater("Se")).AddCl(InWater("Cl"))
+                .AddNa(InWater("Na")).Build());
+
+        Recipe recipe = result.Recipes.Should().ContainSingle().Subject;
+        Ppm fromSalts = new PpmCalculationService().CalculatePpm(recipe.Mix, 100);
+        recipe.Elements.Select(e => e.Element).Should().BeEquivalentTo(all.Select(e => e.Element));
+        foreach (var e in all)
+        {
+            double tolerance = e.Target * Recipe.ExactTolerance;
+            recipe.Mix.Single(salt => salt.Name.Value == e.Element).Weight.Value
+                .Should().BeApproximately((e.Target - e.Water) * 10 / e.Percent, tolerance * 10 / e.Percent, because: e.Element);
+            e.Ppm(fromSalts).Should().BeApproximately(e.Target - e.Water, tolerance, because: e.Element);
+            e.Ppm(recipe.InTank).Should().BeApproximately(e.Target, tolerance, because: e.Element);
+            recipe.Elements.Single(line => line.Element == e.Element).Target.Should().Be(e.Target, because: e.Element);
+            Actual(recipe, e.Element).Should().BeApproximately(e.Target, tolerance, because: e.Element);
+            result.InWater.Single(line => line.Element == e.Element).Actual.Should().BeApproximately(e.Water, 1e-12, because: e.Element);
+        }
+    }
+
+    /// <summary>
+    /// Half the magnesium is in the water, so the only sulfur source runs out of room at half its dose. The first
+    /// step would allow magnesium to go 8.8 % over, and counted together with the rest sulfur would take it:
+    /// 29.80 g and magnesium over. Sulfur waits its turn, and magnesium stays exact.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_SulfurTheFirstStepWouldLeaveRoomFor_StillWaitsForTheOthers()
+    {
+        Recipe recipe = Find(Start + " S=60", FourBags, new WaterProfileBuilder().AddMg(25).Build()).Recipes[0];
+
+        recipe.Mix.Single(salt => salt.Sulfur.Value > 0).Weight.Value.Should().BeApproximately(25.355, 0.005);
+        Deviation(recipe, "N").Should().BeApproximately(0.0876, 0.0001);
+        Deviation(recipe, "Mg").Should().BeApproximately(0, 1e-4);
+        Deviation(recipe, "S").Should().BeApproximately(-0.4502, 0.0002);
+    }
+
+    [Theory]
+    [InlineData(AcidKind.Sulfuric)]
+    [InlineData(AcidKind.Phosphoric)]
+    [Trait("Category", "Unit")]
+    public void Find_WhatTheAcidCarries_IsNotWeighedOutAgain(AcidKind kind)
+    {
+        // 1 meq/L: 16 ppm of sulfur, or 31 of phosphorus.
+        AcidPlan acid = AcidDose.Calculate(1.2, 7.6, 5.8, kind == AcidKind.Sulfuric ? Acid.Sulfuric98 : Acid.Phosphoric85, 100);
+        Fertilizer[] shelf =
+        [
+            new FertilizerBuilder().AddName("P").AddP(20).Build(),
+            new FertilizerBuilder().AddName("S").AddS(20).Build(),
+        ];
+
+        Recipe recipe = RecipeFinder.Find(new RecipeRequest
+        {
+            Target = new PpmTargetParser().Parse("P=60 S=60 L=100"),
+            Fertilizers = shelf,
+            Acid = acid,
+        }).Recipes[0];
+
+        acid.NutrientPpm.Should().BeGreaterThan(10);
+        string carried = kind == AcidKind.Sulfuric ? "S" : "P";
+        foreach (Fertilizer salt in recipe.Mix)
+        {
+            double fromAcid = salt.Name.Value == carried ? acid.NutrientPpm : 0;
+            salt.Weight.Value.Should().BeApproximately((60 - fromAcid) / 2, 0.001, because: salt.Name.Value);
+        }
+
+        recipe.Mix.Should().HaveCount(2);
+        Actual(recipe, "P").Should().BeApproximately(60, 0.001);
+        Actual(recipe, "S").Should().BeApproximately(60, 0.001);
     }
 
     [Fact]
@@ -284,17 +452,33 @@ public class RecipeFinderTests
     {
         RecipeRequest request = new() { Target = new PpmTargetParser().Parse(Start), Fertilizers = FourBags };
 
-        RecipeFinder.Find(request, new FailingSolver(failOnCall: 3)).Recipes[0]
+        RecipeFinder.Find(request, new FailingSolver(IsAboutWeight)).Recipes[0]
             .WorstDeviation.Should().BeApproximately(0.088, 0.0005);
-        Assert.Throws<InvalidOperationException>(() => RecipeFinder.Find(request, new FailingSolver(failOnCall: 1)));
+        Assert.Throws<InvalidOperationException>(() => RecipeFinder.Find(request, new FailingSolver(problem => !IsAboutWeight(problem))));
     }
 
-    private sealed class FailingSolver(int failOnCall) : IOptimizationProblemSolver
+    /// <summary>
+    /// The recipe is already found and exact when its alternatives are looked for. One that cannot be solved is one
+    /// alternative fewer, not the loss of the recipe.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_WhenTheSolverFailsAnAlternative_KeepsTheRecipe()
     {
-        private int _calls;
+        RecipeRequest request = new() { Target = new PpmTargetParser().Parse(Start), Fertilizers = SixSalts };
 
+        RecipeFinder.Find(request, new FailingSolver(problem => problem.Variables.Keys.Count(IsSalt) < SixSalts.Count))
+            .Recipes.Should().ContainSingle().Which.Status.Should().Be(RecipeStatus.Exact);
+    }
+
+    private static bool IsSalt(string variable) => Guid.TryParse(variable, out _);
+
+    private static bool IsAboutWeight(OptimizationProblem problem) => problem.Objective.Coefficients.Keys.All(IsSalt);
+
+    private sealed class FailingSolver(Func<OptimizationProblem, bool> failsOn) : IOptimizationProblemSolver
+    {
         public Dictionary<string, double>? Solve(OptimizationProblem problem) =>
-            ++_calls == failOnCall ? null : new SimplexOptimizationSolver().Solve(problem);
+            failsOn(problem) ? null : new SimplexOptimizationSolver().Solve(problem);
     }
 
     [Fact]
