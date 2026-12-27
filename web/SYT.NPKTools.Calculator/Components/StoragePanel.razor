@@ -63,7 +63,6 @@
     private void Redraw() => InvokeAsync(StateHasChanged);
 
     private IJSObjectReference? _module;
-    private string? _written;
     private bool _copied;
     private bool _loading;
     private string? _messageKey;
@@ -131,10 +130,14 @@
         await Persist();
     }
 
+    // Worked out rather than read from Navigation.Uri, which keeps the address the page was opened with:
+    // Blazor does not update it when the app itself changes nothing but the fragment.
+    private string Address => $"{Navigation.BaseUri}#{Model.Capture().ToFragment(Model.BuiltInNames)}";
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        // Persist() rewrites the address on every edit, so most of these events are the app's own doing.
-        if (e.Location != _written)
+        // An address that says what is already on screen is the app's own doing, from Persist().
+        if (e.Location != Address)
         {
             _ = InvokeAsync(() => Open(new Uri(e.Location).Fragment));
         }
@@ -145,16 +148,13 @@
     /// </summary>
     public async Task Persist()
     {
-        CalculatorState state = Model.Capture();
-
         // replaceHistoryEntry, not a push: every keystroke would otherwise need its own Back press to
         // undo, which turns the browser's back button into an edit history nobody asked for.
-        _written = $"{Navigation.BaseUri}#{state.ToFragment(Model.BuiltInNames)}";
-        Navigation.NavigateTo(_written, forceLoad: false, replace: true);
+        Navigation.NavigateTo(Address, forceLoad: false, replace: true);
 
         if (_module is not null && !Model.IsSharedLink)
         {
-            await _module.InvokeVoidAsync("save", state.ToJson());
+            await _module.InvokeVoidAsync("save", Model.Capture().ToJson());
         }
 
         _copied = false;
@@ -173,7 +173,7 @@
             return;
         }
 
-        _copied = await _module.InvokeAsync<bool>("copy", Navigation.Uri);
+        _copied = await _module.InvokeAsync<bool>("copy", Address);
         Show(
             _copied ? "storage.msg.copied" : "storage.msg.clipboardFailed",
             _copied ? "info" : "error");

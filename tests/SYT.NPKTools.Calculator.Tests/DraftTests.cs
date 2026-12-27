@@ -252,20 +252,25 @@ public class DraftTests
     }
 
     /// <summary>
-    /// Links already in the wild. These two were written by the version before this change.
+    /// Links already in the wild. Both were written by the version before this change.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
     public void Open_ForALinkWrittenBeforeThisChange_ReadsTheShelf()
     {
         CalculatorModel plain = new();
-        plain.Open("#v=2&t=N%3D150%20L%3D50&n=34&x=0.33&c=1", saved: null).Should().BeTrue();
+        plain.Open(
+            "#v=2&t=N%3D150%20L%3D50"
+            + "&n=34&x=0.33&c=1&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6",
+            saved: null).Should().BeTrue();
         plain.Selected.Should().BeEquivalentTo(plain.BuiltInNames.Skip(1).Take(32));
 
         // Position 34 is the first custom salt, unticked here; the second stays ticked.
         CalculatorModel custom = new();
         custom.Open(
-            "#v=2&t=N%3D150%20L%3D50&n=36&x=0.34&cs=One~KNO3~A~&cs=Two~KCl~A~", saved: null).Should().BeTrue();
+            "#v=2&t=N%3D150%20L%3D50"
+            + "&n=36&x=0.34&c=1&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6&cs=One~KNO3~A~&cs=Two~KCl~A~",
+            saved: null).Should().BeTrue();
         custom.Selected.Should().BeEquivalentTo([.. custom.BuiltInNames.Skip(1), "Two"]);
     }
 

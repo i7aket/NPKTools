@@ -74,6 +74,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A reload keeps the shelf. With a salt of your own in the setup, the link counted it into the catalogue
   size and then took itself for a link from a different version, so every salt came back ticked. Links
   with custom salts that were already shared open correctly now too.
+- The **Link** button copies the setup on screen. It copied the address the page had been opened with,
+  which on an ordinary visit is the bare address of the site with no setup in it.
 - A shelf with nothing ticked comes back empty instead of fully ticked.
 - The solubility entered for a custom salt travels in the link, and so does a name with `~` in it. A
   space at the end of the name no longer unticks the salt after a reload.
