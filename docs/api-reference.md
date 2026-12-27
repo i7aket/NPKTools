@@ -145,7 +145,7 @@ Four linear programs in a row decide it: the largest miss among N, P, K, Ca and 
 but sulfur's, then sulfur, then the weight. Each keeps what the ones before it achieved.
 
 **It has no safety limits yet.** An element the target leaves out is unconstrained. With potassium chloride on
-the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply most of the nitrogen;
+the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply a fifth of the nitrogen or more;
 and if iron sulfate is the only sulfur source, asking for sulfur alone brings iron in toxic amounts. All of it is
 in `Elements` and `InTank`. Read them, keep such salts off the shelf, or set the element to zero, which keeps
 every salt that carries it out.
