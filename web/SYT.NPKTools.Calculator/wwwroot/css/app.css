@@ -500,6 +500,11 @@ tfoot td:first-child { text-align: left; font-family: var(--font-ui); }
 
 .notice strong { font-weight: 600; }
 
+/* Spans the page, so its two buttons keep their own width instead of sharing all of it. */
+.shared-link { margin: 0 0 var(--grid-gap); }
+.shared-link > div { flex: 1 1 0; min-width: 0; }
+.shared-link .button-row > * { flex: 0 1 auto; padding-inline: 12px; }
+
 /* ---------------------------------------------------------------- misc */
 
 details > summary {

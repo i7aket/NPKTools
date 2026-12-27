@@ -208,4 +208,65 @@ public class WaterModeTests
 
         model.WaterEc.Should().BeApproximately(235, 2);
     }
+
+    /// <summary>
+    /// Changing the scale rewrites the reading instead of reinterpreting it: 0.45 mS/cm left as it was
+    /// would become 0.45 ppm, which is distilled water.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ChangeEcUnit_ConvertsTheReading()
+    {
+        CalculatorModel model = new() { Mode = WaterInputMode.Conductivity, WaterEc = 0.45 };
+
+        model.ChangeEcUnit(EcUnit.Ppm500);
+        model.WaterEc.Should().Be(225);
+
+        model.ChangeEcUnit(EcUnit.Ppm700);
+        model.WaterEc.Should().Be(315);
+
+        model.ChangeEcUnit(EcUnit.MilliSiemensPerCm);
+        model.WaterEc.Should().Be(0.45);
+    }
+
+    /// <summary>
+    /// A whole-number ppm reading survives a look at the other scale and back.
+    /// </summary>
+    [Theory]
+    [InlineData(EcUnit.Ppm500, 333)]
+    [InlineData(EcUnit.Ppm700, 333)]
+    [Trait("Category", "Unit")]
+    public void ChangeEcUnit_ThereAndBack_KeepsTheReading(EcUnit unit, double reading)
+    {
+        CalculatorModel model = new() { WaterEcUnit = unit, WaterEc = reading };
+
+        model.ChangeEcUnit(EcUnit.MilliSiemensPerCm);
+        double inBetween = model.WaterEc;
+        model.ChangeEcUnit(unit);
+
+        inBetween.Should().BeLessThan(1);
+        model.WaterEc.Should().Be(reading);
+    }
+
+    /// <summary>
+    /// A suggested reading is still a suggestion on another scale, so picking a different water type
+    /// goes on replacing it.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ChangeEcUnit_OnASuggestedReading_LeavesItASuggestion()
+    {
+        foreach (WaterPreset preset in WaterPreset.All)
+        {
+            CalculatorModel model = new() { Mode = WaterInputMode.Conductivity, WaterPresetId = preset.Id };
+            model.SeedReadingFromPreset();
+            model.ChangeEcUnit(EcUnit.Ppm700);
+
+            model.WaterPresetId = WaterPreset.CalciumBicarbonateModerate.Id;
+            model.SeedReadingFromPreset();
+
+            model.WaterEc.Should().BeApproximately(
+                WaterPreset.CalciumBicarbonateModerate.NominalMicroSiemensPerCm * 0.7, 1);
+        }
+    }
 }

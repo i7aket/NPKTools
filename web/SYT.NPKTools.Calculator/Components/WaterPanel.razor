@@ -240,9 +240,9 @@
 
     private Task OnUnitChanged(ChangeEventArgs e)
     {
-        Model.WaterEcUnit = Enum.TryParse(e.Value?.ToString(), out EcUnit unit)
+        Model.ChangeEcUnit(Enum.TryParse(e.Value?.ToString(), out EcUnit unit)
             ? unit
-            : EcUnit.MilliSiemensPerCm;
+            : EcUnit.MilliSiemensPerCm);
         return Edited();
     }
 

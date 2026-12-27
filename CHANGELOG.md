@@ -56,6 +56,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   log. An application showing a refused formula to the person who typed it cannot write a sentence in
   their language from prose, and that notice reaches somebody who has just made a mistake.
 
+- Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became
+  0.45 ppm and the water was read as almost pure.
+- Opening somebody's link no longer replaces the setup this browser remembers. The link's setup is shown
+  under a notice and is saved only when you press **Keep this one**; **Back to mine** returns to yours.
+
 ### Security
 
 - The calculator moves to Blazor 10.0.16, the first patch whose `Microsoft.Extensions.Validation` is not
@@ -66,6 +71,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A reload keeps the shelf. With a salt of your own in the setup, the link counted it into the catalogue
+  size and then took itself for a link from a different version, so every salt came back ticked. Links
+  with custom salts that were already shared open correctly now too.
+- A shelf with nothing ticked comes back empty instead of fully ticked.
+- The solubility entered for a custom salt travels in the link, and so does a name with `~` in it. A
+  space at the end of the name no longer unticks the salt after a reload.
+- Clearing the reservoir volume asks for one. With acidification on it used to stop the app, and a reload
+  in that state lost the whole target.
 - Changing the language now redraws the page, not just the header. Blazor skips a child component whose
   parameters have not changed, and a language change is not a parameter — the same mechanism that had
   kept the acidification card invisible. Every panel now listens for it. Found by measuring the rendered

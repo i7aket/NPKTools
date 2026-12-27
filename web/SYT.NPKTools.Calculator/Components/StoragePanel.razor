@@ -63,7 +63,7 @@
     private void Redraw() => InvokeAsync(StateHasChanged);
 
     private IJSObjectReference? _module;
-    private bool _writing;
+    private string? _written;
     private bool _copied;
     private bool _loading;
     private string? _messageKey;
@@ -94,92 +94,65 @@
         // the way a shared link gets used. Hence the subscription.
         Navigation.LocationChanged += OnLocationChanged;
 
-        if (!ApplyLink())
-        {
-            CalculatorState? saved = CalculatorState.FromJson(await _module.InvokeAsync<string?>("load"));
-            if (saved is not null)
-            {
-                Model.Apply(saved);
-            }
-        }
-
-        Model.Recalculate();
+        await Open(new Uri(Navigation.Uri).Fragment);
         await Persist();
-        await Changed.InvokeAsync();
-        StateHasChanged();
     }
 
     /// <summary>
-    /// Reads the address and applies it, if it carries a setup.
+    /// Shows the setup a fragment carries, or the one this browser remembers when it carries none.
     /// </summary>
-    /// <returns>True when a link was applied, so the caller knows not to fall back to local storage.</returns>
-    /// <remarks>
-    /// The link wins over what this browser remembers: someone opening a shared address expects to see
-    /// that setup rather than their own, and their own is still in local storage one bare reload away.
-    /// </remarks>
-    private bool ApplyLink()
+    /// <param name="fragment">The address fragment. Empty to go back to the remembered setup.</param>
+    private async Task Open(string fragment)
     {
-        (CalculatorState? state, bool saltsUsable) =
-            CalculatorState.FromFragment(new Uri(Navigation.Uri).Fragment, Model.CatalogueNames);
+        CalculatorState? saved = CalculatorState.FromJson(await _module!.InvokeAsync<string?>("load"));
 
-        if (state is null)
-        {
-            return false;
-        }
-
-        Model.Apply(state);
         _messageKey = null;
-
-        if (!saltsUsable)
+        if (!Model.Open(fragment, saved))
         {
             Show("storage.msg.saltsIgnored", "error");
         }
 
-        return true;
+        Model.Recalculate();
+        await Changed.InvokeAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>Makes the setup on screen this browser's own, replacing the one it remembers.</summary>
+    public async Task Keep()
+    {
+        Model.IsSharedLink = false;
+        await Persist();
+    }
+
+    /// <summary>Leaves a shared link for the setup this browser remembers.</summary>
+    public async Task OpenOwn()
+    {
+        await Open(string.Empty);
+        await Persist();
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         // Persist() rewrites the address on every edit, so most of these events are the app's own doing.
-        // Applying the fragment then is harmless — it decodes to what is already on screen — but doing the
-        // work and re-rendering on every keystroke is not, so only a change that differs is acted on.
-        if (_writing)
+        if (e.Location != _written)
         {
-            return;
-        }
-
-        if (ApplyLink())
-        {
-            Model.Recalculate();
-            _ = InvokeAsync(async () =>
-            {
-                await Changed.InvokeAsync();
-                StateHasChanged();
-            });
+            _ = InvokeAsync(() => Open(new Uri(e.Location).Fragment));
         }
     }
 
-    /// <summary>Writes the current setup to local storage and to the address bar.</summary>
+    /// <summary>
+    /// Writes the current setup to the address bar and, unless it is somebody else's, to local storage.
+    /// </summary>
     public async Task Persist()
     {
         CalculatorState state = Model.Capture();
 
         // replaceHistoryEntry, not a push: every keystroke would otherwise need its own Back press to
         // undo, which turns the browser's back button into an edit history nobody asked for.
-        _writing = true;
-        try
-        {
-            Navigation.NavigateTo(
-                $"{Navigation.BaseUri}#{state.ToFragment(Model.CatalogueNames)}",
-                forceLoad: false,
-                replace: true);
-        }
-        finally
-        {
-            _writing = false;
-        }
+        _written = $"{Navigation.BaseUri}#{state.ToFragment(Model.BuiltInNames)}";
+        Navigation.NavigateTo(_written, forceLoad: false, replace: true);
 
-        if (_module is not null)
+        if (_module is not null && !Model.IsSharedLink)
         {
             await _module.InvokeVoidAsync("save", state.ToJson());
         }
@@ -219,7 +192,9 @@
             return;
         }
 
+        // Picking a file is a decision in a way that following a link is not, so it is kept.
         Model.Apply(state);
+        Model.IsSharedLink = false;
         Model.Recalculate();
         await Persist();
         _loading = false;
@@ -234,7 +209,10 @@
             await _module.InvokeVoidAsync("clear");
         }
 
+        // Nothing is remembered now, so there is nothing left to protect from the link on screen.
+        Model.IsSharedLink = false;
         Show("storage.msg.forgotten", "info");
+        await Changed.InvokeAsync();
     }
 
     // The key rather than the words, so the notice is in the reader's language and stays in it when
