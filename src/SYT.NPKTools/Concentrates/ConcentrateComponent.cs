@@ -33,8 +33,8 @@ public sealed record ConcentrateComponent(
     /// limit is unknown.
     /// </summary>
     /// <remarks>
-    /// Above 1 the salt cannot dissolve at this strength. Summed across a tank it becomes a screen for the
-    /// mixture as a whole; see <see cref="ConcentrateTank.SaturationFraction"/>.
+    /// Above 1 the salt will probably not dissolve at this strength. Summed across a tank it becomes a
+    /// screen for the mixture as a whole; see <see cref="ConcentrateTank.SaturationFraction"/>.
     /// </remarks>
     public double? SaturationFraction =>
         SolubilityLimit is null ? null : GramsPerLiter / SolubilityLimit.Value;

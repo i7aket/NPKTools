@@ -11,9 +11,8 @@ namespace SYT.NPKTools.Tests;
 /// <remarks>
 /// Two things can go wrong here and only one of them is arithmetic. The dilution figures are pinned
 /// because a wrong ratio quietly under- or over-feeds every subsequent watering. The precipitation
-/// heuristic is pinned in both directions because a check that fires on monocalcium phosphate — a
-/// legitimately soluble salt carrying calcium and phosphate in one compound — would train users to
-/// ignore it, which is worse than not having it.
+/// check is pinned in both directions: one that fires on monocalcium phosphate by itself would train users
+/// to ignore it, and one that skips monocalcium phosphate beside a sulfate passes a tank full of gypsum.
 /// </remarks>
 public class ConcentrateTests
 {
@@ -44,6 +43,13 @@ public class ConcentrateTests
         .AddName("Potassium Nitrate")
         .AddType(ConcentrateType.A)
         .AddNo3(13.85).AddK(38.67)
+        .AddWeight(grams)
+        .Build();
+
+    private static Fertilizer MonocalciumPhosphate(double grams, ConcentrateType tank) => new FertilizerBuilder()
+        .AddName("Calcium Monobasic Phosphate")
+        .AddType(tank)
+        .AddCaNonChelated(15.9).AddP(24.576)
         .AddWeight(grams)
         .Build();
 
@@ -194,22 +200,19 @@ public class ConcentrateTests
     }
 
     /// <summary>
-    /// The false positive the heuristic must not produce. Monocalcium phosphate carries calcium and
-    /// phosphate in a single soluble compound; flagging it would be wrong on the chemistry and would
-    /// teach users that the warning means nothing.
+    /// The false positive the check must not produce. Monocalcium phosphate carries calcium and phosphate
+    /// in a single compound; with no other sulfate or phosphate in the tank there is nothing to collide
+    /// with, and flagging it would teach users that the warning means nothing.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
     public void AsConcentrate_SaltCarryingCalciumAndPhosphateInternally_IsNotFlagged()
     {
         // Arrange
-        Fertilizer monocalciumPhosphate = new FertilizerBuilder()
-            .AddName("Calcium Monobasic Phosphate")
-            .AddType(ConcentrateType.B)
-            .AddCaNonChelated(15.9).AddP(24.6)
-            .AddWeight(30)
-            .Build();
-        Solution solution = new([monocalciumPhosphate, MonopotassiumPhosphate(20)], waterLiters: 100);
+        Fertilizer nitrate = new FertilizerBuilder()
+            .AddName("Magnesium Nitrate").AddType(ConcentrateType.B)
+            .AddMgNonChelated(9.48).AddNo3(10.93).AddWeight(20).Build();
+        Solution solution = new([MonocalciumPhosphate(30, ConcentrateType.B), nitrate], waterLiters: 100);
 
         // Act
         ConcentratePlan plan = solution.AsConcentrate(concentrateLiters: 1);
@@ -220,20 +223,57 @@ public class ConcentrateTests
     }
 
     /// <summary>
-    /// The same salt still cannot shield a genuine collision: if it sits beside a separate calcium
-    /// source and a separate sulfate, the collision is between those two and must still surface.
+    /// The calcium in that same salt is ordinary calcium once dissolved, so another salt's sulfate or
+    /// phosphate meets it. This was the defect: any salt carrying both was skipped entirely, and a tank
+    /// that fills with gypsum was passed in silence.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void AsConcentrate_InternallyMixedSaltDoesNotSuppressARealCollision()
+    public void AsConcentrate_CalciumInAMixedSaltBesideAnotherSaltsSulfate_IsFlagged()
+    {
+        // Arrange — tank B of the calculator's own first recipe, sulfates only
+        Solution solution = new(
+            [MonocalciumPhosphate(6.58, ConcentrateType.B), MagnesiumSulfate(10.69)],
+            waterLiters: 100);
+
+        // Act
+        ConcentratePlan plan = solution.AsConcentrate(concentrateLiters: 1);
+
+        // Assert
+        plan.Warnings.Should().ContainSingle(w => w.Kind == ConcentrateWarningKind.PrecipitationRisk)
+            .Which.Fertilizers.Should().BeEquivalentTo(
+                ["Calcium Monobasic Phosphate", "Magnesium Sulfate Heptahydrate"]);
+    }
+
+    /// <summary>
+    /// The same for phosphate from a second salt: it is the pair that is flagged, not the compound.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AsConcentrate_CalciumInAMixedSaltBesideAnotherSaltsPhosphate_IsFlagged()
     {
         // Arrange
-        Fertilizer monocalciumPhosphate = new FertilizerBuilder()
-            .AddName("Calcium Monobasic Phosphate")
-            .AddType(ConcentrateType.A)
-            .AddCaNonChelated(15.9).AddP(24.6)
-            .AddWeight(30)
-            .Build();
+        Solution solution = new(
+            [MonocalciumPhosphate(6.58, ConcentrateType.B), MonopotassiumPhosphate(20)],
+            waterLiters: 100);
+
+        // Act
+        ConcentratePlan plan = solution.AsConcentrate(concentrateLiters: 1);
+
+        // Assert
+        plan.Warnings.Should().ContainSingle(w => w.Kind == ConcentrateWarningKind.PrecipitationRisk)
+            .Which.Fertilizers.Should().BeEquivalentTo(
+                ["Calcium Monobasic Phosphate", "Monopotassium Phosphate"]);
+    }
+
+    /// <summary>
+    /// Every salt that takes part is named, the mixed one included, because the grower acts on the names.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AsConcentrate_WithSeveralCollisionsInOneTank_NamesEverySaltTakingPart()
+    {
+        // Arrange
         Fertilizer mislabelledSulfate = new FertilizerBuilder()
             .AddName("Potassium Sulfate")
             .AddType(ConcentrateType.A)
@@ -241,18 +281,44 @@ public class ConcentrateTests
             .AddWeight(20)
             .Build();
         Solution solution = new(
-            [CalciumNitrate(100), monocalciumPhosphate, mislabelledSulfate],
+            [CalciumNitrate(100), PotassiumNitrate(50), MonocalciumPhosphate(30, ConcentrateType.A), mislabelledSulfate],
             waterLiters: 100);
 
         // Act
         ConcentratePlan plan = solution.AsConcentrate(concentrateLiters: 1);
 
         // Assert
-        plan.HasPrecipitationRisk.Should().BeTrue();
-        plan.Warnings
-            .Single(w => w.Kind == ConcentrateWarningKind.PrecipitationRisk)
-            .Fertilizers.Should().BeEquivalentTo(
-                ["Calcium Nitrate Tetrahydrate", "Potassium Sulfate"]);
+        plan.Warnings.Should().ContainSingle(w => w.Kind == ConcentrateWarningKind.PrecipitationRisk)
+            .Which.Fertilizers.Should().BeEquivalentTo(
+                ["Calcium Nitrate Tetrahydrate", "Calcium Monobasic Phosphate", "Potassium Sulfate"]);
+    }
+
+    /// <summary>
+    /// The check goes by strength, not by which salts are present. Each salt here is 10 mmol/L of its ion
+    /// per gram in the 1 L tank, so the cases sit just under and just over what a saturated solution of
+    /// gypsum (14.8 mmol/L) and of dibasic calcium phosphate (1.0 mmol/L) holds.
+    /// </summary>
+    [Theory]
+    [InlineData("S", 1.47, false)]
+    [InlineData("S", 1.49, true)]
+    [InlineData("P", 0.099, false)]
+    [InlineData("P", 0.101, true)]
+    [Trait("Category", "Unit")]
+    public void AsConcentrate_CalciumBesideSulfateOrPhosphate_IsFlaggedByStrength(
+        string anion,
+        double grams,
+        bool expected)
+    {
+        // Arrange
+        Fertilizer calcium = new FertilizerBuilder()
+            .AddName("Calcium source").AddType(ConcentrateType.A)
+            .AddCaNonChelated(40.078).AddWeight(grams).Build();
+        FertilizerBuilder other = new FertilizerBuilder().AddName("Other source").AddType(ConcentrateType.A);
+        other = anion == "S" ? other.AddS(32.06) : other.AddP(30.974);
+        Solution solution = new([calcium, other.AddWeight(grams).Build()], waterLiters: 100);
+
+        // Act & Assert
+        solution.AsConcentrate(concentrateLiters: 1).HasPrecipitationRisk.Should().Be(expected);
     }
 
     // ---------------------------------------------------------------- inferred tanks
@@ -314,14 +380,16 @@ public class ConcentrateTests
     // ---------------------------------------------------------------- guards
 
     /// <summary>
-    /// A "concentrate" at or above working volume concentrates nothing, and a ratio of 1 or less would
-    /// produce a dose of a liter or more per liter. Rejecting it is clearer than returning it.
+    /// Both tanks go into the same reservoir, so it is their combined volume that has to fit. Two tanks of
+    /// 60 L cannot be poured into 100 L, though each alone is smaller than it.
     /// </summary>
     [Theory]
+    [InlineData(50.1)]
+    [InlineData(60)]
     [InlineData(100)]
     [InlineData(200)]
     [Trait("Category", "Unit")]
-    public void AsConcentrate_VolumeNotBelowWorkingVolume_Throws(double concentrateLiters)
+    public void AsConcentrate_TwoTanksLargerThanWorkingVolume_Throws(double concentrateLiters)
     {
         // Arrange
         Solution solution = new([CalciumNitrate(100)], waterLiters: 100);
@@ -332,6 +400,20 @@ public class ConcentrateTests
         // Assert
         act.Should().Throw<ArgumentOutOfRangeException>()
             .WithParameterName(nameof(concentrateLiters));
+    }
+
+    /// <summary>
+    /// Two tanks that exactly fill the reservoir are the weakest concentrate there is, and still one.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AsConcentrate_TwoTanksExactlyFillingWorkingVolume_IsAccepted()
+    {
+        // Arrange
+        Solution solution = new([CalciumNitrate(100), MagnesiumSulfate(40)], waterLiters: 100);
+
+        // Act & Assert
+        solution.AsConcentrate(concentrateLiters: 50).DilutionRatio.Should().BeApproximately(2, Precision);
     }
 
     /// <summary>

@@ -15,7 +15,7 @@ namespace SYT.NPKTools.Concentrates;
 /// steeply with temperature, and 20 °C is a cool garage rather than a warm one. In a mixture the practical
 /// limit for each salt is <em>lower</em> than in pure water, because salts sharing an ion crowd each other
 /// out — two potassium salts in one tank will bind sooner than either alone. And a hydrate's figure
-/// depends on which hydrate was weighed. So exceeding a limit here means the tank will certainly not
+/// depends on which hydrate was weighed. So exceeding a limit here means the tank will probably not
 /// dissolve; staying under it means only that this particular obstacle is clear.
 /// </para>
 /// <para>
@@ -67,8 +67,8 @@ public sealed class SolubilityTable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The basis, which is the part that goes wrong.</b> Every figure is grams of the salt <em>as the
-    /// catalogue names it</em> — including its water of crystallisation — per litre of water at 20 °C. It is
+    /// <b>The basis, which is the part that goes wrong.</b> With the three exceptions below, a figure is
+    /// grams of the salt <em>as the catalogue names it</em> — including its water of crystallisation — per litre of water at 20 °C. It is
     /// ten times the handbook "g per 100 mL" entry for that named hydrate, and the trailing comment on each
     /// line is that entry, so any value can be checked against a reference without unit arithmetic.
     /// </para>
@@ -76,9 +76,19 @@ public sealed class SolubilityTable
     /// Getting the basis wrong is the standard way this table becomes dangerous, because handbooks report
     /// hydrates two ways: as the hydrate, or as the anhydrous salt it contains. Magnesium sulfate is 71 g of
     /// the heptahydrate per 100 mL but only 35 g of anhydrous MgSO₄ — a factor of two, and the same figure
-    /// appears in circulation under both labels. Three entries here were wrong on a first pass for exactly
-    /// this reason and were corrected against published values; two of them were wrong in the direction that
-    /// passes a tank which cannot dissolve.
+    /// appears in circulation under both labels. Ferrous sulfate stood here at 256, which is the anhydrous
+    /// salt; the heptahydrate is 468.
+    /// </para>
+    /// <para>
+    /// <b>Three entries are per litre of saturated solution instead</b>: magnesium nitrate, ferrous sulfate
+    /// and zinc sulfate. They are worked from the mass percentage and specific gravity in A. Seidell,
+    /// <em>Solubilities of Inorganic and Organic Compounds</em>, 2nd ed., 1919
+    /// (https://archive.org/details/solubilinorganic00seidrich). A tank is measured by the volume it holds,
+    /// so this is the figure to compare it with, and for a very soluble salt the difference is large: a
+    /// litre of water takes up some 2.7 kg of magnesium nitrate hexahydrate, but becomes far more than a
+    /// litre doing it, and a litre of the result holds 1.01 kg. The other entries keep the handbook basis,
+    /// which is too generous in the same way for the most soluble of them — ammonium nitrate, dipotassium
+    /// phosphate, urea. Leave headroom there.
     /// </para>
     /// <para>
     /// The two worth knowing by heart are the low ones, because they are what a concentrate actually runs
@@ -92,7 +102,7 @@ public sealed class SolubilityTable
         ["Calcium Nitrate Tetrahydrate"] = 1290,     // 129 g/100 mL
         ["Potassium Nitrate"] = 316,                 // 31.6
         ["Magnesium Sulfate Heptahydrate (MGS)"] = 710,   // 71
-        ["Magnesium Nitrate Hexahydrate (MAG)"] = 420,    // 42
+        ["Magnesium Nitrate Hexahydrate (MAG)"] = 1010,   // 42.33% anhydrous, sp. gr. 1.384, 18 °C
         ["Potassium Dihydrogen Phosphate (MKP)"] = 226,   // 22.6
         ["Potassium Dibasic Phosphate"] = 1490,      // 149.25
         ["Monoammonium Phosphate"] = 383,            // 38.3
@@ -109,9 +119,9 @@ public sealed class SolubilityTable
         // enough for the limit to bind at concentrate strength.
         ["Boric Acid"] = 49,                         // 4.95
         ["Sodium Borate Decahydrate"] = 51,          // 5.1
-        ["Iron(II) Sulfate Heptahydrate"] = 256,     // 25.6
+        ["Iron(II) Sulfate Heptahydrate"] = 468,     // 26.56 g anhydrous/100 g water at 20 °C, sp. gr. 1.219
         ["Copper Sulfate Pentahydrate"] = 320,       // 32
-        ["Zinc Sulfate Monohydrate"] = 350,          // 35 — the monohydrate; the heptahydrate is 965
+        ["Zinc Sulfate Monohydrate"] = 545,          // 33.81% anhydrous, sp. gr. 1.452, 15 °C
         ["Sodium Molybdate Dihydrate"] = 840,        // 84
     });
 
