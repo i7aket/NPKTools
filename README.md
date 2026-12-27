@@ -429,11 +429,18 @@ reported in `Warnings` — guessing silently is how someone's own sulfate ends u
 working strength can be impossible at 100×, and that limit binds per salt long before the tank total
 does.
 
-**On the precipitation check.** `HasPrecipitationRisk` flags calcium meeting sulfate or phosphate in one
-tank *from different salts*. It is a rule of thumb, not a solubility calculation. A single salt carrying
-both internally is not flagged — monocalcium phosphate is a soluble compound, not two reagents that
-happen to be adjacent, and a check that fired on it would teach you to ignore the check. Predicting
-actual precipitation needs solubility products, pH and temperature, none of which this library models.
+Both tanks go into the same reservoir, so two of them must fit in it: `AsConcentrate` refuses a tank
+larger than half the working volume.
+
+**On the precipitation check.** `HasPrecipitationRisk` flags calcium from any salt meeting sulfate or
+phosphate from *another* salt in the same tank, once there is more of the pair than pure water holds: a
+saturated gypsum solution is 14.8 mmol/L of each ion, and dibasic calcium phosphate 1.0 mmol/L (both from
+[Seidell, *Solubilities of Inorganic and Organic Compounds*, 1919](https://archive.org/details/solubilinorganic00seidrich)).
+Monocalcium phosphate by itself is not flagged, because it is one compound. Beside a sulfate or another
+phosphate it is: its calcium is ordinary calcium once dissolved.
+
+Read a flag as "probably". Strong nitrates keep several times more gypsum in solution, and an acid tank
+more calcium phosphate, so the line is a cautious one; the library models neither pH nor ionic strength.
 
 ### Will it actually dissolve?
 
@@ -450,11 +457,12 @@ if (plan.ExceedsSolubility)
 
 Two checks run, and they catch different mistakes:
 
-- **One salt past its own limit.** Certain — arithmetic against a published figure. Monocalcium phosphate
+- **One salt past its own limit.** It will probably not dissolve — arithmetic against a published figure,
+  which moves with temperature and with what else is in the tank. Monocalcium phosphate
   at 18 g/L is the one that bites first in practice, against potassium nitrate's 316 and calcium nitrate's
   1290.
 - **The tank saturated as a whole.** `SaturationFraction` adds each salt's share of its own limit; above 1
-  the tank cannot dissolve. Without this, four salts each at 40% of their limit pass individually and fail
+  the tank will probably not dissolve. Without this, four salts each at 40% of their limit pass individually and fail
   in the bucket, because they compete for the same water. It is a first-order screen — exact for a single
   salt, slightly optimistic for a mixture, since salts sharing an ion crowd each other out more than the
   sum suggests.
@@ -468,8 +476,14 @@ be read together.
 catalogue names it* — water of crystallisation included — per litre of water at 20 °C, and the source
 "g per 100 mL" entry sits in a comment beside every value so it can be re-checked. Handbooks report a
 hydrate two ways, as the hydrate or as the anhydrous salt inside it, and for magnesium sulfate those differ
-by a factor of two. Three of the table's figures were wrong on first writing for exactly that reason; all 21
-are now pinned by test against published values.
+by a factor of two. All 21 figures are pinned by test.
+
+Three are on a stricter basis, grams per litre of *saturated solution*: magnesium nitrate hexahydrate 1010,
+ferrous sulfate heptahydrate 468 and zinc sulfate monohydrate 545, worked from the mass percentages and
+specific gravities in [Seidell, *Solubilities of Inorganic and Organic Compounds*, 1919](https://archive.org/details/solubilinorganic00seidrich). They
+used to read 420, 256 and 350 and raised false alarms. A tank is measured by the volume it holds, so this is
+the right comparison; the per-litre-of-water entries are too generous for the most soluble salts — ammonium
+nitrate, dipotassium phosphate, urea — so leave headroom there.
 
 **A salt with no published figure is reported, not assumed.** `SolubilityTable.Default` covers 21 of the
 catalogue's 34 salts. The rest — calcium chloride hexahydrate, urea phosphate, the EDTA chelates, sodium

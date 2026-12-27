@@ -512,6 +512,19 @@ is asked to hold more than that.
 | pl | nasycenie / nasycony |
 | tr | doygunluk / doygun |
 
+**gypsum** — calcium sulfate dihydrate, what settles out when calcium and sulfate share a concentrate
+tank. Checked only against the title of each language's Wikipedia article, not against a trade source.
+
+| | |
+|---|---|
+| ru | гипс |
+| uk | гіпс |
+| de | Gips |
+| nl | gips |
+| es | yeso |
+| pl | gips |
+| tr | alçı taşı |
+
 ## Acid
 
 **acidification** — adding acid to bring the solution to a working pH by neutralising the water's

@@ -66,6 +66,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Formulas longer than 200 characters are refused (`FormulaProblemKind.TooLong`). The limit is a guideline: the
   longest formula in the catalogue is under forty.
 
+- The EDTA chelates go in concentrate tank A by default, beside the calcium, rather than in B with the acid.
+- Warnings about a concentrate say "probably": a published solubility moves with temperature and with what else
+  is in the tank.
+- **Breaking, `SYT.NPKTools`.** `AsConcentrate` refuses a tank larger than half the working volume, because two
+  of them go into the same reservoir. It used to accept anything below the whole volume. The calculator says so
+  beside the field.
+
 ### Security
 
 - The calculator moves to Blazor 10.0.16, the first patch whose `Microsoft.Extensions.Validation` is not
@@ -76,6 +83,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A concentrate tank that will set as gypsum is no longer passed in silence. Calcium from any salt is checked
+  against the sulfate and phosphate of every other salt in its tank; before, a salt carrying both calcium and
+  phosphate was skipped, and the calculator's own first recipe has one. The check now goes by strength, so a
+  weak mix is not flagged.
+- The solubility entered for a salt of your own is used. It was stored and never read; it now travels in links
+  too. Existing links keep working.
+- Three solubility figures that raised false alarms: magnesium nitrate hexahydrate 1010 g/L (was 420), ferrous
+  sulfate heptahydrate 468 (was 256, the anhydrous salt) and zinc sulfate monohydrate 545 (was 350).
 - Two salts with the same composition and different names no longer stop the search with an exception. They give
   the recipes one of them gives, and the recipe without that salt is still offered.
 - A number too long to read in a chemical formula is refused (`FormulaProblemKind.NumberTooLarge`) instead of

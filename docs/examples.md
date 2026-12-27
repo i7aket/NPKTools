@@ -204,9 +204,9 @@ plan.Warnings;             // and whether this one will actually dissolve
 ```
 
 Calcium is never stored beside sulfate or phosphate: at working strength they stay in solution, at
-concentrate strength they make gypsum and a phosphate precipitate. A single salt containing both
-internally — monocalcium phosphate — is deliberately *not* flagged, because it is a soluble compound
-rather than two reagents that happen to be adjacent.
+concentrate strength they make gypsum and a phosphate precipitate. This very recipe is flagged for it:
+`plan.HasPrecipitationRisk` is true, because it takes some phosphorus from monocalcium phosphate, whose
+calcium then sits in tank B beside the sulfates. That salt alone in a tank is not flagged.
 
 ## A concentrate that will not dissolve says so, with numbers
 
@@ -229,8 +229,8 @@ warning.Allowed;     // 18 — g/L it dissolves to at 20 °C
 warning.Fertilizers; // which salt
 ```
 
-The ordinary recipe above raises no warnings at all, which is why this example builds its own solution
-rather than reusing it — `Warnings.First(...)` on a plan that is fine throws.
+The recipe above stays within every salt's solubility, which is why this example builds its own solution
+rather than reusing it — `Warnings.First(...)` throws when there is no warning of that kind.
 
 `Message` is prose for a log; `Actual` and `Allowed` are there so an application can write the sentence
 itself. The four kinds are a precipitation risk, a salt over its own solubility, a tank saturated by its

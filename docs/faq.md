@@ -87,18 +87,37 @@ compete for the same water. Use a larger concentrate volume — a 1:50 concentra
 move a salt to the other tank if the pairing allows it.
 
 The related warning, **"Tank B needs 20.3 g/L of X, which dissolves to 18 g/L"**, is about one salt
-rather than the tank: that salt cannot dissolve at that strength at 20 °C whatever else is in there.
+rather than the tank: that salt will probably not dissolve at that strength at 20 °C, whatever else is in
+there. "Probably", because a published figure moves with temperature and with the water it is weighed into.
 Calcium monobasic phosphate is the usual culprit at 18 g/L, the lowest figure in the table.
 
 ## Why does it insist on two tanks?
 
 Calcium and sulfate make gypsum, and calcium and phosphate make a precipitate too. At working strength
 they stay in solution; at concentrate strength they do not. So calcium goes in tank A and sulfates and
-phosphates in tank B, and the app warns if your own salt would put them together.
+phosphates in tank B, and the app warns when a tank holds both.
 
-A single salt that contains both internally — monocalcium phosphate — is *not* flagged, because it is a
-soluble compound rather than two reagents that happen to be adjacent. A check that fired on that would
-train you to ignore it.
+## "Tank B … will probably precipitate" — but the app chose the tanks itself
+
+Usually the cause is monocalcium phosphate. It carries calcium *and* phosphate, so neither tank is right for
+it: in B its calcium meets the sulfates and makes gypsum, in A its phosphate meets the calcium nitrate. By
+itself it is not flagged. For a concentrate, untick it and take the phosphorus from monopotassium phosphate
+instead, or mix that recipe straight into the reservoir, where everything stays dissolved.
+
+The warning goes by strength: it appears once there is more calcium and sulfate (or phosphate) than a
+saturated solution of gypsum (or calcium phosphate) holds in pure water. That is a cautious line — the app
+does not know the pH of your tank or how the other salts shift it — so read it as "probably", and still look
+for cloudiness in a tank that was not flagged.
+
+## Why can a tank be no larger than half the reservoir?
+
+Because both tanks go into it. Two tanks of 60 L do not fit in 100 L of finished solution.
+
+## Which tank do chelates go in?
+
+Tank A by default. [Eurofins' manual](https://cdnmedia.eurofins.com/european-west/media/953249/160825_manual_nutrient_solutions_digital_en.pdf)
+allows either tank but fills A with the chelates, because they break down in strong acid and most of the acid
+belongs in B. Micronutrients in sulfate form stay in B, away from the calcium.
 
 ## The acid dose is less than my alkalinity. Is that a rounding error?
 
