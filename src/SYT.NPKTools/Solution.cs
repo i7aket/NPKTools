@@ -39,6 +39,23 @@ public sealed class Solution : IReadOnlyList<Fertilizer>
     public double WaterLiters { get; }
 
     /// <summary>
+    /// Gets the salts that were left out only because a salt in this solution has exactly the same composition
+    /// and price. Each carries the weight that would stand in for its twin.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Two bags of one salt under two names are one column to the solver, so the first is used and the second
+    /// is reported here rather than dropped quietly. Match one to its twin with
+    /// <see cref="FertilizerAttributesComparer"/>.
+    /// </para>
+    /// <para>
+    /// The same declared percentages, not the same product: purity and how much dissolves in a litre may still
+    /// differ, and neither is part of the comparison.
+    /// </para>
+    /// </remarks>
+    public IReadOnlyList<Fertilizer> Substitutes { get; init; } = [];
+
+    /// <summary>
     /// Gets the fertilizer at the specified position.
     /// </summary>
     /// <param name="index">The zero-based index of the fertilizer to get.</param>

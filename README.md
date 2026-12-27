@@ -55,7 +55,9 @@ foreach (Solution solution in result.Macro)
 ```
 
 `FindMacroSolutions`, `FindMicroSolutions` and `FindSolutions` return empty sets rather than `null`
-when nothing satisfies the target, so the loops above need no null check.
+when nothing satisfies the target, so the loops above need no null check. When the set is empty because the
+water already covers the target, its `NothingToAdd` is true. Each search answers for its own elements: after
+`FindMacroSolutions` it says nothing about iron.
 
 A macro search solves 36 linear programs in sequence — the 18 bundles once honouring the sulfur target
 and once ignoring it — so pass a token if you need to bail out:
@@ -333,6 +335,10 @@ whole rule, and it is the one that measured best — alternatives can only come 
 away, because handing the optimizer more salts than it needs yields the same best mix again. Removing
 one forces the linear program to route around it, which is both a different recipe and the question a
 grower actually asks: *what does this look like without the MKP?*
+
+Two bags of one salt under two names count as one salt. The recipe uses the first and lists the other in
+`recipe.Substitutes`, with the weight that would replace it. "Same" is exact — every declared percentage and
+the price — so a bag whose label rounds differently is a salt of its own.
 
 Measured against the hand-written catalogue on three macro targets, counting distinct recipes returned:
 

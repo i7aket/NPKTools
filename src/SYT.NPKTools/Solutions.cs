@@ -32,6 +32,16 @@ public sealed class Solutions : IReadOnlyList<Solution>
     }
 
     /// <summary>
+    /// Gets a value indicating whether the set is empty because nothing needs adding — typically because the
+    /// water already covers the target — rather than because no mix reaches it.
+    /// </summary>
+    /// <remarks>
+    /// It speaks for the elements the search covers. A macronutrient search over a target of iron alone reports
+    /// nothing to add, because the iron is the micronutrient search's to find.
+    /// </remarks>
+    public bool NothingToAdd { get; init; }
+
+    /// <summary>
     /// Gets the solution at the specified position.
     /// </summary>
     /// <param name="index">The zero-based index of the solution to get.</param>

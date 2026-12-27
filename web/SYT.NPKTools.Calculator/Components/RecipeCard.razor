@@ -31,7 +31,13 @@
                 @foreach (Fertilizer salt in Recipe.Mix)
                 {
                     <tr>
-                        <td>@salt.Name.Value</td>
+                        <td>
+                            @salt.Name.Value
+                            @if (SubstitutesFor(salt) is { Length: > 0 } others)
+                            {
+                                <div class="card-note" style="margin-top:2px">@T.Format("recipe.substitute", others)</div>
+                            }
+                        </td>
                         <td>@salt.Weight.Value.ToString("F2")</td>
                         <td>@((salt.Weight.Value / Recipe.Mix.WaterLiters).ToString("F3"))</td>
                         <td>@(salt.Type == ConcentrateType.None ? "—" : salt.Type.ToString())</td>
@@ -197,6 +203,13 @@
 
     [Parameter, EditorRequired]
     public required PpmTarget Target { get; set; }
+
+    // Two bags of one salt under two names: the recipe uses one, and the other is named beside it.
+    private string SubstitutesFor(Fertilizer salt) => string.Join(
+        ", ",
+        Recipe.Mix.Substitutes
+            .Where(other => new FertilizerAttributesComparer().Equals(other, salt))
+            .Select(other => other.Name.Value));
 
     private sealed record ElementRow(
         string Name,

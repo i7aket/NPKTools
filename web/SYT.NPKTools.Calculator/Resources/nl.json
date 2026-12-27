@@ -67,6 +67,8 @@
   "salt.error.UnexpectedCharacter": "Onverwacht teken '{0}' op positie {1}.",
   "salt.error.UnknownElement": "'{0}' is geen element dat deze calculator kent.",
   "salt.error.NameMissing": "De meststof heeft een naam nodig.",
+  "salt.error.TooLong": "De formule is langer dan 200 tekens.",
+  "salt.error.NumberTooLarge": "Een getal in de formule is te groot.",
   "salt.error.noNutrients": "Deze meststof bevat geen nutriënten, dus geen enkele streefwaarde kan hem gebruiken.",
   "salt.error.percentagesOver100": "De percentages tellen op tot {0}, en dat is meer dan 100.",
   "salt.error.unknownForm": "'{0}' is geen nutriëntvorm die deze calculator kent.",
@@ -137,6 +139,7 @@
   "recipe.th.grams": "Gram",
   "recipe.th.tank": "Tank",
   "recipe.total": "Totaal",
+  "recipe.substitute": "Of hetzelfde gewicht aan {0}: de samenstelling is gelijk.",
   "recipe.inReservoir": "In het voorraadvat — meststoffen plus uitgangswater",
   "recipe.th.element": "Element",
   "recipe.th.target": "Streefwaarde",
@@ -161,6 +164,8 @@
   "concentrate.warn.TankInferred.detail": "'{0}' heeft geen eigen tank, dus tank {1} is gekozen op basis van de samenstelling.",
   "recipes.empty.noRun": "Voer streefwaarden in en de calculator werkt de recepten uit.",
   "recipes.empty.none": "Geen recept voor deze combinatie. Zie de melding links.",
+  "recipes.empty.nothingToAdd": "Er hoeft niets te worden afgewogen. Het water, met eventueel toegevoegd zuur, levert al alles wat deze streefwaarden vragen.",
+  "recipes.empty.missing": "Het water levert niet alles wat deze streefwaarden vragen. Er ontbreekt nog: {0}. De calculator berekent die dosering nog niet.",
   "recipes.title": {
     "one": "{0} recept — {1} L",
     "other": "{0} recepten — {1} L"

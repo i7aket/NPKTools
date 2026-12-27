@@ -18,7 +18,10 @@ public interface IFertilizerOptimizationService
     /// </summary>
     /// <param name="target">The target PPM values for macro nutrients.</param>
     /// <param name="cancellationToken">Token used to cancel the search.</param>
-    /// <returns>The optimized solutions, or <see cref="Solutions.Empty"/> when none satisfy the target.</returns>
+    /// <returns>
+    /// The optimized solutions. Empty when none satisfy the target, and when none are needed;
+    /// <see cref="Solutions.NothingToAdd"/> tells the two apart.
+    /// </returns>
     Solutions FindMacroSolutions(PpmTarget target, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -26,7 +29,10 @@ public interface IFertilizerOptimizationService
     /// </summary>
     /// <param name="target">The target PPM values for micro nutrients.</param>
     /// <param name="cancellationToken">Token used to cancel the search.</param>
-    /// <returns>The optimized solutions, or <see cref="Solutions.Empty"/> when none satisfy the target.</returns>
+    /// <returns>
+    /// The optimized solutions. Empty when none satisfy the target, and when none are needed;
+    /// <see cref="Solutions.NothingToAdd"/> tells the two apart.
+    /// </returns>
     Solutions FindMicroSolutions(PpmTarget target, CancellationToken cancellationToken = default);
 
     /// <summary>

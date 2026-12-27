@@ -78,9 +78,20 @@
 
     @* ------------------------------------------------------------------ results *@
     <div class="col-8">
-        @if (!Model.HasRun)
+        @if (!Model.HasRun || Model.TargetIsEmpty)
         {
             <div class="card empty">@T["recipes.empty.noRun"]</div>
+        }
+        else if (Model.MissingElements.Count > 0)
+        {
+            <div class="notice warn" role="status">
+                <Icon Kind="IconKind.Warning" />
+                <span>@T.Format("recipes.empty.missing", string.Join(", ", Model.MissingElements))</span>
+            </div>
+        }
+        else if (Model.NothingToAdd)
+        {
+            <div class="card empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
         }
         else if (Model.Recipes.Count == 0)
         {

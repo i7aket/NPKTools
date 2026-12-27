@@ -299,4 +299,22 @@ public class TranslationsTests
                 english, because: $"{language.Tag} must match English");
         }
     }
+
+    /// <summary>
+    /// The length limit is written into eight sentences, so a change to the constant has to reach all of them.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void FormulaTooLong_NamesTheRealLimitInEveryLanguage()
+    {
+        Translations t = new();
+
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            t["salt.error.TooLong"].Should().Contain(
+                ChemicalFormula.MaxLength.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                because: language.Tag);
+        }
+    }
 }

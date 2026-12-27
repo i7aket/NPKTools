@@ -94,7 +94,9 @@ Three consequences worth knowing before changing anything here:
   one you set to zero is pinned to zero.
 - **Bundles are not combinations.** The generator takes the whole shelf, then the shelf minus each salt in
   turn, capped by `MaxBundles`. That is `n + 1` linear programs for `n` salts, not `2ⁿ` — which is why the
-  search is fast enough to run on every edit, and why it is not exhaustive.
+  search is fast enough to run on every edit, and why it is not exhaustive. Salts of exactly the same
+  composition count as one here: they are held out together, one is solved for, and the rest are reported as
+  `Solution.Substitutes`.
 - **The default solver is fully managed.** `SimplexOptimizationSolver` is why this runs in WebAssembly.
   `IOptimizationProblemSolver` is a seam: the differential tests substitute OR-Tools and check the two
   agree, which is how the managed one earns trust.
