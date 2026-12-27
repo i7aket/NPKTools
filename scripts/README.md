@@ -1,10 +1,12 @@
 # scripts
 
-Three small harnesses for checking a change to the browser app. They exist because the two questions
-that matter about an interface change — *did the words move?* and *does anything overflow?* — cannot be
-answered by reading a diff, and both were answered wrongly at least once by trying.
+`package-smoke.sh` is run by CI: it installs the packed packages into an empty app and solves a recipe.
+The rest are three small harnesses for checking a change to the browser app. They exist because the two
+questions that matter about an interface change — *did the words move?* and *does anything overflow?* —
+cannot be answered by reading a diff, and both were answered wrongly at least once by trying.
 
-Nothing here is part of the build. They need Node 24 or newer (for the built-in `WebSocket`) and Python 3.
+The harnesses are not part of the build. They need Node 24 or newer (for the built-in `WebSocket`) and
+Python 3.
 
 ## Start a Chrome that will talk to them
 

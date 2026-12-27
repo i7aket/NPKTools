@@ -5,22 +5,20 @@ name: Calculator
 #
 # Before the first run, set Settings -> Pages -> Source to "GitHub Actions". Without that the deploy
 # step fails with a 404 on the Pages API, which reads as a permissions problem and is not one.
+#
+# It runs after CI has passed on a push to main, never beside it. workflow_run has no path filter, so a
+# documentation-only push republishes an identical site; that is cheaper than publishing a broken one.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    # The calculator is rebuilt only when something it renders changes. The library is a project
-    # reference, so a change there does reach the app.
-    paths:
-      - 'web/**'
-      - 'src/**'
-      - 'Directory.Packages.props'
-      - 'Directory.Build.props'
-      - 'global.json'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  # Lets a manual run look up whether CI passed on its commit.
+  actions: read
   # Both are required by actions/deploy-pages: the token it mints is scoped to a Pages deployment.
   pages: write
   id-token: write
@@ -33,11 +31,30 @@ concurrency:
 
 jobs:
   build:
+    # The event check matters: a pull request from a fork's own main also reports head_branch "main".
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
 
     steps:
+      - name: Require a green CI run for a manual deployment
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PASSED=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --status success --json databaseId --jq length)
+          if [ "$PASSED" -eq 0 ]; then
+            echo "::error::CI has not passed on $GITHUB_SHA. Run it first."
+            exit 1
+          fi
+
+      # The commit CI tested, which is not necessarily the newest one on main by now.
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6

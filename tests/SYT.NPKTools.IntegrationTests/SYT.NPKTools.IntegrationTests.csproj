@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <!-- The DI tests need a container implementation, not just the abstractions. -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <!--
+      The DI tests need a container implementation, not just the abstractions. Held at the add-on's own
+      floor; Directory.Packages.props explains why it is declared here.
+    -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>

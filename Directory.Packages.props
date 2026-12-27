@@ -2,7 +2,8 @@
 
   <!--
     Central Package Management: every NuGet version used in the repository is
-    declared here once. Projects reference packages without a Version attribute.
+    declared here once, with the two exceptions explained below. Projects reference packages without a
+    Version attribute.
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
@@ -10,31 +11,29 @@
   </PropertyGroup>
 
   <!--
-    Used only by SYT.NPKTools.DependencyInjection, which exists so that SYT.NPKTools itself can have no
-    dependencies at all. Declared at 10.0.0 rather than the newest patch on purpose: for a library this
-    is a floor, and raising it would force consumers onto a later runtime patch for no benefit.
+    Two versions are deliberately not here, because a version declared here is also pinned across every
+    transitive graph in the repository:
+
+    - Microsoft.Extensions.DependencyInjection.Abstractions, the only dependency of a shipped package.
+      SYT.NPKTools.DependencyInjection declares it at 10.0.0 with VersionOverride: for a library that is
+      a floor, and raising it would force consumers onto a later runtime patch for no benefit.
+    - Microsoft.Extensions.DependencyInjection, which the integration tests hold at the same floor so
+      that the add-on is tested against the oldest version it claims to support.
+
+    Declared centrally they would drag Blazor's own dependencies down to 10.0.0, and restore fails with
+    NU1109. That is what once kept Blazor on a version with a known vulnerability (NU1903).
   -->
-  <ItemGroup Label="Product">
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
-  </ItemGroup>
 
   <!--
-    The browser calculator under web/. Not shipped as a package — it is the reference application that
-    demonstrates the library runs client-side.
+    The browser calculator under web/. Not shipped as a package: it is the reference application that
+    demonstrates the library runs client-side. Keep both on the same patch.
 
-    The two versions differ on purpose. The runtime package is held at 10.0.0, which is not laziness:
-    Blazor 10.0.10 requires Microsoft.Extensions.DependencyInjection.Abstractions >= 10.0.10, and
-    transitive pinning would then force that package up from the 10.0.0 declared above. That 10.0.0 is a
-    deliberate floor for the shipped DI add-on, so the app yields rather than the library's contract
-    moving. Raising it alone fails restore with NU1109; raise both together if the app ever needs a
-    newer Blazor.
-
-    The dev server is free to follow the newest patch. It is a `dotnet run` host for local work, never
-    referenced by anything shipped, and it does not reach the library's dependency graph.
+    10.0.16 is the first patch whose Microsoft.Extensions.Validation is not affected by CVE-2026-136568
+    (https://github.com/advisories/GHSA-rqwp-67g9-2w53).
   -->
   <ItemGroup Label="Web">
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Benchmarking">
@@ -55,7 +54,6 @@
     <PackageVersion Include="AwesomeAssertions" Version="9.5.0" />
     <PackageVersion Include="AutoFixture" Version="4.18.1" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
     <PackageVersion Include="NSubstitute" Version="6.0.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
