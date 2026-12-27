@@ -26,8 +26,8 @@ namespace SYT.NPKTools.Recipes;
 /// <para>
 /// <b>There are no safety limits yet.</b> An element the target leaves out is unconstrained: with potassium chloride
 /// on the shelf the lightest recipe can hold some 200 ppm of chloride, with ammonium salts or urea a fifth
-/// of the nitrogen or more can be ammonium or amide, and with iron sulfate as the only sulfur source a sulfur target alone brings
-/// iron in toxic amounts. All of it is reported in <see cref="Recipe.Elements"/> and <see cref="Recipe.InTank"/>.
+/// of the nitrogen or more can be ammonium or amide, and with iron sulfate as the only sulfur source a sulfur
+/// target alone brings iron in toxic amounts. All of it is reported in <see cref="Recipe.Elements"/> and <see cref="Recipe.InTank"/>.
 /// Until limits exist, check those, leave such salts off the shelf, or set the element to zero.
 /// </para>
 /// </remarks>
@@ -216,7 +216,9 @@ public static class RecipeFinder
                     UpperBound = 0,
                     Coefficients = new Dictionary<string, double>
                     {
-                        [Short(element)] = 1, [Over(element)] = 1, [WorstMiss] = -1,
+                        [Short(element)] = 1,
+                        [Over(element)] = 1,
+                        [WorstMiss] = -1,
                     },
                 });
             }
