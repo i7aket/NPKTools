@@ -67,6 +67,8 @@
   "salt.error.UnexpectedCharacter": "Unexpected '{0}' at position {1}.",
   "salt.error.UnknownElement": "'{0}' is not an element this calculator knows.",
   "salt.error.NameMissing": "The salt needs a name.",
+  "salt.error.TooLong": "The formula is longer than 200 characters.",
+  "salt.error.NumberTooLarge": "A number in the formula is too large.",
   "salt.error.noNutrients": "The salt carries no nutrients, so no target can use it.",
   "salt.error.percentagesOver100": "The percentages add up to {0}, which is more than 100.",
   "salt.error.unknownForm": "'{0}' is not a nutrient form this calculator knows.",
@@ -137,6 +139,7 @@
   "recipe.th.grams": "Grams",
   "recipe.th.tank": "Tank",
   "recipe.total": "Total",
+  "recipe.substitute": "Or the same weight of {0}: the composition is the same.",
   "recipe.inReservoir": "In the reservoir — salts plus source water",
   "recipe.th.element": "Element",
   "recipe.th.target": "Target",
@@ -161,6 +164,7 @@
   "concentrate.warn.TankInferred.detail": "'{0}' has no tank of its own, so tank {1} was chosen from what it contains.",
   "recipes.empty.noRun": "Enter a target and the calculator will work out the recipes.",
   "recipes.empty.none": "No recipe for this combination. See the message on the left.",
+  "recipes.empty.nothingToAdd": "Nothing to weigh out. The water, with any acid in it, already supplies all the N, P, K, Ca, Mg and S this target asks for.",
   "recipes.title": {
     "one": "{0} recipe — {1} L",
     "other": "{0} recipes — {1} L"

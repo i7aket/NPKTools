@@ -303,9 +303,8 @@ public class FertilizerOptimizerTests
 
     [Theory]
     [Trait("Category", "Integration")]
-    [InlineData("4fa956e7-114a-41e4-b6da-10643cdd8086", "72f90e90-804c-4955-9e51-8e7b921836c5", 1)]
     [InlineData("72f90e90-804c-4955-9e51-8e7b921836c5", "72f90e90-804c-4955-9e51-8e7b921836c5", 2)]
-    public void Optimize_WithDuplicates_ThrowsException(string firstId, string secondId, int secondNo3Value)
+    public void Optimize_WithDuplicateIds_ThrowsException(string firstId, string secondId, int secondNo3Value)
     {
         // Arrange
         Guid id1 = Guid.Parse(firstId);

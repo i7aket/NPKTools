@@ -67,6 +67,8 @@
   "salt.error.UnexpectedCharacter": "{1}. konumda beklenmeyen '{0}' karakteri.",
   "salt.error.UnknownElement": "'{0}', bu hesaplayıcının tanıdığı bir element değil.",
   "salt.error.NameMissing": "Gübrenin bir adı olmalı.",
+  "salt.error.TooLong": "Formül 200 karakterden uzun.",
+  "salt.error.NumberTooLarge": "Formüldeki bir sayı çok büyük.",
   "salt.error.noNutrients": "Bu gübre hiçbir besin elementi içermiyor, bu yüzden hiçbir hedefte kullanılamaz.",
   "salt.error.percentagesOver100": "Yüzdelerin toplamı {0}; bu 100'den fazla.",
   "salt.error.unknownForm": "'{0}', bu hesaplayıcının tanıdığı bir besin formu değil.",
@@ -137,6 +139,7 @@
   "recipe.th.grams": "Gram",
   "recipe.th.tank": "Tank",
   "recipe.total": "Toplam",
+  "recipe.substitute": "Ya da aynı ağırlıkta {0}: bileşimi aynıdır.",
   "recipe.inReservoir": "Depoda — gübreler artı sulama suyu",
   "recipe.th.element": "Element",
   "recipe.th.target": "Hedef",
@@ -161,6 +164,7 @@
   "concentrate.warn.TankInferred.detail": "'{0}' için ayrı bir tank belirtilmemiş; bu yüzden içeriğine bakılarak tank {1} seçildi.",
   "recipes.empty.noRun": "Bir hedef girin, hesaplayıcı reçeteleri çıkarsın.",
   "recipes.empty.none": "Bu bileşim için reçete yok. Soldaki mesaja bakın.",
+  "recipes.empty.nothingToAdd": "Tartılacak bir şey yok. Su, varsa asitle birlikte, bu hedefin istediği N, P, K, Ca, Mg ve S'nin tamamını zaten sağlıyor.",
   "recipes.title": {
     "one": "{0} reçete — {1} L",
     "other": "{0} reçete — {1} L"

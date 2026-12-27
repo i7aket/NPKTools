@@ -170,4 +170,78 @@ public class CustomSaltsTests
         Assert.False(repository.MacroGeneration.IsComplete);
         Assert.Empty(found);
     }
+
+    /// <summary>
+    /// Two bags of one salt under two names give the recipes one bag gives, each naming the other bag as a
+    /// replacement. This shelf used to throw before the first recipe.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void TwoBagsOfTheSameSalt_GiveTheSameRecipesAndNameTheSecondBag()
+    {
+        // Arrange
+        Fertilizer secondBag = new FertilizerBuilder().AddName("Saltpetre from the other shop")
+            .AddType(ConcentrateType.A).AddNo3(13.85).AddK(38.67).Build();
+
+        // Act
+        Solutions one = NpkTools.CreateOptimizationService(Shelf()).FindMacroSolutions(Target());
+        Solutions two = NpkTools.CreateOptimizationService([.. Shelf(), secondBag]).FindMacroSolutions(Target());
+
+        // Assert
+        Assert.NotEmpty(two);
+        Assert.Equal(one.Select(Signature), two.Select(Signature));
+
+        Solution[] withSaltpetre = [.. two.Where(r => r.Any(f => f.Name.Value == "Potassium Nitrate"))];
+        Assert.NotEmpty(withSaltpetre);
+        foreach (Solution recipe in withSaltpetre)
+        {
+            Fertilizer substitute = Assert.Single(recipe.Substitutes);
+            Assert.Equal("Saltpetre from the other shop", substitute.Name.Value);
+            Assert.Equal(
+                recipe.Single(f => f.Name.Value == "Potassium Nitrate").Weight.Value, substitute.Weight.Value, 9);
+        }
+
+        static string Signature(Solution recipe) => string.Join(
+            '|', recipe.OrderBy(f => f.Name.Value).Select(f => $"{f.Name.Value}:{f.Weight.Value:F6}"));
+    }
+
+    /// <summary>
+    /// Water that already covers the target is a different answer from a shelf that cannot reach it. Both are
+    /// empty, and they used to be indistinguishable.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void WaterCoveringTheWholeTarget_IsNothingToAddRatherThanNoRecipe()
+    {
+        // Arrange
+        WaterProfile water = new WaterProfileBuilder().AddCa(60).AddMg(20).AddS(30).Build();
+        PpmTarget covered = new PpmTargetBuilder().AddCa(50).AddMg(15).AddS(30).AddLiters(100).Build();
+        IFertilizerOptimizationService service = NpkTools.CreateOptimizationService(Shelf());
+
+        // Act
+        Solutions found = service.FindMacroSolutions(covered.AdjustFor(water).Target);
+
+        // Assert
+        Assert.Empty(found);
+        Assert.True(found.NothingToAdd);
+    }
+
+    /// <summary>
+    /// A target of sulfur alone, with no salt that brings only sulfur, is out of reach. The search also runs
+    /// with sulfur ignored, and that pass sees nothing left to supply — which must not read as "covered".
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void SulfurThatNothingCanSupplyAlone_IsNotNothingToAdd()
+    {
+        // Arrange
+        PpmTarget sulfurOnly = new PpmTargetBuilder().AddS(65).AddLiters(100).Build();
+
+        // Act
+        Solutions found = NpkTools.CreateOptimizationService(Shelf()).FindMacroSolutions(sulfurOnly);
+
+        // Assert
+        Assert.Empty(found);
+        Assert.False(found.NothingToAdd);
+    }
 }

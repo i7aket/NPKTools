@@ -82,6 +82,10 @@
         {
             <div class="card empty">@T["recipes.empty.noRun"]</div>
         }
+        else if (Model.NothingToAdd)
+        {
+            <div class="card empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
+        }
         else if (Model.Recipes.Count == 0)
         {
             <div class="card empty">@T["recipes.empty.none"]</div>

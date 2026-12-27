@@ -133,4 +133,42 @@ public class CustomSaltShelfTests
         Fertilizer added = model.Catalogue.Single(f => f.Name.Value == "Shop zinc");
         FertilizerBundleGenerator.IsMicro(added).Should().BeTrue();
     }
+
+    /// <summary>
+    /// Two bags of the same composition under two names used to crash the page. They give a recipe, and the
+    /// bag it does not use is named beside the one it does.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Recalculate_WithTwoBagsOfTheSameComposition_GivesARecipe()
+    {
+        CalculatorModel model = new();
+        model.Selected.Remove("Potassium Nitrate");
+        model.TryAddCustomSalt(new CustomSalt { Name = "Bag one", Formula = "KNO3" }, out _).Should().BeTrue();
+        model.TryAddCustomSalt(new CustomSalt { Name = "Bag two", Formula = "KNO3" }, out _).Should().BeTrue();
+
+        model.Recalculate();
+
+        RecipeView[] using1 = [.. model.Recipes.Where(r => r.Mix.Any(f => f.Name.Value == "Bag one"))];
+        using1.Should().NotBeEmpty(because: model.Error);
+        using1.SelectMany(r => r.Mix.Substitutes).Select(f => f.Name.Value).Distinct().Should().Equal("Bag two");
+        model.Recipes.SelectMany(r => r.Mix).Select(f => f.Name.Value).Should().NotContain("Bag two");
+    }
+
+    /// <summary>
+    /// A number too long to read, in a formula that came in with a link, drops that salt instead of the page.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Apply_ForAFormulaWithANumberTooLarge_DropsTheSalt()
+    {
+        CalculatorModel model = new();
+
+        model.Apply(new CalculatorState
+        {
+            CustomSalts = [new CustomSalt { Name = "Pasted", Formula = "KNO99999999999" }],
+        });
+
+        model.CustomSalts.Should().BeEmpty();
+    }
 }

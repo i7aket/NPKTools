@@ -67,6 +67,8 @@
   "salt.error.UnexpectedCharacter": "Unerwartetes '{0}' an Position {1}.",
   "salt.error.UnknownElement": "'{0}' ist kein Element, das dieser Rechner kennt.",
   "salt.error.NameMissing": "Das Salz braucht einen Namen.",
+  "salt.error.TooLong": "Die Formel ist länger als 200 Zeichen.",
+  "salt.error.NumberTooLarge": "Eine Zahl in der Formel ist zu groß.",
   "salt.error.noNutrients": "Das Salz enthält keine Nährstoffe, also kann kein Zielwert es nutzen.",
   "salt.error.percentagesOver100": "Die Prozentwerte ergeben zusammen {0} und damit mehr als 100.",
   "salt.error.unknownForm": "'{0}' ist keine Nährstoffform, die dieser Rechner kennt.",
@@ -137,6 +139,7 @@
   "recipe.th.grams": "Gramm",
   "recipe.th.tank": "Behälter",
   "recipe.total": "Gesamt",
+  "recipe.substitute": "Oder die gleiche Menge (Gewicht) {0}: Die Zusammensetzung ist gleich.",
   "recipe.inReservoir": "Im Behälter — Salze plus Ausgangswasser",
   "recipe.th.element": "Element",
   "recipe.th.target": "Ziel",
@@ -161,6 +164,7 @@
   "concentrate.warn.TankInferred.detail": "'{0}' hat keinen eigenen Behälter, daher wurde Behälter {1} anhand des Inhalts gewählt.",
   "recipes.empty.noRun": "Geben Sie einen Zielwert ein, dann berechnet der Rechner die Rezepte.",
   "recipes.empty.none": "Kein Rezept für diese Kombination. Siehe die Meldung links.",
+  "recipes.empty.nothingToAdd": "Es ist nichts abzuwiegen. Das Wasser liefert, gegebenenfalls zusammen mit der Säure, bereits alles an N, P, K, Ca, Mg und S, was dieser Zielwert verlangt.",
   "recipes.title": {
     "one": "{0} Rezept — {1} L",
     "other": "{0} Rezepte — {1} L"

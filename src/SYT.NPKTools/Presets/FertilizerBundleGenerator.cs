@@ -19,7 +19,8 @@ namespace SYT.NPKTools;
 /// superset of that yields the same mix again — so alternatives can only come from taking something
 /// away. Removing one salt forces the linear program to route around it, which is both a genuinely
 /// different recipe and the question a grower actually asks: <em>what does this look like without the
-/// MKP?</em>
+/// MKP?</em> Salts of exactly the same composition are held out together, because the second bag of a salt
+/// stands in for the first and the recipe would come back unchanged under another name.
 /// </para>
 /// <para>
 /// <b>Why not combinations.</b> Two other strategies were measured against the hand-written catalogue on
@@ -142,19 +143,21 @@ public static class FertilizerBundleGenerator
         List<string> uncovered =
             [.. elements.Where(element => !salts.Any(f => Content(f, element) > 0))];
 
-        // Everything on the shelf, then the shelf minus each salt in turn. A bundle of one salt cannot
-        // be reduced further, so a single-salt shelf yields exactly that one bundle.
+        // Everything on the shelf, then the shelf minus each composition in turn. A bundle of one composition
+        // cannot be reduced further, so such a shelf yields exactly that one bundle.
         List<IReadOnlyList<Fertilizer>> bundles = [salts];
+        FertilizerAttributesComparer sameComposition = new();
+        List<Fertilizer> compositions = [.. salts.Distinct<Fertilizer>(sameComposition)];
 
-        if (salts.Count > 1)
+        if (compositions.Count > 1)
         {
-            for (int held = 0; held < salts.Count && bundles.Count < settings.MaxBundles; held++)
+            for (int held = 0; held < compositions.Count && bundles.Count < settings.MaxBundles; held++)
             {
-                bundles.Add([.. salts.Where((_, index) => index != held)]);
+                bundles.Add([.. salts.Where(f => !sameComposition.Equals(f, compositions[held]))]);
             }
         }
 
-        int candidates = salts.Count > 1 ? salts.Count + 1 : 1;
+        int candidates = compositions.Count > 1 ? compositions.Count + 1 : 1;
         int dropped = Math.Max(0, candidates - settings.MaxBundles);
 
         return new GeneratedBundles(bundles, uncovered, dropped);

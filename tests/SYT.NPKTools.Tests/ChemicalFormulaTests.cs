@@ -173,4 +173,44 @@ public class ChemicalFormulaTests
     {
         Parse("KNO3").PercentOf("Fe").Should().Be(0);
     }
+
+    /// <summary>
+    /// A number too long to hold is refused by name. It used to escape as an <see cref="OverflowException"/>,
+    /// and the ones that overflowed only when multiplied out wrapped round to a negative count without a word.
+    /// </summary>
+    /// <param name="text">A formula whose counts do not fit.</param>
+    [Theory]
+    [InlineData("KNO99999999999")]
+    [InlineData("Ca(NO3)99999999999")]
+    [InlineData("MgSO4*99999999999H2O")]
+    [InlineData("K(N99999)99999")]
+    [InlineData("MgSO4*99999H99999")]
+    [InlineData("K2147483647K")]
+    [InlineData("K2147483647(K)")]
+    [Trait("Category", "Unit")]
+    public void TryParse_ForANumberTooLarge_SaysSo(string text)
+    {
+        ChemicalFormula.TryParse(text, out ChemicalFormula? formula, out FormulaProblem? problem)
+            .Should().BeFalse();
+
+        formula.Should().BeNull();
+        problem!.Kind.Should().Be(FormulaProblemKind.NumberTooLarge);
+    }
+
+    /// <summary>
+    /// Two hundred characters are read and two hundred and one are not. The spaces around a pasted formula are
+    /// not part of it.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TryParse_StopsAtTheLengthLimit()
+    {
+        string longest = new('K', ChemicalFormula.MaxLength);
+
+        ChemicalFormula.TryParse($"  {longest}  ", out ChemicalFormula? formula, out _).Should().BeTrue();
+        formula!.Atoms["K"].Should().Be(200);
+
+        ChemicalFormula.TryParse(longest + "K", out _, out FormulaProblem? problem).Should().BeFalse();
+        problem!.Kind.Should().Be(FormulaProblemKind.TooLong);
+    }
 }

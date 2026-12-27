@@ -330,6 +330,9 @@ public sealed class CalculatorModel
     public IReadOnlyList<NutrientExcess> Excesses { get; private set; } = [];
     public IReadOnlyList<string> UncoveredElements { get; private set; } = [];
     public IReadOnlyList<RecipeView> Recipes { get; private set; } = [];
+
+    /// <summary>Whether there is no recipe because the water already supplies everything the target asks for.</summary>
+    public bool NothingToAdd { get; private set; }
     public bool HasRun { get; private set; }
 
     /// <summary>
@@ -375,6 +378,7 @@ public sealed class CalculatorModel
         HasRun = true;
         Error = null;
         ErrorKey = null;
+        NothingToAdd = false;
         Recipes = [];
         Excesses = [];
         UncoveredElements = [];
@@ -428,6 +432,12 @@ public sealed class CalculatorModel
 
         Solutions found = new FertilizerOptimizationService(_optimizer, bundles)
             .FindMacroSolutions(adjusted.Target);
+
+        if (found.NothingToAdd)
+        {
+            NothingToAdd = true;
+            return;
+        }
 
         if (found.Count == 0)
         {

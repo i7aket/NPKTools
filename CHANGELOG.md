@@ -26,6 +26,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   they travel in links and files. A formula that looks like a chelate is flagged: the ligand's
   nitrogen holds the metal rather than feeding the plant, and a formula cannot tell the two apart.
 - `ChemicalFormula` and `FormulaComposition` in `SYT.NPKTools`.
+- `Solution.Substitutes`: salts left out of a recipe because one in it has exactly the same composition and
+  price, each with the weight that would replace it. The calculator names them beside the salt it used.
+- `Solutions.NothingToAdd` tells "the water already covers this target" from "no mix reaches it". Both used to
+  be an empty set, and the calculator answered the first by suggesting more salts.
 - Groundwork for translation: plural forms follow each language's own rules rather than English's,
   numbers accept a comma as a decimal point while still displaying a dot, and a picker offers eight
   languages — English, Russian, Ukrainian, Dutch, German, Spanish, Polish, Turkish. All eight show
@@ -55,6 +59,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   where it is. The English prose is still there as `FormulaProblem.Message`, for a developer reading a
   log. An application showing a refused formula to the person who typed it cannot write a sentence in
   their language from prose, and that notice reaches somebody who has just made a mistake.
+- **Breaking, `SYT.NPKTools`.** `IFertilizerOptimizer.Optimize` and `OptimizationProblemMapper.CreateSolution`
+  return an empty `Solution`, not null, when the target needs nothing added. Null from `Optimize` now only
+  means that no mix reaches the target. The `Find…` methods still return no empty recipes.
+- Formulas longer than 200 characters are refused (`FormulaProblemKind.TooLong`). The limit is a guideline: the
+  longest formula in the catalogue is under forty.
 
 ### Security
 
@@ -66,6 +75,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Two salts with the same composition and different names no longer stop the search with an exception. They give
+  the recipes one of them gives, and the recipe without that salt is still offered.
+- A number too long to read in a chemical formula is refused (`FormulaProblemKind.NumberTooLarge`) instead of
+  escaping as an `OverflowException`. Counts that overflowed only when multiplied out were worse: they wrapped
+  round without an error and gave wrong percentages.
 - Changing the language now redraws the page, not just the header. Blazor skips a child component whose
   parameters have not changed, and a language change is not a parameter — the same mechanism that had
   kept the acidification card invisible. Every panel now listens for it. Found by measuring the rendered

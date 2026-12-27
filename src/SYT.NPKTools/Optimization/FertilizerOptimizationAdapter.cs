@@ -35,7 +35,7 @@ public sealed class FertilizerOptimizationAdapter : IFertilizerOptimizer
     /// <param name="settings">The settings that influence how the optimization is performed.</param>
     /// <returns>
     /// A <see cref="Solution"/> that specifies the optimized amounts of each fertilizer to meet the nutrient targets.
-    /// Returns null if an optimal solution cannot be found.
+    /// It is empty when the target needs nothing added, and null when no mix reaches the target.
     /// </returns>
     public Solution? Optimize(PpmTarget target, IReadOnlyList<Fertilizer> sourceCollection,
         SolutionFinderSettings settings)

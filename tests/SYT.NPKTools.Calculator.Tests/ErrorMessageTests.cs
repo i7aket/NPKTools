@@ -79,4 +79,30 @@ public class ErrorMessageTests
 
         model.ErrorKey.Should().BeNull();
     }
+
+    /// <summary>
+    /// Water that already supplies the target is an answer, not a failure: no error, no recipe card with an
+    /// empty table, and a flag the page turns into a sentence.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Recalculate_WhenTheWaterCoversTheTarget_SaysThereIsNothingToAdd()
+    {
+        CalculatorModel model = new() { TargetText = "Ca=50 Mg=15 L=100", Mode = WaterInputMode.Analysis };
+        model.Water["Ca"] = 60;
+        model.Water["Mg"] = 20;
+
+        model.Recalculate();
+
+        model.NothingToAdd.Should().BeTrue();
+        model.ErrorKey.Should().BeNull();
+        model.Recipes.Should().BeEmpty();
+
+        model.TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100";
+        model.Mode = WaterInputMode.Osmosis;
+        model.Recalculate();
+
+        model.NothingToAdd.Should().BeFalse(because: "it must not outlive the target it was about");
+        model.Recipes.Should().NotBeEmpty();
+    }
 }

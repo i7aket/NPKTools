@@ -73,10 +73,14 @@ being trusted.
 
 **`Solutions`** is `IReadOnlyList<Solution>` with a `Solutions.Empty`. Several recipes are returned because
 several reach the target; they differ in which salts they use. Nothing is "best" — that depends on what is
-on your shelf and what you would rather spend.
+on your shelf and what you would rather spend. An empty set with **`NothingToAdd`** means the target needs no
+salts, usually because the water already covers it; an empty set without it means no mix reaches the target.
 
 **`Solution`** is `IReadOnlyList<Fertilizer>` plus `WaterLiters`. Each `Fertilizer` in it carries the
-`Weight` to measure out.
+`Weight` to measure out. **`Substitutes`** lists the salts left out because one in the recipe has exactly the
+same composition and price — a second bag under another name — each with the weight that would replace it.
+From `IFertilizerOptimizer.Optimize` an empty `Solution` means nothing needs adding, and null that no mix
+reaches the target.
 
 **`FertilizerSolutions(Solutions Macro, Solutions Micro)`** — what `FindSolutions` returns, with
 `IsEmpty` and `FertilizerSolutions.Empty`.
@@ -167,7 +171,8 @@ IReadOnlyDictionary<string, int> Atoms { get; }
 
 Accepts plain and Unicode subscripts, bracketed groups, and hydrates joined by `*`, `·`, `×` or `.`.
 **`FormulaProblem(FormulaProblemKind Kind, string Message, string? Value, int? Position)`** names the
-failure rather than only describing it, so a caller can write its own sentence in its own language.
+failure rather than only describing it, so a caller can write its own sentence in its own language. Formulas
+longer than `ChemicalFormula.MaxLength` (200 characters, a guideline rather than a chemical limit) are refused.
 
 **`FormulaComposition`** — `TryCreate(name, formula, type, out Fertilizer?, out FormulaProblem?)`,
 `SuggestTank(formula)`, and `LooksChelated(formula)`. The last one matters: iron EDTA parses fine and

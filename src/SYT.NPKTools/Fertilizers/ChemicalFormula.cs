@@ -24,6 +24,13 @@ namespace SYT.NPKTools.Fertilizers;
 /// </remarks>
 public sealed class ChemicalFormula
 {
+    /// <summary>The longest formula <see cref="TryParse"/> reads, in characters.</summary>
+    /// <remarks>
+    /// A guard against pasted text and hand-edited links, not a chemical limit: it is a guideline chosen to be
+    /// far longer than any salt's formula — the longest in the catalogue is under forty characters.
+    /// </remarks>
+    public const int MaxLength = 200;
+
     private static readonly Dictionary<string, double> Masses = new(StringComparer.Ordinal)
     {
         [Names.N] = AtomicMasses.N,
@@ -114,6 +121,30 @@ public sealed class ChemicalFormula
             return false;
         }
 
+        text = text.Trim();
+        if (text.Length > MaxLength)
+        {
+            problem = new(FormulaProblemKind.TooLong, $"The formula is longer than {MaxLength} characters.");
+            return false;
+        }
+
+        try
+        {
+            return TryRead(text, out formula, out problem);
+        }
+        catch (OverflowException)
+        {
+            // From int.Parse on a long run of digits, or from a checked product of shorter ones.
+            problem = new(FormulaProblemKind.NumberTooLarge, "A number in the formula is too large.");
+            return false;
+        }
+    }
+
+    private static bool TryRead(string text, out ChemicalFormula? formula, out FormulaProblem? problem)
+    {
+        formula = null;
+        problem = null;
+
         string[] parts = Normalise(text).Split('*', StringSplitOptions.RemoveEmptyEntries);
         Dictionary<string, int> atoms = new(StringComparer.Ordinal);
         double nitrate = 0;
@@ -166,7 +197,7 @@ public sealed class ChemicalFormula
     private static string Normalise(string text)
     {
         StringBuilder builder = new(text.Length);
-        foreach (char c in text.Trim())
+        foreach (char c in text)
         {
             builder.Append(c switch
             {
@@ -221,7 +252,7 @@ public sealed class ChemicalFormula
 
                 string inner = body[(index + 1)..(close - 1)];
                 index = close;
-                int repeats = ReadNumber(body, ref index) * multiplier;
+                int repeats = checked(ReadNumber(body, ref index) * multiplier);
 
                 Dictionary<string, int> group = new(StringComparer.Ordinal);
                 double groupNitrate = 0;
@@ -234,7 +265,7 @@ public sealed class ChemicalFormula
 
                 foreach ((string symbol, int count) in group)
                 {
-                    atoms[symbol] = atoms.GetValueOrDefault(symbol) + (count * repeats);
+                    atoms[symbol] = checked(atoms.GetValueOrDefault(symbol) + (count * repeats));
                 }
 
                 // A group the inner pass already explained keeps its own attribution; one it did not
@@ -281,8 +312,8 @@ public sealed class ChemicalFormula
                 return false;
             }
 
-            int howMany = ReadNumber(body, ref index) * multiplier;
-            atoms[element] = atoms.GetValueOrDefault(element) + howMany;
+            int howMany = checked(ReadNumber(body, ref index) * multiplier);
+            atoms[element] = checked(atoms.GetValueOrDefault(element) + howMany);
 
             if (element == Names.N)
             {

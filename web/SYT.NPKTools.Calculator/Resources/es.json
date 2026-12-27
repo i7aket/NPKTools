@@ -67,6 +67,8 @@
   "salt.error.UnexpectedCharacter": "Carácter inesperado '{0}' en la posición {1}.",
   "salt.error.UnknownElement": "'{0}' no es un elemento que esta calculadora conozca.",
   "salt.error.NameMissing": "La sal necesita un nombre.",
+  "salt.error.TooLong": "La fórmula tiene más de 200 caracteres.",
+  "salt.error.NumberTooLarge": "Un número de la fórmula es demasiado grande.",
   "salt.error.noNutrients": "La sal no aporta ningún nutriente, así que ningún objetivo puede usarla.",
   "salt.error.percentagesOver100": "Los porcentajes suman {0}, más de 100.",
   "salt.error.unknownForm": "'{0}' no es una forma de nutriente que esta calculadora conozca.",
@@ -137,6 +139,7 @@
   "recipe.th.grams": "Gramos",
   "recipe.th.tank": "Tanque",
   "recipe.total": "Total",
+  "recipe.substitute": "O el mismo peso de {0}: la composición es la misma.",
   "recipe.inReservoir": "En el depósito — sales más agua de riego",
   "recipe.th.element": "Elemento",
   "recipe.th.target": "Objetivo",
@@ -161,6 +164,7 @@
   "concentrate.warn.TankInferred.detail": "'{0}' no tiene tanque propio, así que se eligió el tanque {1} por lo que contiene.",
   "recipes.empty.noRun": "Introduzca un objetivo y la calculadora resolverá las recetas.",
   "recipes.empty.none": "Ninguna receta para esta combinación. Vea el mensaje de la izquierda.",
+  "recipes.empty.nothingToAdd": "No hay nada que pesar. El agua, con el ácido si lo lleva, ya aporta todo el N, P, K, Ca, Mg y S que pide este objetivo.",
   "recipes.title": {
     "one": "{0} receta — {1} L",
     "other": "{0} recetas — {1} L"
