@@ -21,7 +21,7 @@ dotnet add package SYT.NPKTools
 [API reference](docs/api-reference.md) · [architecture](docs/architecture.md) ·
 [FAQ](docs/faq.md) · [contributing](CONTRIBUTING.md)
 
-> **This is `1.0.0-preview.3`.** It supersedes the `NPKTools.*` packages, which are no longer
+> **This is `1.0.0-preview.4`.** It supersedes the `NPKTools.*` packages, which are no longer
 > updated. If you are coming from those, see [Migrating from NPKTools 1.x](#migrating-from-npktools-1x).
 
 ## Quick start
@@ -779,8 +779,8 @@ Publishing is triggered by a version tag, not by pushes to `main`. Bump `<Versio
 `src/Directory.Build.props`, commit it, then tag:
 
 ```bash
-git tag v1.0.0-preview.3
-git push origin v1.0.0-preview.3
+git tag v1.0.0-preview.4
+git push origin v1.0.0-preview.4
 ```
 
 The workflow refuses to publish if the tag is not valid SemVer or does not match the committed
