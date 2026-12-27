@@ -26,7 +26,11 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <IsPackable>true</IsPackable>
+    <!--
+      Off unless a project opts in. `dotnet pack` runs across the whole solution and the release workflow
+      pushes whatever it emits, so a new project here must not become a public package by default.
+    -->
+    <IsPackable>false</IsPackable>
     <!-- Packing is an explicit `dotnet pack` step, not a side effect of every local build. -->
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <!-- Ship the XML docs so consumers get IntelliSense. -->

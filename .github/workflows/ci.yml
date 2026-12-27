@@ -5,13 +5,19 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Restore fails on a dependency with a known vulnerability, and advisories appear without anybody
+  # pushing. A weekly run finds that within days rather than on the next unrelated pull request.
+  schedule:
+    - cron: '17 6 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# The event is part of the group so that the weekly run cannot cancel the run of a push to main, which
+# is the one that publishes the calculator.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -75,6 +81,9 @@ jobs:
       # Verifies the packages build cleanly on every change, without publishing them.
       - name: Pack
         run: dotnet pack --configuration Release --output ./nupkgs
+
+      - name: Install the packages into an empty app
+        run: bash scripts/package-smoke.sh ./nupkgs
 
       - name: Upload packages
         uses: actions/upload-artifact@v7

@@ -56,6 +56,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   log. An application showing a refused formula to the person who typed it cannot write a sentence in
   their language from prose, and that notice reaches somebody who has just made a mistake.
 
+### Security
+
+- The calculator moves to Blazor 10.0.16, the first patch whose `Microsoft.Extensions.Validation` is not
+  affected by [CVE-2026-136568](https://github.com/advisories/GHSA-rqwp-67g9-2w53), a denial of service
+  in ASP.NET Core. The packages never depended on it: `SYT.NPKTools` still has no dependencies, and
+  `SYT.NPKTools.DependencyInjection` still asks for
+  `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.0 or later.
+
 ### Fixed
 
 - Changing the language now redraws the page, not just the header. Blazor skips a child component whose
