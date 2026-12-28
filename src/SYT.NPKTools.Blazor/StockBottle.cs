@@ -71,7 +71,11 @@ public sealed record StockBottle(IReadOnlyList<Fertilizer> Salts, double Reservo
     /// <summary>
     /// Works out the bottles for a mix: one for the salts that may share, and one for each of the others.
     /// </summary>
-    internal static IReadOnlyList<StockBottle> For(Solution mix, double scaleGrams) =>
+    /// <remarks>
+    /// None from <see cref="LitresServed"/> up: the dose would be the whole bottle or more than it holds, and the portion
+    /// for the bottle no larger than the one for the reservoir. What cannot be weighed is then only warned about.
+    /// </remarks>
+    internal static IReadOnlyList<StockBottle> For(Solution mix, double scaleGrams) => mix.WaterLiters >= LitresServed ? [] :
     [
         .. mix
             .Where(salt => IsTooLittle(salt.Weight.Value, scaleGrams)

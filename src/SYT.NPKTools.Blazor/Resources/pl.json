@@ -197,6 +197,7 @@
   "stock.single": "Koncentrat: {0}",
   "stock.scales": "Do butelek potrzebna jest waga z działką {0} g lub dokładniejsza.",
   "stock.note": "Nie zlewaj butelek razem i opisz je. Jeśli któraś jest mętna, ma osad albo nie wszystko się rozpuściło, nie używaj jej. Pasują tylko do tego profilu docelowego, tej wody i tych nawozów: gdy coś z tego się zmieni, zmienią się też ilości.",
+  "stock.orConcentrate": "Koncentrat A/B zastępuje całą tabelę powyżej, razem z butelkami. Jeśli używasz butelek, nie dodawaj do zbiorników tego, co jest w butelkach, bo rośliny dostaną to podwójnie: {0}. Także do zbiorników te odważki są za małe na Twoją wagę.",
   "salt.name.calcium-nitrate-pure": "Azotan wapnia, czysty czterowodny (11.9% N, 17% Ca)",
   "salt.name.calcium-nitrate-greenhouse": "Saletra wapniowa, szklarniowa (15.5% N, 19% Ca)",
   "salt.name.potassium-nitrate": "Saletra potasowa",

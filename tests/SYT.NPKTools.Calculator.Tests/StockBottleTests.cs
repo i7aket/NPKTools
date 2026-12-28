@@ -82,6 +82,36 @@ public class StockBottleTests
             .Single().Should().BeApproximately(0.5 / 0.325, 0.01);
     }
 
+    /// <summary>
+    /// A litre bottle holds what a thousand litres take. A larger reservoir would need more than the whole bottle, and
+    /// one of exactly that size gains nothing from it, so the salts are reported instead.
+    /// </summary>
+    /// <param name="litres">The reservoir.</param>
+    /// <param name="scaleGrams">The step of the scales.</param>
+    [Theory]
+    [InlineData(1000, 0.1)]
+    [InlineData(1001, 0.1)]
+    [InlineData(2000, 0.1)]
+    [InlineData(5000, 1)]
+    [Trait("Category", "Unit")]
+    public void AReservoirTheBottleCannotServe_GetsAWarningAndNoBottle(double litres, double scaleGrams)
+    {
+        RecipeView recipe = Recipe($"{Everything} L={litres}", scaleGrams);
+
+        recipe.Bottles.Should().BeEmpty();
+        recipe.TooLittleToWeigh.Select(salt => salt.CatalogueId).Should().Contain(["copper-sulfate", "sodium-molybdate"]);
+    }
+
+    /// <summary>Just under that size the bottle still holds enough for its own dose.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ADose_IsNeverMoreThanTheBottleHolds()
+    {
+        RecipeView recipe = Recipe($"{Everything} L=999", 0.1);
+
+        recipe.Bottles.Should().NotBeEmpty().And.OnlyContain(bottle => bottle.Millilitres < 1000);
+    }
+
     /// <summary>Every salt of the recipe is either weighed or in one bottle, never both and never lost.</summary>
     /// <param name="litres">The reservoir.</param>
     /// <param name="scaleGrams">The step of the scales.</param>

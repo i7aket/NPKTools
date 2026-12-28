@@ -196,6 +196,7 @@
   "stock.single": "Stockoplossing: {0}",
   "stock.scales": "Voor de flessen hebt u een weegschaal nodig met stappen van {0} g of fijner.",
   "stock.note": "Giet de flessen niet bij elkaar en zet er een etiket op. Is er een troebel, zit er bezinksel in of lost niet alles op, gebruik die dan niet. Ze passen alleen bij deze streefwaarden, dit water en deze meststoffen: verandert daar iets aan, dan veranderen ook de hoeveelheden.",
+  "stock.orConcentrate": "Het concentraat vervangt de hele tabel hierboven, ook de flessen. Gebruikt u de flessen, laat dan uit de tanks weg wat in de flessen zit, anders krijgen de planten het dubbel: {0}. Ook voor de tanks zijn deze hoeveelheden te klein voor uw weegschaal.",
   "salt.name.calcium-nitrate-pure": "Calciumnitraat, zuiver tetrahydraat (11.9% N, 17% Ca)",
   "salt.name.calcium-nitrate-greenhouse": "Kalksalpeter, kaskwaliteit (15.5% N, 19% Ca)",
   "salt.name.potassium-nitrate": "Kalisalpeter (kaliumnitraat)",

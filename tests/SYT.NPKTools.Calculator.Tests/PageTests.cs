@@ -196,6 +196,52 @@ public partial class PageTests
         recipe.Should().Contain("None of the ticked salts supplies Fe, Mo").And.Contain("KH₂PO₄");
     }
 
+    /// <summary>
+    /// On a reservoir too large for a bottle, the warning is all that says the copper cannot be weighed on these scales.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task WhatNeitherTheScalesNorABottleCanMeasure_IsNamed()
+    {
+        string recipe = Recipes(await Render($"{Everything} L=2000"));
+
+        recipe.Should().MatchRegex(@"Too little for scales with a 0\.1 g step: [^.]*Copper Sulfate")
+            .And.NotContain("Stock bottles").And.NotContain(" mL </td>");
+    }
+
+    /// <summary>The bottle has to be weighed as well, and the scales that cannot do that are told apart.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task ABottleTheScalesCannotWeigh_AsksForFinerOnes()
+    {
+        Recipes(await Render($"{Everything} L=10")).Should().Contain("For the bottles you need scales with a step of 0.01 g or finer.");
+        Recipes(await Render("N=150 P=50 K=210 Ca=160 Mg=50 Fe=2 L=10")).Should().Contain("Stock bottles")
+            .And.NotContain("For the bottles you need scales");
+    }
+
+    /// <summary>
+    /// The concentrate holds the whole recipe, so the salts in the bottles are in it too, and making both doses them twice.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task BottlesBesideAConcentrate_AreNotBothToBeUsed()
+    {
+        Recipes(await Render($"{Everything} L=10")).Should()
+            .MatchRegex("leave what is in them out of the tanks, or the plants get it twice: [^.]*Boric Acid");
+        Recipes(await Render("N=150 P=50 K=210 Ca=160 Mg=50 L=100")).Should().Contain("Concentrate").And.NotContain("out of the tanks");
+    }
+
+    /// <summary>
+    /// Potassium chloride is held to the chloride plants stand, so on its own it cannot bring the potassium.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task WhatTheSaltsCannotReach_IsNamed()
+    {
+        Recipes(await Render("N=150 K=210 Ca=160 L=100", ["calcium-nitrate-greenhouse", "potassium-chloride"])).Should()
+            .Contain("The ticked salts cannot bring K up to the target");
+    }
+
     /// <summary>The recipe is read at a bench, so it can go there on paper.</summary>
     [Fact]
     [Trait("Category", "Unit")]

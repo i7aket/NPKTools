@@ -41,7 +41,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
     is split into nitrate, ammonium and amide. The EC has its margin of 10% beside it.
   - Weights under a gram are in milligrams, and none that is there reads as zero. What your scales cannot show goes
     into stock bottles, a litre dosed at 1 mL per litre, with iron in a bottle of its own. Say how fine your scales are
-    beside the volume; it is 0.1 g until then. The sources and the guidelines are in `docs/faq.md`.
+    beside the volume; it is 0.1 g until then. From 1000 L there are no bottles, only a warning about what is too little
+    to weigh. The concentrate says that it replaces the bottles, so nothing is dosed twice. The sources and the
+    guidelines are in `docs/faq.md`.
   - A warning when an essential nutrient is missing altogether, and when there is more of one than plants stand.
   - An empty target field is "auto" and a zero keeps the element out. Links and files keep the difference; the ones
     written before never carried a zero and open as they did.

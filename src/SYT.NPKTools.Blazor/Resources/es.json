@@ -196,6 +196,7 @@
   "stock.single": "Solución madre: {0}",
   "stock.scales": "Para las botellas necesita una balanza con pasos de {0} g o más fina.",
   "stock.note": "No mezcle las botellas entre sí y etiquételas. Si alguna está turbia, tiene poso o no se disuelve del todo, no la use. Solo sirven para este objetivo, esta agua y estas sales: si cambia algo de esto, cambian también las cantidades.",
+  "stock.orConcentrate": "El concentrado sustituye toda la tabla de arriba, incluidas las botellas. Si usa las botellas, no ponga en los tanques lo que hay en ellas, o las plantas lo recibirán dos veces: {0}. También para los tanques estas cantidades son demasiado pequeñas para su balanza.",
   "salt.name.calcium-nitrate-pure": "Nitrato de calcio, tetrahidrato puro (11.9% N, 17% Ca)",
   "salt.name.calcium-nitrate-greenhouse": "Nitrato de calcio, calidad invernadero (15.5% N, 19% Ca)",
   "salt.name.potassium-nitrate": "Nitrato potásico",

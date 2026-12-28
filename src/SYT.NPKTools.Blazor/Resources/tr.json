@@ -196,6 +196,7 @@
   "stock.single": "Ana çözelti: {0}",
   "stock.scales": "Şişeler için {0} g ya da daha hassas adımlı bir terazi gerekir.",
   "stock.note": "Şişeleri birbirine karıştırmayın ve etiketleyin. Biri bulanıksa, dibinde çökelti varsa ya da tamamı çözünmediyse kullanmayın. Yalnızca bu hedef, bu su ve bu gübreler için uygundur: bunlardan biri değişirse miktarlar da değişir.",
+  "stock.orConcentrate": "Konsantre, şişeler dahil yukarıdaki tablonun tamamının yerine geçer. Şişeleri kullanıyorsanız şişelerdekileri tanklara koymayın, yoksa bitkiler bunları iki kez alır: {0}. Bu miktarlar tanklar için tartılırken de teraziniz için çok küçüktür.",
   "salt.name.calcium-nitrate-pure": "Kalsiyum nitrat, saf tetrahidrat (%11.9 N, %17 Ca)",
   "salt.name.calcium-nitrate-greenhouse": "Kalsiyum nitrat, sera kalitesi (%15.5 N, %19 Ca)",
   "salt.name.potassium-nitrate": "Potasyum nitrat",

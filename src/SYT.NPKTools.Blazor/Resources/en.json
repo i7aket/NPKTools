@@ -196,6 +196,7 @@
   "stock.single": "Stock: {0}",
   "stock.scales": "For the bottles you need scales with a step of {0} g or finer.",
   "stock.note": "Do not pour the bottles together, and label them. If one is cloudy, has sediment or does not dissolve fully, do not use it. They fit this target, water and set of salts only: change any of these and the amounts change.",
+  "stock.orConcentrate": "This concentrate replaces the whole table above, the bottles included. If you use the bottles, leave what is in them out of the tanks, or the plants get it twice: {0}. For the tanks these portions are too small for your scales as well.",
   "salt.name.calcium-nitrate-pure": "Calcium Nitrate, Pure Tetrahydrate (11.9% N, 17% Ca)",
   "salt.name.calcium-nitrate-greenhouse": "Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)",
   "salt.name.potassium-nitrate": "Potassium Nitrate",

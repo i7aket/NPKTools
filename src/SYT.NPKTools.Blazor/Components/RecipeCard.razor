@@ -75,7 +75,8 @@
                         </td>
                         @* mL, mg, g and mS/cm stay as they are: a unit is written the same in all eight. *@
                         <td class="amount">@Numbers.Show(bottle.Millilitres) mL</td>
-                        <td>@Tank(bottle.Salts.Select(salt => salt.Type).Distinct().ToArray() is [var one] ? one : ConcentrateType.None)</td>
+                        @* No tank: a salt goes into a bottle or into a concentrate, never both. *@
+                        <td>—</td>
                     </tr>
                 }
             </tbody>
@@ -194,6 +195,17 @@
             <summary>
                 @T.Format("concentrate.summary", Numbers.Show(plan.DilutionRatio), Numbers.Show(plan.MillilitresPerLiter))
             </summary>
+
+            @* The tanks hold the whole recipe, so whoever makes both would dose the bottled salts twice. *@
+            @if (Recipe.Bottles.Count > 0)
+            {
+                <div class="notice warn" role="status">
+                    <Icon Kind="IconKind.Warning" />
+                    <span>
+                        @T.Format("stock.orConcentrate", string.Join(", ", Recipe.Bottles.SelectMany(bottle => bottle.Salts).Select(T.Salt)))
+                    </span>
+                </div>
+            }
 
             <div class="bottles">
                 @foreach (ConcentrateTank tank in plan.Tanks.Where(t => !t.IsEmpty))

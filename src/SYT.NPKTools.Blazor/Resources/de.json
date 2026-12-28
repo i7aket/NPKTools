@@ -196,6 +196,7 @@
   "stock.single": "Stammlösung: {0}",
   "stock.scales": "Für die Flaschen brauchen Sie eine Waage mit {0} g Schritt oder feiner.",
   "stock.note": "Gießen Sie die Flaschen nicht zusammen und beschriften Sie sie. Ist eine trüb, hat sie Bodensatz oder löst sich nicht alles, verwenden Sie sie nicht. Sie passen nur zu diesem Zielwert, diesem Wasser und diesen Salzen: Ändert sich davon etwas, ändern sich auch die Mengen.",
+  "stock.orConcentrate": "Das Konzentrat ersetzt die ganze Tabelle oben, auch die Flaschen. Wenn Sie die Flaschen verwenden, geben Sie die Salze daraus nicht in die Behälter, sonst bekommen die Pflanzen sie doppelt: {0}. Auch für die Behälter sind diese Mengen zu klein für Ihre Waage.",
   "salt.name.calcium-nitrate-pure": "Calciumnitrat, reines Tetrahydrat (11.9% N, 17% Ca)",
   "salt.name.calcium-nitrate-greenhouse": "Kalksalpeter, Gewächshausqualität (15.5% N, 19% Ca)",
   "salt.name.potassium-nitrate": "Kaliumnitrat (Kalisalpeter)",

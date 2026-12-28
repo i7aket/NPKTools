@@ -53,6 +53,12 @@ of the acid in that one bottle, and at most 50 g of a salt in a litre. Nobody he
 so the page does not say how long they keep. Do not use one that is cloudy, has sediment or did not dissolve. Any other
 salt, borax included, gets a bottle to itself. A bottle fits one target, one water and one set of salts.
 
+From 1000 L of solution there are no bottles: the dose would be the whole litre or more. What your scales cannot show is
+then named in a warning, and needs finer scales.
+
+The A/B concentrate holds the whole recipe, the salts of the bottles included. Use the bottles and leave those salts out
+of the tanks, or the concentrate alone if you have scales fine enough for them. Both together are a double dose.
+
 ## Why are only some salts ticked?
 
 The page opens with greenhouse calcium nitrate, potassium nitrate, MKP, magnesium sulfate, potassium sulfate and
