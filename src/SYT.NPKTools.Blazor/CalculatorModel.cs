@@ -2,7 +2,7 @@ using System.Globalization;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
-using SYT.NPKTools.Optimization;
+using SYT.NPKTools.Recipes;
 
 namespace SYT.NPKTools.Blazor;
 
@@ -13,13 +13,11 @@ namespace SYT.NPKTools.Blazor;
 /// The components render this and raise events; none of them computes anything. Keeping the chain
 /// here — water, target, salts, recipes, concentrate — means the order the steps depend on each other
 /// is visible in one method rather than spread across the UI, which is what makes it possible to see
-/// that the water is deducted before the optimizer runs and added back before the ppm is judged.
+/// that the acid is dosed before the recipe is looked for, and that both count towards the target.
 /// </remarks>
 public sealed class CalculatorModel
 {
     private readonly IPpmTargetParser _parser = NpkTools.CreateTargetParser();
-    private readonly IPpmCalculationService _calculator = NpkTools.CreatePpmCalculator();
-    private readonly IFertilizerOptimizer _optimizer = NpkTools.CreateOptimizer();
 
     /// <summary>Opens on the starter target, the usual salts and osmosis water.</summary>
     public CalculatorModel()
@@ -30,9 +28,8 @@ public sealed class CalculatorModel
             [.. _builtIns.Where(f => UsualSalts.Contains(f.CatalogueId)).Select(f => f.Name.Value)];
 
         // Seeded through the setter so the starter target is written once, in the format the parser
-        // and the transport share, rather than duplicated as a field initialiser. No sulfur in it: the
-        // search cannot take sulfur as "whatever comes" yet, and asking for a figure the usual salts miss
-        // would open the page on a deviation.
+        // and the transport share, rather than duplicated as a field initialiser. No sulfur in it: it comes
+        // along with the magnesium and the potassium, and the recipe shows how much.
         TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 L=100";
     }
 
@@ -42,9 +39,9 @@ public sealed class CalculatorModel
     /// unticked.
     /// </summary>
     /// <remarks>
-    /// The search minimises weight, so with the whole catalogue ticked it reaches for urea, which plants in
-    /// hydroponics take up unreliably, and is free to use potassium chloride, which is nearly half chloride.
-    /// Those are the grower's to add rather than ours. The calcium nitrate is the bag people own: a recipe
+    /// Left out are urea, which plants in hydroponics take up unreliably, and potassium chloride, which is nearly
+    /// half chloride. Those are the grower's to add rather than ours, so <see cref="Advice"/> is limited to this
+    /// list too. The calcium nitrate is the bag people own: a recipe
     /// worked out for the pure salt and weighed from the bag carries nearly a third more of its nitrogen.
     /// </remarks>
     private static readonly string[] UsualSalts =
@@ -131,17 +128,33 @@ public sealed class CalculatorModel
     /// <summary>Names of the salts the grower says they have.</summary>
     public HashSet<string> Selected { get; }
 
-    /// <summary>The target, element by element, in ppm. Keyed by symbol.</summary>
+    /// <summary>The target, element by element, in ppm. Keyed by symbol, null for one that is left open.</summary>
     /// <remarks>
+    /// Null and zero are two answers: null takes whatever comes along with the other elements, zero keeps every
+    /// salt that carries the element out of the recipe.
+    /// <para>
     /// The state, rather than a view of it. A number field cannot hold a malformed value, so the only
     /// way to reach a parse error is the string box — and an error there no longer destroys what is
     /// already entered.
+    /// </para>
     /// </remarks>
-    public Dictionary<string, double> TargetFields { get; } =
-        ElementGroups.All.ToDictionary(symbol => symbol, _ => 0d, StringComparer.Ordinal);
+    public Dictionary<string, double?> TargetFields { get; } =
+        ElementGroups.All.ToDictionary(symbol => symbol, _ => (double?)null, StringComparer.Ordinal);
 
     /// <summary>The reservoir volume, in litres.</summary>
     public double Liters { get; set; } = 100;
+
+    /// <summary>The steps a grower's scales can show, in grams.</summary>
+    public static IReadOnlyList<double> ScaleSteps { get; } = [1, 0.1, 0.01, 0.001];
+
+    /// <summary>The smallest step the grower's scales show, in grams. One of <see cref="ScaleSteps"/>.</summary>
+    /// <remarks>
+    /// Decides which salts are weighed for the reservoir and which come out of a <see cref="StockBottle"/>. A tenth
+    /// of a gram until somebody says otherwise: a guess, on the side of offering a bottle too soon.
+    /// </remarks>
+    public double ScaleGrams { get; set; } = DefaultScaleGrams;
+
+    private const double DefaultScaleGrams = 0.1;
 
     /// <summary>
     /// The target as the parser accepts it — a projection of <see cref="TargetFields"/>.
@@ -156,8 +169,8 @@ public sealed class CalculatorModel
         get
         {
             IEnumerable<string> pairs = ElementGroups.All
-                .Where(symbol => TargetFields[symbol] > 0)
-                .Select(symbol => $"{symbol}={Format(TargetFields[symbol])}");
+                .Where(symbol => TargetFields[symbol] is not null)
+                .Select(symbol => $"{symbol}={Format(TargetFields[symbol]!.Value)}");
 
             return string.Join(' ', pairs.Append($"L={Format(Liters)}"));
         }
@@ -187,7 +200,7 @@ public sealed class CalculatorModel
             Liters = noVolume ? 0 : parsed.Liters.Value;
             foreach (string symbol in ElementGroups.All)
             {
-                TargetFields[symbol] = ValueOf(parsed, symbol);
+                TargetFields[symbol] = parsed.Unset.Contains(symbol) ? null : ValueOf(parsed, symbol);
             }
         }
     }
@@ -413,26 +426,25 @@ public sealed class CalculatorModel
     /// <summary>The acid plan, or null when no acid is needed or wanted.</summary>
     public AcidPlan? Acid { get; private set; }
 
-    /// <summary>
-    /// The source water plus whatever the acid contributes.
-    /// </summary>
-    /// <remarks>
-    /// Distinct from <see cref="WaterProfile"/>, which stays the water as it comes out of the tap: the
-    /// alkalinity and the water EC shown on screen describe the untreated supply, and folding the acid
-    /// into them would make both wrong. This is what the recipe is solved against and what the reported
-    /// tank contents are measured from — an acid's nitrogen is in the reservoir exactly as the water's
-    /// is, and reporting one without the other would understate the tank by the whole dose.
-    /// </remarks>
-    private WaterProfile _effectiveWater = WaterProfile.Pure;
+    /// <summary>What the water, and the acid if any, holds more of than the target asks for.</summary>
+    public IReadOnlyList<RecipeElement> Excesses { get; private set; } = [];
 
-    /// <summary>What the water, and the acid if any, supplies beyond the target.</summary>
-    public IReadOnlyList<NutrientExcess> Excesses { get; private set; } = [];
+    /// <summary>What the water and the acid alone hold more of than is safe, whatever is mixed in.</summary>
+    public IReadOnlyList<LimitWarning> WaterWarnings { get; private set; } = [];
 
-    /// <summary>The elements of the target that no ticked salt supplies.</summary>
+    /// <summary>The elements the water leaves short of the target that no ticked salt supplies.</summary>
     public IReadOnlyList<string> UncoveredElements { get; private set; } = [];
 
-    /// <summary>The recipes found, or empty when there are none.</summary>
+    /// <summary>The elements the ticked salts carry too little of. See <see cref="RecipeResult.OutOfReach"/>.</summary>
+    public IReadOnlyList<string> OutOfReach { get; private set; } = [];
+
+    /// <summary>
+    /// The recipe to mix, first, then the other exact ones. Empty when there is none.
+    /// </summary>
     public IReadOnlyList<RecipeView> Recipes { get; private set; } = [];
+
+    /// <summary>The one salt to buy that would help most, or null when the recipe is exact or no single salt does.</summary>
+    public SaltAdvice? Advice { get; private set; }
 
     /// <summary>
     /// Whether there is no recipe because the water already supplies everything the target asks for,
@@ -440,14 +452,8 @@ public sealed class CalculatorModel
     /// </summary>
     public bool NothingToAdd { get; private set; }
 
-    /// <summary>
-    /// What the water leaves short when no macronutrient is needed: elements the target asks for and this
-    /// calculator does not work out a dose for. Empty in every other case.
-    /// </summary>
-    public IReadOnlyList<string> MissingElements { get; private set; } = [];
-
     /// <summary>Whether the target asks for no element at all.</summary>
-    public bool TargetIsEmpty => TargetFields.Values.All(ppm => ppm <= 0);
+    public bool TargetIsEmpty => TargetFields.Values.All(ppm => ppm is null or <= 0);
 
     /// <summary>Whether <see cref="Recalculate"/> has run at least once.</summary>
     public bool HasRun { get; private set; }
@@ -496,17 +502,18 @@ public sealed class CalculatorModel
         Error = null;
         ErrorKey = null;
         NothingToAdd = false;
-        MissingElements = [];
         Recipes = [];
+        Advice = null;
         Excesses = [];
+        WaterWarnings = [];
         UncoveredElements = [];
+        OutOfReach = [];
 
         WaterProfile = BuildWater();
         Alkalinity = WaterProfile.EstimatedAlkalinity();
         WaterConductivity = WaterProfile.EstimateConductivity();
 
         Acid = null;
-        _effectiveWater = WaterProfile;
 
         // Asked for by name rather than left to the parser: nothing is wrong with the target, and the
         // acid dose below cannot be worked out without a volume either.
@@ -521,7 +528,6 @@ public sealed class CalculatorModel
         if (AcidEnabled && Alkalinity > 0 && ChosenAcid is { } acid)
         {
             Acid = AcidDose.Calculate(Alkalinity, WaterPh, TargetPh, acid, Liters);
-            _effectiveWater = WithNutrient(WaterProfile, Acid.NutrientSymbol, Acid.NutrientPpm);
         }
 
         PpmTarget target;
@@ -547,39 +553,61 @@ public sealed class CalculatorModel
             return;
         }
 
-        // The water comes off the target before the optimizer sees it; whatever the water already
-        // supplies is not something the salts should supply again.
-        WaterAdjustedTarget adjusted = target.AdjustFor(_effectiveWater);
-        Excesses = adjusted.Excesses;
+        RecipeRequest request = new() { Target = target, Fertilizers = shelf, Water = WaterProfile, Acid = Acid };
+        RecipeResult found = RecipeFinder.Find(request);
 
-        CustomFertilizerBundleRepository bundles = NpkTools.CreateBundleRepository(shelf);
-        UncoveredElements = bundles.MacroGeneration.UncoveredElements;
+        Excesses = [.. found.InWater.Where(e => e.Target is { } asked && e.Actual > asked * (1 + Recipe.ExactTolerance))];
+        WaterWarnings = found.WaterWarnings;
+        UncoveredElements = found.Unsupplied;
+        OutOfReach = found.OutOfReach;
+        NothingToAdd = found.Outcome == RecipeOutcome.NothingToAdd && !TargetIsEmpty;
+        Recipes = [.. found.Recipes.Select(Describe)];
 
-        Solutions found = new FertilizerOptimizationService(_optimizer, bundles)
-            .FindMacroSolutions(adjusted.Target);
-
-        if (found.NothingToAdd)
+        if (found.Outcome != RecipeOutcome.NothingToAdd && !IsExact(found))
         {
-            // That is the macronutrient search's answer, and it never looked at these.
-            MissingElements =
-            [
-                .. ElementGroups.Micro.Append("Na").Where(symbol => ValueOf(adjusted.Target, symbol) > 0)
-            ];
-            NothingToAdd = MissingElements.Count == 0 && !TargetIsEmpty;
-            return;
+            Advice = FindAdvice(request, found);
         }
 
-        if (found.Count == 0)
+        if (found.Outcome == RecipeOutcome.Impossible)
         {
-            Error = UncoveredElements.Count > 0
+            bool uncovered = UncoveredElements.Count > 0;
+            Error = uncovered
                 ? $"No recipe: nothing on the shelf supplies {string.Join(", ", UncoveredElements)}."
-                : "No recipe. The selected salts cannot reach this target — try adding more, or relax it.";
-            ErrorKey = UncoveredElements.Count > 0 ? "error.recipe.uncovered" : "error.recipe.unreachable";
-            return;
+                : "No recipe. The selected salts cannot bring the solution closer to this target.";
+            ErrorKey = uncovered ? "error.recipe.uncovered" : "error.recipe.unreachable";
         }
-
-        Recipes = [.. found.Select(Describe)];
     }
+
+    private static bool IsExact(RecipeResult result) =>
+        result.Recipes is [{ Status: RecipeStatus.Exact }, ..];
+
+    /// <summary>
+    /// Tries the usual salts that are not ticked, one at a time, and names the one that helps most.
+    /// </summary>
+    private SaltAdvice? FindAdvice(RecipeRequest request, RecipeResult found)
+    {
+        // Whatever is missing altogether counts first: with two micronutrients missing the largest miss stays at
+        // 100 % whichever of the two is bought.
+        static (int Unsupplied, double Miss) Score(RecipeResult result) => (
+            result.Unsupplied.Count,
+            IsExact(result) ? 0 : result.Recipes.Count > 0 ? result.Recipes[0].WorstDeviation : double.PositiveInfinity);
+
+        (SaltAdvice Advice, (int Unsupplied, double Miss) Score)? best = _builtIns
+            .Where(salt => UsualSalts.Contains(salt.CatalogueId) && !Selected.Contains(salt.Name.Value))
+            .OrderBy(salt => Array.IndexOf(UsualSalts, salt.CatalogueId))
+            .Select(salt => (Salt: salt, Result: RecipeFinder.Find(request with { Fertilizers = [.. request.Fertilizers, salt] })))
+            .Select(tried => ((SaltAdvice, (int, double))?)(new SaltAdvice(tried.Salt, IsExact(tried.Result)), Score(tried.Result)))
+            .MinBy(tried => tried!.Value.Item2);
+
+        (int unsupplied, double miss) = Score(found);
+        return best is { } tip && (tip.Score.Unsupplied < unsupplied || tip.Score.Miss < miss - WorthBuying) ? tip.Advice : null;
+    }
+
+    /// <summary>
+    /// How much smaller the largest miss has to get for a salt to be worth buying: one percent of the target. A
+    /// guideline without a source.
+    /// </summary>
+    private const double WorthBuying = 0.01;
 
     /// <summary>
     /// Names of the library's own salts, in display order, without the grower's.
@@ -651,6 +679,7 @@ public sealed class CalculatorModel
         Water = new Dictionary<string, double>(Water, StringComparer.Ordinal),
         Salts = [.. Catalogue.Where(f => Selected.Contains(f.Name.Value)).Select(f => f.CatalogueId ?? f.Name.Value)],
         ConcentrateLiters = ConcentrateLiters,
+        ScaleGrams = ScaleGrams == DefaultScaleGrams ? null : ScaleGrams,
         WaterMode = Mode.ToString(),
         WaterPresetId = WaterPresetId,
         WaterEc = WaterEc,
@@ -716,6 +745,7 @@ public sealed class CalculatorModel
         }
 
         ConcentrateLiters = state.ConcentrateLiters;
+        ScaleGrams = state.ScaleGrams is { } step && ScaleSteps.Contains(step) ? step : DefaultScaleGrams;
 
         // Version 1 carried no mode. What the link itself says is the only honest inference: water
         // values mean somebody typed an analysis, and no water values mean they used osmosis.
@@ -810,34 +840,6 @@ public sealed class CalculatorModel
         }
     }
 
-    /// <summary>
-    /// The same water with one element raised — how an acid's own nutrient enters the reservoir.
-    /// </summary>
-    /// <remarks>
-    /// Rebuilt rather than mutated: a <see cref="WaterProfile"/> is immutable, and an acid contributes
-    /// to the tank exactly as the water does, so it belongs in the same profile rather than in a
-    /// separate adjustment every consumer would have to be told about.
-    /// </remarks>
-    private static WaterProfile WithNutrient(WaterProfile water, string symbol, double ppm)
-    {
-        WaterProfileBuilder builder = new();
-        builder
-            .AddNitrate(water.Nitrogen.Nitrate + (symbol == "N" ? ppm : 0))
-            .AddAmmonium(water.Nitrogen.Ammonium)
-            .AddAmine(water.Nitrogen.Amine)
-            .AddP(water.Phosphorus.Value + (symbol == "P" ? ppm : 0))
-            .AddK(water.Potassium.Value)
-            .AddCa(water.Calcium.Value)
-            .AddMg(water.Magnesium.Value)
-            .AddS(water.Sulfur.Value + (symbol == "S" ? ppm : 0))
-            .AddFe(water.Iron.Value).AddCu(water.Copper.Value).AddMn(water.Manganese.Value)
-            .AddZn(water.Zinc.Value).AddB(water.Boron.Value).AddMo(water.Molybdenum.Value)
-            .AddCl(water.Chlorine.Value).AddSi(water.Silicon.Value).AddSe(water.Selenium.Value)
-            .AddNa(water.Sodium.Value);
-
-        return builder.Build();
-    }
-
     // The published figures plus whatever the grower copied off their own bags. A file can carry any number,
     // and one that is not a quantity leaves the salt unchecked rather than stopping the page.
     private SolubilityTable Solubility() => _customSalts
@@ -846,42 +848,27 @@ public sealed class CalculatorModel
             SolubilityTable.Default,
             (table, salt) => table.With(salt.Name.Trim(), salt.SolubilityGramsPerLitre!.Value));
 
-    private RecipeView Describe(Solution mix)
+    private RecipeView Describe(Recipe recipe)
     {
-        // Measured, not assumed: the ppm comes back through the same calculator the library uses, and
-        // the water is added on so the figures describe the reservoir rather than the salts alone.
-        Ppm fromSalts = _calculator.CalculatePpm([.. mix], mix.WaterLiters);
-        Ppm inTank = fromSalts.Plus(_effectiveWater);
-
         ConcentratePlan? plan = null;
-        if (ConcentrateLiters is > 0 && ConcentrateLiters * 2 <= mix.WaterLiters)
+        if (ConcentrateLiters is > 0 && !ConcentrateTooLarge)
         {
-            plan = mix.AsConcentrate(ConcentrateLiters.Value, Solubility());
+            plan = recipe.Mix.AsConcentrate(ConcentrateLiters.Value, Solubility());
         }
 
         return new RecipeView(
-            mix,
-            inTank,
-            inTank.Ratios(),
-            inTank.IonBalance(),
-            inTank.EstimateConductivity(Acid?.RemainingBicarbonate ?? Alkalinity),
-            plan);
+            recipe,
+            recipe.InTank.Ratios(),
+            recipe.InTank.IonBalance(),
+            recipe.InTank.EstimateConductivity(Acid?.RemainingBicarbonate ?? Alkalinity),
+            plan,
+            ScaleGrams);
     }
 }
 
 /// <summary>
-/// One recipe, with everything the page shows about it already computed.
+/// The one salt to add to the shelf.
 /// </summary>
-/// <param name="Mix">The salts and their weights.</param>
-/// <param name="InTank">What the reservoir holds — the salts plus the source water.</param>
-/// <param name="Ratios">The ratios the mix is judged by.</param>
-/// <param name="Ions">Charge balance, and the acid the recipe itself contributes.</param>
-/// <param name="Conductivity">The EC a meter should read, with the bicarbonate the acid leaves.</param>
-/// <param name="Concentrate">The A/B split, or null when no concentrate was asked for.</param>
-public sealed record RecipeView(
-    Solution Mix,
-    Ppm InTank,
-    NutrientRatios Ratios,
-    IonBalance Ions,
-    ConductivityEstimate Conductivity,
-    ConcentratePlan? Concentrate);
+/// <param name="Salt">The salt.</param>
+/// <param name="MakesExact">Whether the target is then met exactly, rather than only more closely.</param>
+public sealed record SaltAdvice(Fertilizer Salt, bool MakesExact);

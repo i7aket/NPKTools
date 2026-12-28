@@ -60,8 +60,8 @@ public class TargetFieldsTests
     }
 
     /// <summary>
-    /// An element left out of the string is zero, not left at its previous value. Otherwise pasting a
-    /// shorter target would silently keep parts of the old one.
+    /// An element left out of the string is left open, not kept at its previous value. Otherwise pasting a
+    /// shorter target would silently keep parts of the old one. Open is not zero: zero keeps the element out.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
@@ -71,8 +71,8 @@ public class TargetFieldsTests
 
         model.TargetText = "N=100 L=10";
 
-        model.TargetFields["Ca"].Should().Be(0);
-        model.TargetFields["S"].Should().Be(0);
+        model.TargetFields["Ca"].Should().BeNull();
+        model.TargetFields["S"].Should().BeNull();
     }
 
     /// <summary>
@@ -111,7 +111,7 @@ public class TargetFieldsTests
     public void TargetText_WhenMalformed_ReportsAnErrorAndKeepsTheFields()
     {
         CalculatorModel model = new();
-        double before = model.TargetFields["N"];
+        double? before = model.TargetFields["N"];
 
         model.TargetText = "N=oops K=210";
 
@@ -120,16 +120,18 @@ public class TargetFieldsTests
     }
 
     /// <summary>
-    /// Zeros are left out of the string, so a link stays short and a file stays readable.
+    /// What was left open stays out of the string, so a link stays short and a file stays readable. A zero is an
+    /// answer, "none of it", and stays in.
     /// </summary>
-    [Fact]
+    /// <param name="target">The string.</param>
+    [Theory]
+    [InlineData("N=100 L=10")]
+    [InlineData("N=100 S=0 L=10")]
     [Trait("Category", "Unit")]
-    public void TargetText_OmitsZeroes()
+    public void TargetText_WritesWhatWasAnsweredAndNothingElse(string target)
     {
-        CalculatorModel model = new();
+        CalculatorModel model = new() { TargetText = target };
 
-        model.TargetText = "N=100 L=10";
-
-        model.TargetText.Should().Be("N=100 L=10");
+        model.TargetText.Should().Be(target);
     }
 }

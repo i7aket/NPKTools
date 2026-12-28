@@ -1,15 +1,7 @@
 @*
-    One grid of ppm fields. Used four times — target macro, target micro, water macro, water micro —
+    One grid of ppm fields. Used six times — macro, micro and counter-ions, for the target and for the water —
     because two implementations of the same grid drift apart within a month.
 *@
-
-@if (Note is not null)
-{
-    <div class="notice warn" id="@NoteId" style="margin-bottom:var(--grid-gap)">
-        <Icon Kind="IconKind.Warning" />
-        <span>@Note</span>
-    </div>
-}
 
 <div class="field-grid" style="@(Columns is { } columns ? $"--cols:{columns}" : null)">
     @foreach (string element in Elements)
@@ -17,8 +9,8 @@
         <div class="field">
             <label for="@($"{Prefix}-{element}")">@element</label>
             <input id="@($"{Prefix}-{element}")" type="number" min="0" step="@Step"
-                   value="@Values[element]" aria-describedby="@NoteId"
-                   @onchange="e => OnChanged(element, e)" />
+                   value="@Value(element)" placeholder="@Placeholder"
+                   @onchange="e => Changed.InvokeAsync((element, Numbers.ParseOrNull(e.Value)))" />
         </div>
     }
 </div>
@@ -28,9 +20,9 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<string> Elements { get; set; } = [];
 
-    /// <summary>The values being edited, keyed by symbol.</summary>
+    /// <summary>The figure for a symbol, or null for an empty field.</summary>
     [Parameter, EditorRequired]
-    public IDictionary<string, double> Values { get; set; } = new Dictionary<string, double>();
+    public Func<string, double?> Value { get; set; } = _ => null;
 
     /// <summary>Distinguishes this grid's input ids from the others on the page.</summary>
     [Parameter, EditorRequired]
@@ -51,19 +43,11 @@
     [Parameter]
     public int? Columns { get; set; }
 
-    /// <summary>A warning about every field in the grid, or null for none.</summary>
+    /// <summary>What an empty field says, or null for nothing.</summary>
     [Parameter]
-    public string? Note { get; set; }
+    public string? Placeholder { get; set; }
 
-    private string? NoteId => Note is null ? null : $"{Prefix}-note";
-
-    /// <summary>Raised with the symbol whose value changed.</summary>
+    /// <summary>Raised with the symbol and what was typed, null when the field was emptied.</summary>
     [Parameter]
-    public EventCallback<string> Changed { get; set; }
-
-    private async Task OnChanged(string element, ChangeEventArgs e)
-    {
-        Values[element] = Numbers.ParseOrZero(e.Value);
-        await Changed.InvokeAsync(element);
-    }
+    public EventCallback<(string Element, double? Ppm)> Changed { get; set; }
 }

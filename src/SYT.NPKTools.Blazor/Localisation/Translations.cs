@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using SYT.NPKTools.Fertilizers;
 
 namespace SYT.NPKTools.Blazor.Localisation;
 
@@ -56,6 +57,19 @@ public sealed class Translations
     /// </summary>
     /// <param name="key">The key, for example <c>water.mode.osmosis</c>.</param>
     public string this[string key] => Text(key) ?? key;
+
+    /// <summary>
+    /// A salt's name: in the language shown for one of the catalogue's, as it was typed for the grower's own.
+    /// </summary>
+    /// <param name="salt">The salt.</param>
+    /// <returns>The name to show. The calculation goes by <see cref="Fertilizer.Name"/>, which is English.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="salt"/> is null.</exception>
+    public string Salt(Fertilizer salt)
+    {
+        ArgumentNullException.ThrowIfNull(salt);
+
+        return Text($"salt.name.{salt.CatalogueId}") ?? salt.Name.Value;
+    }
 
     /// <summary>
     /// Shows the interface in a different language.

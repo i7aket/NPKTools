@@ -60,6 +60,10 @@ public sealed class CalculatorState
     [JsonPropertyName("concentrateLiters")]
     public double? ConcentrateLiters { get; set; }
 
+    /// <summary>The smallest step the grower's scales show, in grams, or null for the usual one.</summary>
+    [JsonPropertyName("scaleGrams")]
+    public double? ScaleGrams { get; set; }
+
     /// <summary>How the water was described. Absent in version 1, where it is inferred.</summary>
     [JsonPropertyName("waterMode")]
     public string? WaterMode { get; set; }
@@ -197,6 +201,8 @@ public sealed class CalculatorState
             builder.Append("&c=").Append(litres.ToString("G", CultureInfo.InvariantCulture));
         }
 
+        Append(builder, "sg", ScaleGrams);
+
         // Since version 2. Each key is written only when it carries something, following the rule the older
         // keys already follow: a link has to stay short enough to paste into a chat window.
         Append(builder, "wm", WaterMode);
@@ -293,6 +299,7 @@ public sealed class CalculatorState
         CalculatorState state = new()
         {
             Target = parts.GetValueOrDefault("t", string.Empty),
+            ScaleGrams = Number(parts, "sg"),
             WaterMode = parts.GetValueOrDefault("wm"),
             WaterPresetId = parts.GetValueOrDefault("wp"),
             WaterEc = Number(parts, "we"),

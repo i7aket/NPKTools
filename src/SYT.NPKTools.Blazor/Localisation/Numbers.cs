@@ -3,7 +3,7 @@ using System.Globalization;
 namespace SYT.NPKTools.Blazor.Localisation;
 
 /// <summary>
-/// Reads a number the way a grower types it, and never formats one.
+/// Reads a number the way a grower types it, and writes one the same way in every language.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -72,4 +72,29 @@ public static class Numbers
     /// </remarks>
     public static double? ParseOrNull(object? value) =>
         TryParse(value, out double parsed) && parsed >= 0 ? parsed : null;
+
+    /// <summary>
+    /// Writes a quantity with the digits it deserves, never rounding one that is there down to nothing.
+    /// </summary>
+    /// <param name="value">The quantity.</param>
+    /// <returns>One decimal from 10 up, two from 1 up, and two significant digits below that.</returns>
+    public static string Show(double value)
+    {
+        double size = Math.Abs(value);
+        int decimals = size switch
+        {
+            >= 10 => 1,
+            >= 1 or 0 => 2,
+            _ => 1 - (int)Math.Floor(Math.Log10(size)),
+        };
+
+        return value.ToString($"0.{new string('#', decimals)}", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Writes a weight, in milligrams when it is under a gram.
+    /// </summary>
+    /// <param name="grams">The weight in grams.</param>
+    /// <returns>The figure and its unit.</returns>
+    public static string Weight(double grams) => grams < 1 ? $"{Show(grams * 1000)} mg" : $"{Show(grams)} g";
 }

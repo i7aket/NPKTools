@@ -90,7 +90,7 @@
                             @T.Format(
                                 "acid.overshoot.detail",
                                 plan.NutrientPpm.ToString("F0"),
-                                Model.TargetFields[plan.NutrientSymbol].ToString("F0"))
+                                Numbers.Show(Model.TargetFields[plan.NutrientSymbol]!.Value))
                             @if (Fits() is { } better)
                             {
                                 @* An entity rather than a space: Razor drops literal whitespace between
@@ -141,8 +141,7 @@
         T.Format($"acid.kind.{acid.Kind}", acid.PercentByWeight.ToString("0.##"));
 
     private bool Overshoots(AcidPlan plan) =>
-        Model.TargetFields.TryGetValue(plan.NutrientSymbol, out double target)
-        && target > 0
+        Model.TargetFields[plan.NutrientSymbol] is > 0 and var target
         && plan.NutrientPpm > target;
 
     // The same neutralisation delivered by a different acid lands on a different element, so there is
@@ -151,8 +150,7 @@
         Model.Acid is not { } plan
             ? null
             : Acid.All.FirstOrDefault(candidate =>
-                Model.TargetFields.TryGetValue(candidate.NutrientSymbol, out double target)
-                && target > 0
+                Model.TargetFields[candidate.NutrientSymbol] is > 0 and var target
                 && plan.MilliequivalentsPerLitre * candidate.MilligramsOfNutrientPerMilliequivalent
                     <= target);
 
