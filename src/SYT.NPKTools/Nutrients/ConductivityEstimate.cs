@@ -13,18 +13,23 @@ namespace SYT.NPKTools.Nutrients;
 /// single factor cannot know which one it has been given.
 /// </para>
 /// <para>
-/// <b>How accurate.</b> <see cref="IdealMicroSiemensPerCm"/> is the sum of limiting molar conductivities,
+/// <b>How it is computed.</b> <see cref="IdealMicroSiemensPerCm"/> is the sum of limiting molar conductivities,
 /// exact for infinitely dilute water and increasingly high above it, because ions interfere with each
-/// other's movement as they crowd. <see cref="MicroSiemensPerCm"/> applies a Kohlrausch-form correction for
-/// that, with its one coefficient taken from the certified KCl conductivity standards — the same solutions
-/// meters are calibrated against. Against those standards the corrected figure is within 0.3% at 0.001 M
-/// and 0.01 M, which bracket the ionic strength of a real feed.
+/// other's movement as they crowd. A Kohlrausch-form correction accounts for that, with its one coefficient
+/// taken from the certified KCl conductivity standards — the same solutions meters are calibrated against.
+/// For plain water, from <see cref="WaterProfileExtensions.EstimateConductivity"/>, that is the whole model.
 /// </para>
 /// <para>
-/// A finished nutrient solution is another matter: there the figure reads about 10% high, probably because calcium,
-/// magnesium and sulfate pair up and carry less current than their separate ions. That is from three
-/// greenhouse solutions in table 1.4 of Wageningen thesis 121235, only one of them measured, so it is a
-/// direction rather than a correction factor. Do not add salt to reach this figure.
+/// A finished nutrient solution still comes out about 12% high that way, probably because calcium, magnesium
+/// and sulfate pair up and carry less current than their separate ions. So
+/// <see cref="PpmExtensions.EstimateConductivity"/> also multiplies by <see cref="FinishedSolutionFactor"/>.
+/// </para>
+/// <para>
+/// <b>How accurate.</b> Take a feed's figure as give or take 10%, and never add salt to reach it. The factor
+/// was chosen on six greenhouse solutions in Wageningen thesis 121235, which it puts between 3% low and 7%
+/// high. Of the 34 solutions in Wageningen brochure 191, which had no part in choosing it, 32 come within 10%
+/// and the other two within 12%. Only one of those forty is known to be a measurement; the rest are the EC the
+/// advice prints beside its recipe.
 /// </para>
 /// <para>
 /// <b>What is left out.</b> The same ions <see cref="IonBalance"/> excludes, for the same reasons.
@@ -116,37 +121,50 @@ public sealed record ConductivityEstimate
     public double IonicStrength { get; }
 
     /// <summary>
-    /// Gets the factor applied to the ideal sum to account for ion-ion interaction, between 0 and 1.
+    /// Gets everything the ideal sum is multiplied by to give the estimate, between 0 and 1.
     /// </summary>
     /// <remarks>
-    /// Exposed rather than hidden, because it is the one modelled quantity in the estimate. Around 0.91 for
-    /// a typical feed — that is, the ideal sum runs about 9% high before correction. It stops changing above
-    /// <see cref="ValidatedIonicStrength"/>; see <see cref="IsWithinValidatedRange"/>.
+    /// Exposed rather than hidden, because it is the modelled part of the estimate. For water it is the
+    /// ion-ion interaction alone. For a finished feed it is that times <see cref="FinishedSolutionFactor"/>:
+    /// around 0.91 × 0.89 = 0.81. The interaction part stops changing above an ionic strength of 0.1, the
+    /// strongest of the KCl standards.
     /// </remarks>
     public double Correction { get; }
 
     /// <summary>
-    /// The ionic strength, in mol/L, up to which this estimate is anchored on certified reference solutions.
+    /// What a finished nutrient solution conducts, as a share of what the model for single salts gives it.
     /// </summary>
     /// <remarks>
-    /// The highest of the three KCl conductivity standards the correction is fitted against. A working
-    /// nutrient solution sits around 0.02–0.04, comfortably inside it.
+    /// An empirical figure from the six solutions of Wageningen thesis 121235, not a physical constant. It is
+    /// not applied to plain water, where nothing has been checked.
     /// </remarks>
-    public const double ValidatedIonicStrength = 0.1;
+    public const double FinishedSolutionFactor = 0.89;
 
     /// <summary>
-    /// Gets a value indicating whether the solution is dilute enough for this estimate to mean anything.
+    /// The ionic strength, in mol/L, up to which this estimate was compared with published solutions.
+    /// </summary>
+    /// <remarks>
+    /// The strongest of them, a tomato solution at 4.0 mS/cm, is at 0.059. A working nutrient solution sits
+    /// around 0.02–0.04.
+    /// </remarks>
+    public const double ValidatedIonicStrength = 0.06;
+
+    /// <summary>
+    /// Gets a value indicating whether the solution is no stronger than the ones this estimate was checked on.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// False above <see cref="ValidatedIonicStrength"/>, where no simple model works and this one has no
-    /// reference solution to have been checked against. The figure is still monotonic there — more salt
-    /// always reads as more conductivity — but it runs increasingly high and should be treated as an
-    /// ordering, not a measurement.
+    /// False above <see cref="ValidatedIonicStrength"/>. The figure is still monotonic there — more salt
+    /// always reads as more conductivity — but it runs increasingly high, a fifth over for the one published
+    /// solution at 6.5 mS/cm, and should be treated as an ordering, not a measurement.
+    /// </para>
+    /// <para>
+    /// There is no such line at the weak end. The weakest advised solution checked, 0.7 mS/cm, reads 5% low, and
+    /// the weakest measured one, a field soil at 0.6 mS/cm, reads 14% high: under 0.1 mS/cm either way.
     /// </para>
     /// <para>
     /// The case that makes this worth checking is a concentrate. Reading the EC of a tank rather than of the
-    /// finished feed puts the ionic strength an order of magnitude past anything the model was anchored on: a
+    /// finished feed puts the ionic strength far past anything the model was checked on: a
     /// working solution at 1:100 lands near I = 2.5. There is no useful estimate to give there, so the honest
     /// signal is this flag.
     /// </para>
@@ -154,7 +172,7 @@ public sealed record ConductivityEstimate
     public bool IsWithinValidatedRange => IonicStrength <= ValidatedIonicStrength;
 
     /// <summary>
-    /// Gets the conductivity ignoring ion-ion interaction, in µS/cm. An upper bound.
+    /// Gets the conductivity before <see cref="Correction"/>, in µS/cm. An upper bound.
     /// </summary>
     public double IdealMicroSiemensPerCm =>
         Potassium + Calcium + Magnesium + Ammonium + Sodium

@@ -55,9 +55,9 @@ usually phosphoric or sulfuric depending on which element you have room for.
 
 Several honest reasons, in the order they are likely:
 
-- **The prediction reads high.** On a finished nutrient solution it comes out about 10% above the published
-  EC; [the README](../README.md#predict-what-the-ec-meter-will-say) has the three solutions behind that
-  figure. Do not add salt to reach the predicted number.
+- **It is an estimate, give or take about 10%.** That is how far it is from published greenhouse solutions;
+  [the README](../README.md#predict-what-the-ec-meter-will-say) has the table and its limits. Do not add salt to
+  reach the predicted number.
 - **A TDS meter is not an EC meter.** It measures conductivity and multiplies by a factor its
   manufacturer chose — 500 or 700 are the common ones, and Turkish irrigation literature uses 640.
   Two meters can disagree by 40% with both being right. The app shows `TDS ×500` so you know which
@@ -65,13 +65,11 @@ Several honest reasons, in the order they are likely:
 - **ppm of an element is not the ppm on a TDS meter.** The app's nutrient figures are milligrams of that
   element per litre. A TDS reading is a conductivity proxy for everything dissolved. They are different
   quantities and should not be compared.
-- **You acidified.** The recipe's EC still counts the bicarbonate the acid removed, so after acidifying
-  the prediction reads high — by roughly 44.5 µS/cm per meq/L neutralised. The acid card says so with
-  the figure for your water.
-- **The solution is stronger than the model was checked against.** The EC model is validated against
-  certified KCl standards up to the ionic strength of a normal feed; a concentrate at 1:100 is an order
-  of magnitude past that. When you are outside the validated range the app says *EC out of range* and
-  the figure should be read as an ordering, not a measurement.
+- **You acidified without telling the app.** With the acid card on, the recipe's EC counts the acid's own
+  nutrient and only the bicarbonate the acid leaves. With it off, it counts all of the water's bicarbonate.
+- **The solution is stronger than the model was checked against.** The strongest published solution it was
+  compared with is 4 mS/cm; a concentrate at 1:100 is far past that. When you are outside the validated
+  range the app says *EC out of range* and the figure should be read as an ordering, not a measurement.
 - **Calibration and temperature.** A meter reads what it was last calibrated to believe.
 
 ## My bag says 46% K₂O. What do I type?

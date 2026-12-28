@@ -18,9 +18,8 @@ public static class WaterProfileExtensions
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="liters"/> is not positive.</exception>
     /// <remarks>
     /// <para>
-    /// Worth doing for two readings in particular. <see cref="PpmExtensions.EstimateConductivity"/> gives the
-    /// EC of the water alone, which is directly comparable with the meter reading a grower already has and is
-    /// the quickest check that an analysis was entered correctly.
+    /// For the water's own EC use <see cref="EstimateConductivity"/> rather than the estimate on the result:
+    /// that one is for a finished feed.
     /// </para>
     /// <para>
     /// <see cref="PpmExtensions.IonBalance"/> measures something a finished recipe's balance does not. Real
@@ -145,8 +144,9 @@ public static class WaterProfileExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="water"/> is null.</exception>
     /// <remarks>
     /// <para>
-    /// Prefer this over <c>water.AsPpm().EstimateConductivity()</c>, which leaves bicarbonate out and so reads
-    /// about a quarter low on a moderately hard supply — 358 µS/cm against the roughly 454 a meter would show.
+    /// Use this rather than <c>water.AsPpm().EstimateConductivity()</c>, which leaves bicarbonate out and applies
+    /// <see cref="ConductivityEstimate.FinishedSolutionFactor"/>, and so reads about a third low on a moderately
+    /// hard supply — 319 µS/cm against 454.
     /// The bicarbonate comes from <see cref="EstimatedAlkalinity"/>, and inferring it is only defensible here:
     /// in a water analysis the cation surplus is the alkalinity, whereas in a recipe the same gap is the
     /// acid-base character of the salts and has nothing to do with bicarbonate.
@@ -160,6 +160,6 @@ public static class WaterProfileExtensions
     {
         ArgumentNullException.ThrowIfNull(water);
 
-        return water.AsPpm().EstimateConductivity(water.EstimatedAlkalinity());
+        return PpmExtensions.ConductivityOf(water.AsPpm(), water.EstimatedAlkalinity(), factor: 1);
     }
 }

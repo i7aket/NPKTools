@@ -96,7 +96,7 @@
   "acid.overshoot.lead": "Dit zuur gaat op zichzelf al voorbij de streefwaarde voor {0}.",
   "acid.overshoot.detail": "{0} ppm tegen een streefwaarde van {1}. Meststof voegt alleen toe, dus geen enkel recept kan dit weer verlagen.",
   "acid.overshoot.alternative": "{0} zou wel passen.",
-  "acid.note": "De {0} hierboven wordt van de streefwaarden afgetrokken, net als het water. Berekend voor een gesloten vat: een open voorraadvat verliest CO₂ en loopt weer op, dus de dosering waar u op uitkomt ligt dichter bij de volle {1} meq/L. De EC van elk recept rekent het bicarbonaat van dit water nog mee, terwijl het zuur dat juist verwijdert, dus die leest te hoog zodra u hebt aangezuurd — met ongeveer {2} µS/cm.",
+  "acid.note": "De {0} hierboven wordt van de streefwaarden afgetrokken, net als het water. Berekend voor een gesloten vat: een open voorraadvat verliest CO₂ en loopt weer op, dus de dosering waar u op uitkomt ligt dichter bij de volle {1} meq/L. De EC van elk recept telt alleen het bicarbonaat mee dat dit zuur in het water overlaat.",
   "notFound.heading": "Niet gevonden",
   "notFound.body": "Sorry, de inhoud die u zoekt bestaat niet.",
   "error.target.unreadable": "Deze streefwaarden zijn niet te lezen. Gebruik paren element=ppm, gescheiden door spaties, bijvoorbeeld N=150 K=210 L=100.",
@@ -180,6 +180,6 @@
     "one": "{0} recept — {1} L",
     "other": "{0} recepten — {1} L"
   },
-  "recipes.note": "Elk recept gebruikt andere meststoffen. Alle recepten zijn berekend op de streefwaarden voor N, P, K, Ca en Mg. Zwavel (S) kan er ver naast zitten en micronutriënten zitten er niet in: open “In het voorraadvat” en controleer dit voordat u mengt. De getoonde EC is ongeveer 10% te hoog, dus voeg geen meststof toe om die te halen.",
+  "recipes.note": "Elk recept gebruikt andere meststoffen. Alle recepten zijn berekend op de streefwaarden voor N, P, K, Ca en Mg. Zwavel (S) kan er ver naast zitten en micronutriënten zitten er niet in: open “In het voorraadvat” en controleer dit voordat u mengt. De getoonde EC is een schatting en kan er ongeveer 10% naast zitten, naar boven of naar beneden, dus voeg geen meststof toe om die te halen.",
   "target.counterIons": "Tegenionen"
 }

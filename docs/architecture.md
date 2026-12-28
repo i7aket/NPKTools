@@ -159,10 +159,10 @@ that a number cannot arrive in the wrong slot. This is verbose and it is the poi
 prevents — grams where litres were meant — produces a plausible recipe rather than an exception.
 
 **A figure that comes from the physical world carries its provenance.** The EC model is checked against
-certified KCl conductivity standards, the solubility table against published handbook values, the atomic
-masses against IUPAC. Where a figure could not be sourced, the code says so and the app reports it as
-unknown — `ConcentratePlan.UnknownSolubility` exists because "no published figure" is different from
-"fine", and a ceiling computed without it may be lower than it looks.
+certified KCl conductivity standards and published greenhouse solutions, the solubility table against
+published handbook values, the atomic masses against IUPAC. Where a figure could not be sourced, the code
+says so and the app reports it as unknown — `ConcentratePlan.UnknownSolubility` exists because "no
+published figure" is different from "fine", and a ceiling computed without it may be lower than it looks.
 
 ## The browser app
 

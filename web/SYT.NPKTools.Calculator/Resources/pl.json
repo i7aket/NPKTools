@@ -97,7 +97,7 @@
   "acid.overshoot.lead": "Ten kwas sam przekracza cel dla {0}.",
   "acid.overshoot.detail": "{0} ppm przy celu {1}. Nawozy tylko dodają, więc żadna receptura tego nie obniży.",
   "acid.overshoot.alternative": "Pasowałby tu {0}.",
-  "acid.note": "Podana powyżej ilość {0} jest odejmowana od profilu docelowego, tak samo jak skład wody. Obliczenia dotyczą naczynia zamkniętego: otwarty zbiornik traci CO₂ i pH wraca w górę, więc dawka, na której się ostatecznie zatrzymasz, będzie bliższa pełnej wartości {1} meq/L. EC każdej receptury nadal uwzględnia wodorowęglany z tej wody, które kwas usuwa, więc po zakwaszeniu odczyt jest zawyżony — o około {2} µS/cm.",
+  "acid.note": "Podana powyżej ilość {0} jest odejmowana od profilu docelowego, tak samo jak skład wody. Obliczenia dotyczą naczynia zamkniętego: otwarty zbiornik traci CO₂ i pH wraca w górę, więc dawka, na której się ostatecznie zatrzymasz, będzie bliższa pełnej wartości {1} meq/L. EC każdej receptury uwzględnia tylko wodorowęglany, które ten kwas pozostawia w wodzie.",
   "notFound.heading": "Nie znaleziono",
   "notFound.body": "Niestety, szukana treść nie istnieje.",
   "error.target.unreadable": "Nie można odczytać tego profilu docelowego. Podaj pary pierwiastek=ppm rozdzielone spacjami, na przykład N=150 K=210 L=100.",
@@ -183,6 +183,6 @@
     "few": "{0} receptury — {1} L",
     "many": "{0} receptur — {1} L"
   },
-  "recipes.note": "Każda receptura używa innych nawozów. Wszystkie są dobrane do profilu docelowego dla N, P, K, Ca i Mg. Siarka (S) może znacznie od niego odbiegać, a mikroelementów w recepturze nie ma: otwórz „W zbiorniku” i sprawdź to przed zmieszaniem. Pokazana EC jest zawyżona o około 10%, więc nie dosypuj nawozu, żeby ją osiągnąć.",
+  "recipes.note": "Każda receptura używa innych nawozów. Wszystkie są dobrane do profilu docelowego dla N, P, K, Ca i Mg. Siarka (S) może znacznie od niego odbiegać, a mikroelementów w recepturze nie ma: otwórz „W zbiorniku” i sprawdź to przed zmieszaniem. Pokazana EC to wartość szacunkowa i może różnić się od odczytu o około 10% w górę lub w dół, więc nie dosypuj nawozu, żeby ją osiągnąć.",
   "target.counterIons": "Przeciwjony"
 }

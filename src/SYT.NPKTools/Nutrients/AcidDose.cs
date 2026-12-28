@@ -72,7 +72,7 @@ public static class AcidDose
 
         if (alkalinityMilliequivalentsPerLitre <= 0 || targetPh >= waterPh)
         {
-            return new AcidPlan(0, 0, acid.NutrientSymbol, 0);
+            return new AcidPlan(0, 0, acid.NutrientSymbol, 0, alkalinityMilliequivalentsPerLitre);
         }
 
         double totalCarbonate = alkalinityMilliequivalentsPerLitre / waterFraction;
@@ -84,6 +84,7 @@ public static class AcidDose
             needed,
             needed * litres / acid.EquivalentsPerLitre,
             acid.NutrientSymbol,
-            needed * acid.MilligramsOfNutrientPerMilliequivalent);
+            needed * acid.MilligramsOfNutrientPerMilliequivalent,
+            Math.Max(0, alkalinityMilliequivalentsPerLitre - needed));
     }
 }

@@ -213,9 +213,8 @@ public class ReferenceDataTests
         double tolerance)
     {
         // Arrange
-        Ppm kcl = new PpmBuilder()
+        WaterProfile kcl = new WaterProfileBuilder()
             .AddK(molarity * 39098).AddCl(molarity * 35450)
-            .AddLiters(100)
             .Build();
 
         // Act

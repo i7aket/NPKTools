@@ -212,8 +212,8 @@ Console.WriteLine(tap.EstimateConductivity()
     .MicroSiemensPerCm.ToString("F0"));                       // 454 µS/cm
 ```
 
-Use `water.EstimateConductivity()` rather than `water.AsPpm().EstimateConductivity()` — the second leaves
-bicarbonate out and reads 358 against the 454 a meter would show. Inferring the bicarbonate is only
+Use `water.EstimateConductivity()` rather than `water.AsPpm().EstimateConductivity()` — the second is for a
+finished feed: it leaves bicarbonate out and reads 319 against 454. Inferring the bicarbonate is only
 defensible here: in a water analysis the cation surplus *is* the alkalinity, whereas in a recipe the same
 gap is the salts' own acid-base character and has nothing to do with bicarbonate.
 
@@ -241,8 +241,8 @@ meter in the reservoir.
 ```csharp
 ConductivityEstimate ec = ppm.EstimateConductivity();
 
-Console.WriteLine($"{ec.MilliSiemensPerCm:F2} mS/cm");   // 2.04
-Console.WriteLine($"{ec.AsTdsPpm(500):F0} ppm TDS");     // 1020 on a 500-scale meter
+Console.WriteLine($"{ec.MilliSiemensPerCm:F2} mS/cm");   // 1.82
+Console.WriteLine($"{ec.AsTdsPpm(500):F0} ppm TDS");     // 908 on a 500-scale meter
 ```
 
 **Include the source water, or the number is not the reservoir's.** Every analysis here describes the
@@ -259,9 +259,9 @@ ConductivityEstimate ec = tank.EstimateConductivity(tap.EstimatedAlkalinity());
 
 | what you measure | mS/cm |
 | --- | --- |
-| the salts alone | 1.81 |
-| salts + the water's nutrients | 2.13 |
-| **+ the water's bicarbonate — what the meter shows** | **2.21** |
+| the salts alone | 1.61 |
+| salts + the water's nutrients | 1.89 |
+| **+ the water's bicarbonate — what the meter shows** | **1.97** |
 
 `Plus` exists because composing the two by hand is easy to get wrong: it is a nutrient at a time, and
 forgetting that nitrogen has three forms drops the ammonium silently. That mistake was made while writing
@@ -269,10 +269,16 @@ this documentation, which is why there is now a method and a test for it.
 
 The bicarbonate is a separate argument rather than part of the profile because HCO₃⁻ is not a plant
 nutrient — it belongs in no `Ppm`. It still conducts, and in tap water it carries most of the negative
-charge. Acidifying the reservoir removes some of it, and with it some of the EC; that is not modelled.
+charge. Acid removes most of it, so for an acidified reservoir pass what is left, and count the nutrient the
+acid brought. `acid` here is the `AcidPlan` from `AcidDose.Calculate`, for nitric acid:
+
+```csharp
+Ppm acidified = tank.Plus(new WaterProfileBuilder().AddNitrate(acid.NutrientPpm).Build());
+ConductivityEstimate ec = acidified.EstimateConductivity(acid.RemainingBicarbonate);
+```
 
 It is computed the way conductivity works — each ion's own molar conductivity times how much of it there
-is — not by scaling total dissolved solids by a fitted factor. That distinction is not academic: a mole of
+is — not by scaling total dissolved solids. That distinction is not academic: a mole of
 sulfate conducts more than twice what a mole of dihydrogen phosphate does, so two solutions of identical
 ppm can read differently, and a single factor cannot know which one it was handed.
 
@@ -288,45 +294,51 @@ Mg          218    9.8%
 H2PO4        58    2.6%
 ```
 
-**How accurate.** Checked against the certified KCl conductivity standards at 25 °C — the same reference
-solutions meters are calibrated against:
+**How accurate.** Take it as give or take 10%, and never add salt to reach it. The estimate has two parts, and
+`Correction` is their product.
 
-| KCl | ideal sum | estimate | certified | error |
+The first is the interaction between ions: they get in each other's way as they crowd, so the raw sum,
+`IdealMicroSiemensPerCm`, is exact only for infinitely dilute water. Its one coefficient comes from the certified
+KCl conductivity standards at 25 °C, the solutions meters are calibrated against:
+
+| KCl | ideal sum | first part alone | certified | error |
 | --- | --- | --- | --- | --- |
 | 0.001 M | 150 | 147 | 147 | **+0.1%** |
 | 0.01 M | 1498 | 1416 | 1412 | **+0.3%** |
 | 0.1 M | 14980 | 12375 | 12880 | −3.9% |
 
-The first two bracket the ionic strength of a real feed (0.02–0.04 M); the third is ten times stronger than
-anything you would grow in, and is shown to mark where the model stops being good.
+For plain water that is the whole model, and `water.EstimateConductivity()` stops there.
 
-`IdealMicroSiemensPerCm` is the raw sum of limiting molar conductivities — exact for infinitely dilute
-water, and increasingly high above it because ions interfere with each other as they crowd.
-`MicroSiemensPerCm` applies a Kohlrausch-form correction for that, `Correction` is the factor it used
-(≈0.91 for a normal feed, i.e. the ideal sum runs 9% high), and `IonicStrength` is the exactly-computable
-quantity that decides it. Nothing is hidden behind a magic number: the one coefficient in the model comes
-from those certified standards, not from fitting to fertilizer recipes.
+A feed also holds calcium, magnesium and sulfate, and still comes out about 12% high, probably because these pair up
+and carry less current. So `ppm.EstimateConductivity()` also multiplies by `FinishedSolutionFactor`, **0.89**. It was
+chosen on the six greenhouse solutions in a [Wageningen thesis](https://edepot.wur.nl/121235):
 
-**On a finished nutrient solution it reads about 10% high.** The standards above are a single salt. A feed
-also holds calcium, magnesium and sulfate, and the likely reason is that these pair up and carry less
-current than the model assumes.
-Against the greenhouse solutions in table 1.4 of a [Wageningen thesis](https://edepot.wur.nl/121235):
+| solution | EC in the source, mS/cm | without the factor | estimate | error |
+| --- | --- | --- | --- | --- |
+| peaty substrates, mean of analyses (table 1.4) | 2.3 | 2.56 | 2.28 | −1% |
+| rock wool, tomato, recommended (table 1.4) | 4.0 | 4.38 | 3.90 | −2% |
+| rock wool, rose, recommended (table 1.4) | 2.2 | 2.46 | 2.19 | −1% |
+| tomato, recirculated (chapter 4) | 3.0 | 3.34 | 2.97 | −1% |
+| tomato, feed (chapter 6) | 1.7 | 2.05 | 1.82 | +7% |
+| cucumber, feed (chapter 5) | 1.7 | 1.88 | 1.67 | −2% |
 
-| solution | EC in the source, mS/cm | estimate | error |
-| --- | --- | --- | --- |
-| peaty substrates, mean of analyses | 2.3 | 2.56 | +11% |
-| rock wool, tomato, recommended values | 4.0 | 4.38 | +10% |
-| rock wool, rose, recommended values | 2.2 | 2.46 | +12% |
+What that table does not show:
 
-Three rows, only the first of them measured, so take it as a direction rather than a correction factor. The
-source gives ammonium for the other two as "below 0.5 mmol/L"; 0.5 was used. Do not add salt to reach the
-estimate.
+- **Only the first row is a measurement.** The others are the EC the advice prints beside its recipe, to one decimal.
+- **The factor was chosen on these same six rows.** The check on it is
+  [Wageningen brochure 191](https://edepot.wur.nl/456342), pages 23–32: 34 advised solutions from 0.7 to 2.6 mS/cm
+  that had no part in choosing it. 32 come within 10% and the other two within 12%. Those EC figures are advice too,
+  and rough: the brochure gives one and the same solution as 1.7 for cucumber and 1.5 for melon.
+- **Some ammonium is assumed.** The source has it as "below 0.5 mmol/L" for the two recommended solutions, and 0.5 was
+  used. It names none for the cucumber feed, and 1 mmol/L was added to balance the charges; without it the row reads
+  −5%.
+- **Outside that range it drifts.** Two soil solutions in table 1.4 read 14% high at 0.6 mS/cm and 21% high at 6.5.
+- **No recipe from this library has been mixed and measured** to check the factor.
 
-**Check `IsWithinValidatedRange` if you might be measuring a concentrate.** The correction is anchored on
-reference solutions up to an ionic strength of 0.1 M; a working feed sits near 0.025, but the same feed in a
-1:100 tank is near 2.5 — an order of magnitude past anything the model was checked against. The estimate
-stays monotonic there, so more salt always reads as more conductivity, but it runs increasingly high and
-should be treated as an ordering rather than a measurement.
+**Check `IsWithinValidatedRange` if you might be measuring something strong.** It is false above an ionic strength of
+0.06 M, just past the strongest solution in the table. A working feed sits near 0.025, but the same feed in a 1:100
+tank is near 2.5. The estimate stays monotonic there, so more salt always reads as more conductivity, but it runs
+increasingly high and should be treated as an ordering rather than a measurement.
 
 **Urea reads as pure water.** 150 ppm of nitrogen as urea gives an EC of exactly 0, because an uncharged
 molecule carries no current. That is not a bug to work around; it is the reason EC is a poor proxy for feed
