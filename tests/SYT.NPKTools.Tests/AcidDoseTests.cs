@@ -141,6 +141,30 @@ public class AcidDoseTests
     }
 
     /// <summary>
+    /// What the acid leaves is what still conducts. At pH 5.8 that is under a quarter of the bicarbonate, by the
+    /// same equilibrium: 2.721 / 0.9451 × 0.2199. Past the point where none is left it is zero, never negative,
+    /// and where no acid is needed the water keeps all of it.
+    /// </summary>
+    /// <param name="waterPh">The pH of the untreated water.</param>
+    /// <param name="targetPh">The pH to reach.</param>
+    /// <param name="expected">The bicarbonate left, in meq/L.</param>
+    [Theory]
+    [InlineData(7.6, 5.8, 0.633)]
+    [InlineData(7.6, 3, 0)]
+    [InlineData(5.8, 5.8, 2.721)]
+    [InlineData(5.5, 5.8, 2.721)]
+    [Trait("Category", "Unit")]
+    public void Calculate_RemainingBicarbonate_IsWhatTheAcidDidNotNeutralise(
+        double waterPh,
+        double targetPh,
+        double expected)
+    {
+        AcidPlan plan = AcidDose.Calculate(ModerateAlkalinity, waterPh, targetPh, Acid.Nitric60, 100);
+
+        plan.RemainingBicarbonate.Should().BeApproximately(expected, 0.005);
+    }
+
+    /// <summary>
     /// Volume scales with the tank, and concentration does not.
     /// </summary>
     [Fact]

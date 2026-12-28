@@ -12,7 +12,8 @@ namespace SYT.NPKTools.Tests;
 /// tests do exactly that: the certified KCl conductivity standards at 25 °C — 147, 1412 and 12,880 µS/cm
 /// for 0.001, 0.01 and 0.1 M — are the same reference solutions conductivity meters are calibrated
 /// against. Pinning the model's error against them is worth more than any internally consistent assertion,
-/// and it is what stops a future change to the coefficients from passing unnoticed.
+/// and it is what stops a future change to the coefficients from passing unnoticed. The standards are one salt
+/// in water, so they are checked through <see cref="WaterProfile"/>; a finished feed has its own table below.
 /// </remarks>
 public class ConductivityTests
 {
@@ -24,6 +25,131 @@ public class ConductivityTests
         .AddCl(molarity * 35450)
         .AddLiters(100)
         .Build();
+
+    /// <summary>The same solution read as water, which is what the certified standards are.</summary>
+    private static ConductivityEstimate Standard(double molarity) => new WaterProfileBuilder()
+        .AddK(molarity * 39098)
+        .AddCl(molarity * 35450)
+        .Build()
+        .EstimateConductivity();
+
+    /// <summary>
+    /// Builds a solution from the figures a table prints, in mmol/L.
+    /// </summary>
+    private static Ppm Millimolar(
+        double ammonium, double k, double ca, double mg, double nitrate, double sulfate, double phosphate,
+        double na = 0, double cl = 0) => new PpmBuilder()
+        .AddAmmonium(ammonium * 14.007).AddK(k * 39.098).AddCa(ca * 40.078).AddMg(mg * 24.305)
+        .AddNitrate(nitrate * 14.007).AddS(sulfate * 32.06).AddP(phosphate * 30.974)
+        .AddNa(na * 22.990).AddCl(cl * 35.45)
+        .AddLiters(100)
+        .Build();
+
+    // ---------------------------------------------------------------- against finished solutions
+
+    /// <summary>
+    /// The six greenhouse solutions of Wageningen thesis 121235 that the factor for a finished feed was
+    /// chosen on: rows 7 to 9 of table 1.4 and the feeds of chapters 4, 5 and 6. Only the first is a measurement.
+    /// </summary>
+    /// <remarks>
+    /// Table 1.4 gives ammonium for the two recommended solutions as below 0.5, and 0.5 is used. Chapter 5
+    /// names no ammonium at all; 1 mmol/L is what the charge balance of its six figures asks for.
+    /// </remarks>
+    [Theory]
+    [InlineData("peaty substrates, measured", 2.3, 1.2, 4.6, 4.2, 3.2, 11.4, 3.2, 1.7, 1.8, 1.3)]
+    [InlineData("tomato, recommended", 4.0, 0.5, 8, 10, 4.5, 23, 6.8, 1)]
+    [InlineData("rose, recommended", 2.2, 0.5, 5, 5, 3, 12.5, 3, 0.9)]
+    [InlineData("tomato, recirculated", 3.0, 0, 7, 7, 3.5, 17, 5, 1)]
+    [InlineData("tomato, feed", 1.7, 0.5, 7, 3.5, 1, 10.5, 2.25, 1.5)]
+    [InlineData("cucumber, feed", 1.7, 1, 6.5, 2.75, 1, 12, 1, 1)]
+    [Trait("Category", "Unit")]
+    public void EstimateConductivity_PublishedGreenhouseSolutions_IsWithinTenPercent(
+        string solution, double published,
+        double ammonium, double k, double ca, double mg, double nitrate, double sulfate, double phosphate,
+        double na = 0, double cl = 0)
+    {
+        // Act
+        ConductivityEstimate result =
+            Millimolar(ammonium, k, ca, mg, nitrate, sulfate, phosphate, na, cl).EstimateConductivity();
+
+        // Assert
+        (result.MilliSiemensPerCm / published).Should().BeInRange(0.9, 1.1, solution);
+        result.IsWithinValidatedRange.Should().BeTrue(solution);
+    }
+
+    /// <summary>
+    /// The 34 advised solutions of Wageningen brochure 191 (edepot.wur.nl/456342), pages 23 to 32. The factor was
+    /// not chosen on these, so they are the check on it, and they reach down to an EC of 0.7.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EstimateConductivity_AdvisedSolutionsTheFactorWasNotChosenOn_AgreesWithThePublishedEc()
+    {
+        // Arrange — EC, then NH4, K, Ca, Mg, NO3, SO4, H2PO4 in mmol/L; c is a closed system, o an open one
+        (string Name, double Ec, Ppm Solution)[] table =
+        [
+            ("anthurium c", 0.8, Millimolar(0.3, 3.5, 0.9, 0.7, 4.7, 0.8, 0.7)),
+            ("anthurium o", 1.1, Millimolar(0.3, 3.9, 1.3, 1, 6.4, 0.8, 0.8)),
+            ("aster c", 1.1, Millimolar(0.75, 4.4, 1.5, 0.6, 7.25, 0.7, 0.7)),
+            ("aster o", 1.8, Millimolar(1, 7.5, 3.5, 1, 13, 1.25, 1.25)),
+            ("aubergine c", 1.7, Millimolar(1, 6.5, 2.25, 1.5, 11.75, 1.125, 1)),
+            ("aubergine o", 2.1, Millimolar(1.5, 6.75, 3.25, 2.5, 15.5, 1.5, 1.25)),
+            ("bean c", 1.3, Millimolar(1, 5.25, 2, 0.75, 9.45, 0.7, 0.9)),
+            ("bean o", 1.8, Millimolar(1, 6.25, 3.25, 1.25, 12, 1.5, 1.25)),
+            ("bouvardia c", 1.5, Millimolar(1, 5.5, 2.5, 0.7, 10.5, 0.7, 1)),
+            ("bouvardia o", 1.7, Millimolar(1, 6, 3.5, 1.3, 12.15, 1.6, 1.25)),
+            ("courgette c", 1.4, Millimolar(1, 5.25, 1.75, 1.275, 9.6, 0.9, 0.9)),
+            ("courgette o", 2.2, Millimolar(1.25, 7.25, 3.625, 2, 16, 1.25, 1.25)),
+            ("cucumber c", 1.7, Millimolar(1, 6.5, 2.75, 1, 11.75, 1, 1.25)),
+            ("cucumber o", 2.2, Millimolar(1.25, 8, 4, 1.375, 16, 1.375, 1.25)),
+            ("dianthus c", 1.1, Millimolar(0.75, 4.4, 1.5, 0.6, 7.25, 0.7, 0.7)),
+            ("dianthus o", 1.8, Millimolar(1, 6.75, 3.5, 1, 13, 1.25, 1.25)),
+            ("gerbera c", 1.1, Millimolar(0.75, 4.5, 1.6, 0.4, 7.25, 0.7, 0.6)),
+            ("gerbera o", 1.6, Millimolar(1.5, 5.5, 3, 1, 11.25, 1.25, 1.25)),
+            ("gypsophila c", 1.3, Millimolar(0.75, 3.5, 2.5, 1, 9, 0.75, 0.75)),
+            ("gypsophila o", 1.6, Millimolar(0.75, 4.25, 3.5, 1.5, 12, 1, 1)),
+            ("hippeastrum c", 1.0, Millimolar(0.5, 4, 1.2, 0.6, 6.3, 0.6, 0.6)),
+            ("hippeastrum o", 1.8, Millimolar(1.25, 7, 3, 1, 12.6, 1.2, 1.25)),
+            ("lettuce", 2.6, Millimolar(1.25, 11, 4.5, 1, 19, 1.125, 2)),
+            ("melon c", 1.5, Millimolar(1, 6.5, 2.75, 1, 11.75, 1, 1.25)),
+            ("melon o", 2.2, Millimolar(1.25, 8, 4, 1.375, 16, 1.375, 1.25)),
+            ("pepper c", 1.6, Millimolar(0.5, 5.75, 3.5, 1.125, 12.5, 1, 1)),
+            ("pepper o", 2.1, Millimolar(0.5, 6.75, 5, 1.5, 15.5, 1.75, 1.25)),
+            ("pot plants", 1.6, Millimolar(1.1, 5.5, 3, 0.75, 10.6, 1, 1.5)),
+            ("propagation", 2.4, Millimolar(1.25, 6.75, 4.5, 3, 16.75, 2.5, 1.25)),
+            ("rose c", 0.7, Millimolar(0.8, 2.2, 0.8, 0.6, 4.3, 0.5, 0.5)),
+            ("rose o", 1.6, Millimolar(1, 4.5, 3.25, 1.5, 11.25, 1.25, 1.25)),
+            ("strawberry", 1.5, Millimolar(0.5, 5.25, 2.75, 1.125, 10, 1.125, 1.25)),
+            ("tomato c", 1.6, Millimolar(1, 6.5, 2.75, 1, 10.75, 1.5, 1.25)),
+            ("tomato o", 2.6, Millimolar(1.2, 9.5, 5.4, 2.4, 16, 4.4, 1.5)),
+        ];
+
+        // Act
+        double[] errors = [.. table.Select(row =>
+            row.Solution.EstimateConductivity().MilliSiemensPerCm / row.Ec - 1)];
+
+        // Assert — the figures the documentation quotes
+        errors.Should().HaveCount(34);
+        errors.Average().Should().BeInRange(-0.01, 0.01);
+        errors.Count(error => Math.Abs(error) <= 0.1).Should().Be(32);
+        errors.Should().OnlyContain(error => Math.Abs(error) < 0.12);
+    }
+
+    /// <summary>
+    /// A solution half as strong again as the strongest one checked. Row 6 of the same table, at an EC of 6.5,
+    /// still reads a fifth high, so past the checked range the figure has to say that it is one.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EstimateConductivity_StrongerThanAnySolutionChecked_IsOutsideTheValidatedRange()
+    {
+        // Act — the recommended tomato solution, times 1.5
+        ConductivityEstimate result = Millimolar(0.75, 12, 15, 6.75, 34.5, 10.2, 1.5).EstimateConductivity();
+
+        // Assert
+        result.IonicStrength.Should().BeLessThan(0.1);
+        result.IsWithinValidatedRange.Should().BeFalse();
+    }
 
     // ---------------------------------------------------------------- against the standards
 
@@ -40,7 +166,7 @@ public class ConductivityTests
         double certifiedMicroSiemens)
     {
         // Act
-        ConductivityEstimate result = PotassiumChloride(molarity).EstimateConductivity();
+        ConductivityEstimate result = Standard(molarity);
 
         // Assert
         double relativeError = result.MicroSiemensPerCm / certifiedMicroSiemens - 1;
@@ -57,7 +183,7 @@ public class ConductivityTests
     public void EstimateConductivity_WellAboveNutrientStrength_ReadsAboutFourPercentLow()
     {
         // Act
-        ConductivityEstimate result = PotassiumChloride(0.1).EstimateConductivity();
+        ConductivityEstimate result = Standard(0.1);
 
         // Assert
         (result.MicroSiemensPerCm / 12880).Should().BeInRange(0.94, 0.97);
@@ -73,7 +199,7 @@ public class ConductivityTests
     public void EstimateConductivity_IdealSum_IsAnUpperBoundOnTheEstimate()
     {
         // Act
-        ConductivityEstimate result = PotassiumChloride(0.01).EstimateConductivity();
+        ConductivityEstimate result = Standard(0.01);
 
         // Assert
         result.IdealMicroSiemensPerCm.Should().BeApproximately(1498, 2);
@@ -105,8 +231,8 @@ public class ConductivityTests
     }
 
     /// <summary>
-    /// A working feed sits around 0.02–0.04 M, and the correction near 0.91 is the 9% by which the ideal sum
-    /// overstates it. Both figures are pinned because the docs quote them.
+    /// A working feed sits around 0.02–0.04 M, and the correction near 0.81 is the ions' interaction, 0.91, times
+    /// the factor for a finished feed, 0.89. The figures are pinned because the docs quote them.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
@@ -123,8 +249,8 @@ public class ConductivityTests
 
         // Assert
         result.IonicStrength.Should().BeApproximately(0.025, 0.001);
-        result.Correction.Should().BeApproximately(0.913, 0.005);
-        result.MilliSiemensPerCm.Should().BeApproximately(2.04, 0.05);
+        result.Correction.Should().BeApproximately(0.813, 0.002);
+        result.MilliSiemensPerCm.Should().BeApproximately(1.82, 0.005);
     }
 
     // ---------------------------------------------------------------- what does not conduct
@@ -168,7 +294,6 @@ public class ConductivityTests
         // Assert
         result.MicroSiemensPerCm.Should().Be(0);
         result.IonicStrength.Should().Be(0);
-        result.Correction.Should().Be(1, "with no ions there is no interaction to correct for");
     }
 
     // ---------------------------------------------------------------- per-ion shares
@@ -285,7 +410,7 @@ public class ConductivityTests
         ConductivityEstimate result = PotassiumChloride(molarity).EstimateConductivity();
 
         // Assert — the correction at I = 0.1, held constant above it
-        result.Correction.Should().BeApproximately(1 - 0.55 * Math.Sqrt(0.1), 1e-9);
+        result.Correction.Should().BeApproximately(0.89 * (1 - 0.55 * Math.Sqrt(0.1)), 1e-9);
         result.MicroSiemensPerCm.Should().BeGreaterThan(0);
         result.IsWithinValidatedRange.Should().BeFalse();
     }
@@ -299,9 +424,9 @@ public class ConductivityTests
     public void EstimateConductivity_InsideTheRange_IsUnaffectedByTheClamp()
     {
         // Act & Assert — the two certified standards that bracket a real feed, unchanged
-        (PotassiumChloride(0.001).EstimateConductivity().MicroSiemensPerCm / 147).Should()
+        (Standard(0.001).MicroSiemensPerCm / 147).Should()
             .BeApproximately(1, 0.005);
-        (PotassiumChloride(0.01).EstimateConductivity().MicroSiemensPerCm / 1412).Should()
+        (Standard(0.01).MicroSiemensPerCm / 1412).Should()
             .BeApproximately(1, 0.005);
     }
 

@@ -85,14 +85,15 @@ public static class PpmExtensions
     }
 
     /// <summary>
-    /// Estimates the electrical conductivity a meter would read for this solution.
+    /// Estimates the electrical conductivity a meter would read for this finished nutrient solution.
     /// </summary>
     /// <param name="ppm">The measured concentrations.</param>
     /// <param name="bicarbonateMeqPerLitre">
     /// Bicarbonate present in the solution, in meq/L. Defaults to zero, which is right for a mix of salts in
     /// pure water. For tap water it is not: bicarbonate carries most of the negative charge in a hard supply
     /// and omitting it reads about a quarter low, so pass
-    /// <see cref="WaterProfileExtensions.EstimatedAlkalinity"/> when the source water is in the profile. It is
+    /// <see cref="WaterProfileExtensions.EstimatedAlkalinity"/> when the source water is in the profile, or
+    /// <see cref="AcidPlan.RemainingBicarbonate"/> when the water is acidified. It is
     /// an argument rather than a field because HCO₃⁻ is not a plant nutrient and has no place in a
     /// <see cref="Ppm"/>.
     /// </param>
@@ -101,12 +102,18 @@ public static class PpmExtensions
     /// <remarks>
     /// Computed from each ion's own molar conductivity rather than by scaling total dissolved solids, because
     /// a mole of sulfate conducts more than twice what a mole of dihydrogen phosphate does — two solutions of
-    /// identical ppm can read differently, and a single factor cannot tell which it was given. See
+    /// identical ppm can read differently, and a single factor cannot tell which it was given. It includes
+    /// <see cref="ConductivityEstimate.FinishedSolutionFactor"/>, so for plain water use
+    /// <see cref="WaterProfileExtensions.EstimateConductivity"/> instead. See
     /// <see cref="ConductivityEstimate"/> for the accuracy and what is excluded.
     /// </remarks>
     public static ConductivityEstimate EstimateConductivity(
         this Ppm ppm,
-        double bicarbonateMeqPerLitre = 0)
+        double bicarbonateMeqPerLitre = 0) =>
+        ConductivityOf(ppm, bicarbonateMeqPerLitre, ConductivityEstimate.FinishedSolutionFactor);
+
+    /// <summary>The estimate for any solution, with the factor the caller knows it needs: 1 for plain water.</summary>
+    internal static ConductivityEstimate ConductivityOf(Ppm ppm, double bicarbonateMeqPerLitre, double factor)
     {
         ArgumentNullException.ThrowIfNull(ppm);
         ArgumentOutOfRangeException.ThrowIfNegative(bicarbonateMeqPerLitre);
@@ -127,8 +134,8 @@ public static class PpmExtensions
         // near I = 2.5 — would report less conductivity the more salt it held, and eventually none. Freezing
         // the correction at the top of the anchored range keeps the figure monotonic and non-zero; it is
         // then too high rather than absurd, and IsWithinValidatedRange says not to trust it.
-        double correctionStrength = Math.Min(ionicStrength, ConductivityEstimate.ValidatedIonicStrength);
-        double correction =
+        double correctionStrength = Math.Min(ionicStrength, MolarConductivities.InteractionCeiling);
+        double interaction =
             1 - MolarConductivities.InteractionCoefficient * Math.Sqrt(correctionStrength);
 
         return new ConductivityEstimate(
@@ -143,7 +150,7 @@ public static class PpmExtensions
             chloride: mM.Chlorine * MolarConductivities.Chloride,
             bicarbonate: bicarbonateMeqPerLitre * MolarConductivities.Bicarbonate,
             ionicStrength: ionicStrength,
-            correction: correction);
+            correction: interaction * factor);
     }
 
     /// <summary>
@@ -167,7 +174,8 @@ public static class PpmExtensions
     /// Bicarbonate is not carried, having no place in a <see cref="Ppm"/>. For the reservoir's conductivity,
     /// pass the water's alkalinity alongside:
     /// <c>mix.Plus(water).EstimateConductivity(water.EstimatedAlkalinity())</c>. Acidifying the reservoir
-    /// removes some of that bicarbonate and with it some of the EC, which this does not model.
+    /// removes some of that bicarbonate, so pass <see cref="AcidPlan.RemainingBicarbonate"/> instead, and add
+    /// the acid's own nutrient to the water: it conducts too.
     /// </para>
     /// </remarks>
     public static Ppm Plus(this Ppm solution, WaterProfile water)

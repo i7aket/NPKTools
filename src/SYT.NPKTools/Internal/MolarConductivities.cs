@@ -62,4 +62,10 @@ internal static class MolarConductivities
     /// </para>
     /// </remarks>
     public const double InteractionCoefficient = 0.55;
+
+    /// <summary>
+    /// The ionic strength, in mol/L, above which the interaction correction stops growing: the strongest of the
+    /// three KCl standards it is anchored on.
+    /// </summary>
+    public const double InteractionCeiling = 0.1;
 }

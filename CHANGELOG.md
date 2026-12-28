@@ -23,11 +23,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   can bring more of one than asked, but not for the calcium or potassium in it. Above 5 ppm of iron, 2 of manganese, 2 of zinc, 0.2 of copper, 1 of boron or 0.15 of molybdenum there is a
   line in `Recipe.Warnings`, and in `RecipeResult.WaterWarnings` for the water alone. The sources are in
   `docs/api-reference.md`; those for manganese and molybdenum, and counting urea with ammonium, are guidelines.
+- `AcidPlan.RemainingBicarbonate`: the bicarbonate the acid leaves in the water, to pass to `EstimateConductivity` for
+  an acidified reservoir.
+- `ConductivityEstimate.FinishedSolutionFactor`, see below.
 - `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
   and `AdjustFor` keep it. The existing search reads both as zero, as before.
 
 ### Changed
 
+- **Breaking: the EC of a finished solution reads 11% lower, closer to a meter.** `ppm.EstimateConductivity()` now
+  multiplies by 0.89, the figure that fits six greenhouse solutions published by Wageningen, and all six come within
+  10%. So do 32 of 34 more solutions that had no part in choosing it. Only one of those forty is known to be a
+  measurement, so take the EC as give or take 10%. The table and its limits are in the README. For the EC of water
+  call `water.EstimateConductivity()`: it and `WaterEstimator` are unchanged, `water.AsPpm().EstimateConductivity()`
+  is not.
+- **Breaking: `ConductivityEstimate.Correction` includes that factor**, so a typical feed has 0.81 where it had 0.91.
+  `ValidatedIonicStrength` is 0.06 instead of 0.1, just past the strongest solution it was compared with, and
+  `IsWithinValidatedRange` turns false from about 4 mS/cm.
+- With an acid chosen, a recipe's EC in the calculator counts only the bicarbonate the acid leaves. It counted all of
+  the water's.
 - The calculator opens with six ordinary salts and one source of each micronutrient ticked, instead of all 34.
   Urea and potassium chloride stay in the list, unticked. The starting target no longer names sulfur. A saved
   start screen nobody had touched is replaced by the new one; a setup you changed, and any link, opens as it was.
@@ -37,7 +51,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The micronutrient fields say that they are not worked out yet. The recipe never contained micronutrients;
   nothing on the page said so.
 - The note above the recipes no longer promises that every one hits the target. It says that sulfur can miss,
-  that micronutrients are not included and that the EC reads about 10% high.
+  that micronutrients are not included and that the EC is an estimate, about 10% either way.
 - "Acid added" on a recipe is called "Charge balance", which is what the figure is.
 - The documentation no longer promises offline use, or an EC within a few percent of a meter.
 - Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became

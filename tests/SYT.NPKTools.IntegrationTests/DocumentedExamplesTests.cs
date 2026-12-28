@@ -247,6 +247,8 @@ public class DocumentedExamplesTests
         // Nitric acid brings nitrogen with it, and that nitrogen is in the reservoir.
         plan.NutrientSymbol.Should().Be("N");
         plan.NutrientPpm.Should().BePositive();
+
+        plan.RemainingBicarbonate.Should().BeApproximately(0.7, 0.05);
     }
 
     /// <summary>

@@ -96,7 +96,7 @@
   "acid.overshoot.lead": "Este ácido ya se pasa por sí solo del objetivo de {0}.",
   "acid.overshoot.detail": "{0} ppm frente a un objetivo de {1}. El fertilizante solo suma, así que ninguna receta puede bajarlo.",
   "acid.overshoot.alternative": "{0} sí encajaría.",
-  "acid.note": "El {0} de arriba se descuenta del objetivo, igual que el del agua. El cálculo supone un depósito cerrado: uno abierto pierde CO₂ y el pH vuelve a subir, por lo que la dosis con la que se quede estará más cerca de los {1} meq/L completos. La EC de cada receta sigue contando los bicarbonatos de esta agua, que el ácido elimina, así que queda alta una vez acidificada: unos {2} µS/cm de más.",
+  "acid.note": "El {0} de arriba se descuenta del objetivo, igual que el del agua. El cálculo supone un depósito cerrado: uno abierto pierde CO₂ y el pH vuelve a subir, por lo que la dosis con la que se quede estará más cerca de los {1} meq/L completos. La EC de cada receta cuenta solo los bicarbonatos que este ácido deja en el agua.",
   "notFound.heading": "No encontrado",
   "notFound.body": "El contenido que busca no existe.",
   "error.target.unreadable": "No se puede leer ese objetivo. Use pares elemento=ppm separados por espacios, por ejemplo N=150 K=210 L=100.",
@@ -180,6 +180,6 @@
     "one": "{0} receta — {1} L",
     "other": "{0} recetas — {1} L"
   },
-  "recipes.note": "Cada receta emplea sales distintas. Todas buscan el objetivo de N, P, K, Ca y Mg. El azufre (S) puede desviarse mucho y no se incluyen micronutrientes: abra «En el depósito» y compruébelo antes de mezclar. La EC que se muestra sale alrededor de un 10% alta, así que no añada sales para alcanzarla.",
+  "recipes.note": "Cada receta emplea sales distintas. Todas buscan el objetivo de N, P, K, Ca y Mg. El azufre (S) puede desviarse mucho y no se incluyen micronutrientes: abra «En el depósito» y compruébelo antes de mezclar. La EC que se muestra es una estimación y puede desviarse alrededor de un 10% por arriba o por abajo, así que no añada sales para alcanzarla.",
   "target.counterIons": "Contraiones"
 }
