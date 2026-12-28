@@ -11,6 +11,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   phosphoric acid at 75% and 85%, Fe-DTPA 11.6% and Fe-EDDHA 6%. `FertilizerCollectionBuilder.All()` returns the
   whole catalogue, 39 salts. The preset bundles still search the same 34.
 - `Fertilizer.CatalogueId`, a permanent id for every built-in salt, to store in a link or a file.
+- `RecipeFinder` in `SYT.NPKTools.Recipes`: one search for macro and micro together, over the whole shelf and with
+  the source water and the acid included. When the target is out of reach it returns the closest mix instead of
+  nothing, and says how far off every element is, so a bag of complete feed counts with everything that is in it.
+  It first makes the largest miss among N, P, K, Ca and Mg as small as it can, then the sum of the misses, then
+  the distance to the sulfur target if there is one, then the weight. Every step is checked against OR-Tools.
+  An element the shelf carries only as a trace, such as the 0.3 % of magnesium in a complete feed, does not steer
+  that first step: chasing it would double the feed. It is named in `RecipeResult.OutOfReach` instead.
+  The calculator still uses the previous search.
+- `RecipeLimits`: what `RecipeFinder` does not do for a closer recipe. Ammonium and urea together stay within 10 % of
+  the nitrogen and chloride within 35 ppm, water and acid included. The salt of a micronutrient takes part only if that
+  micronutrient is in the target, and gives what the target asks: iron sulfate is not a source of sulfur, which could
+  bring 113 ppm of iron, nor copper nitrate of nitrogen, which could bring 44 ppm of copper for a target of 0.05,
+  or none. A mix of trace elements cannot meet each of them, so it is dosed for the smallest sum of their misses, and
+  can bring more of one than asked, but not for the calcium or potassium in it. Above 5 ppm of iron, 2 of manganese, 2 of zinc, 0.2 of copper, 1 of boron or 0.15 of molybdenum there is a
+  line in `Recipe.Warnings`, and in `RecipeResult.WaterWarnings` for the water alone. The sources are in
+  `docs/api-reference.md`; those for manganese and molybdenum, and counting urea with ammonium, are guidelines.
+- `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
+  and `AdjustFor` keep it. The existing search reads both as zero, as before.
 
 ### Changed
 

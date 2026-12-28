@@ -67,6 +67,10 @@ using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
 Solutions solutions = optimizer.FindMacroSolutions(target, cts.Token);
 ```
 
+When the salts you have cannot reach the target, `RecipeFinder.Find` returns the closest mix and how far off each
+element is, with macro and micro in one recipe. It keeps ammonium, urea and chloride within
+[limits](docs/api-reference.md#safety-limits) and warns about toxic amounts of micronutrients, in `Recipe.Warnings`.
+
 ## Account for your source water
 
 Tap and well water is rarely blank, and whatever it carries is added on top of everything the
