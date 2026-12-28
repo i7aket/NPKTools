@@ -5,6 +5,29 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became
+  0.45 ppm and the water was read as almost pure. A converted reading is still yours: picking a water type
+  does not replace it.
+- Opening somebody's link no longer replaces the setup this browser remembers. The link's setup is shown
+  under a notice and is saved only when you press **Keep this one**; **Back to mine** returns to yours.
+
+### Fixed
+
+- A reload keeps the shelf. With a salt of your own in the setup, the link counted it into the catalogue
+  size and then took itself for a link from a different version, so every salt came back ticked. Links
+  with custom salts that were already shared open correctly now too.
+- The **Link** button copies the setup on screen. It copied the address the page had been opened with,
+  which on an ordinary visit is the bare address of the site with no setup in it.
+- A shelf with nothing ticked comes back empty instead of fully ticked.
+- A custom salt with `~` in its name survives the link. A space at the end of the name no longer unticks the
+  salt after a reload.
+- Clearing the reservoir volume asks for one. With acidification on it used to stop the app, and a reload
+  in that state lost the whole target.
+- A link carrying a number too large to hold (`1e999`) opens without that number. It was read as infinity, which
+  cannot be saved, and the page stopped.
+
 ## [1.0.0-preview.4] - 2026-12-27
 
 **Safer answers.** Ordinary input no longer throws, a concentrate tank that would set as gypsum is caught, and

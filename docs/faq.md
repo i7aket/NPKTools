@@ -168,6 +168,13 @@ was uploaded anywhere to make that work.
 If a link was made against a different version of the catalogue, the app applies everything it can, says
 that the salt selection was ignored, and ticks everything rather than silently dropping salts.
 
+## Does opening somebody's link replace my own setup?
+
+No. Their setup is shown under a notice at the top of the page, and nothing you change there is saved in
+this browser until you press **Keep this one**, which replaces yours. **Back to mine** returns to your
+own. If this browser remembers nothing yet there is nothing to replace, and the link's setup is
+remembered straight away.
+
 ## The estimated analysis is not an analysis
 
 It says so in the heading. Given a meter reading, the app scales a typical water profile until the

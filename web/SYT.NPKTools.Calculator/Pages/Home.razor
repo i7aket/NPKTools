@@ -5,6 +5,22 @@
 
 <PageTitle>@T["page.title"]</PageTitle>
 
+@* Above everything rather than in the storage card: on a phone that card is several screens down, and
+   somebody editing a link has to know before they start that it is not being saved over their own. *@
+@if (Model.IsSharedLink)
+{
+    <div class="notice info shared-link" role="status">
+        <Icon Kind="IconKind.Info" />
+        <div>
+            <span>@T["storage.shared.note"]</span>
+            <div class="button-row">
+                <button @onclick="() => _storage!.Keep()">@T["storage.shared.keep"]</button>
+                <button class="secondary" @onclick="() => _storage!.OpenOwn()">@T["storage.shared.own"]</button>
+            </div>
+        </div>
+    </div>
+}
+
 <div class="grid">
 
     @* ------------------------------------------------------------------ inputs *@

@@ -87,6 +87,9 @@ public sealed class CalculatorModel
             return false;
         }
 
+        // The shelf knows the salt by its trimmed name, so the description has to carry the same one:
+        // a link and the remove button both look the salt up by it.
+        salt.Name = name;
         _customSalts.Add(salt);
         _materialised.Add(built);
         Selected.Add(name);
@@ -141,10 +144,16 @@ public sealed class CalculatorModel
 
         set
         {
+            // A cleared reservoir is written as L=0, which the parser refuses, and a refusal loses the
+            // whole target on the next reload. The rest of the string is still good, so it is read.
+            // Compared as a whole pair: "Cl=0" ends almost the same way.
+            const string NoVolume = "L=0";
+            bool noVolume = value.Split(' ')[^1] == NoVolume;
+
             PpmTarget parsed;
             try
             {
-                parsed = _parser.Parse(value);
+                parsed = _parser.Parse(noVolume ? $"{value[..^NoVolume.Length]}L=1" : value);
             }
             catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidOperationException)
             {
@@ -155,7 +164,7 @@ public sealed class CalculatorModel
 
             Error = null;
             ErrorKey = null;
-            Liters = parsed.Liters.Value;
+            Liters = noVolume ? 0 : parsed.Liters.Value;
             foreach (string symbol in ElementGroups.All)
             {
                 TargetFields[symbol] = ValueOf(parsed, symbol);
@@ -266,20 +275,47 @@ public sealed class CalculatorModel
     /// </remarks>
     public void SeedReadingFromPreset()
     {
-        bool untouched = WaterEc <= 0 || WaterPreset.All.Any(p => IsNominal(p, WaterEc));
-
-        if (untouched)
+        if (WaterEc <= 0 || SuggestedBy is not null)
         {
             WaterEc = FromMicroSiemens(Preset.NominalMicroSiemensPerCm);
+            _converted = null;
         }
     }
 
-    private bool IsNominal(WaterPreset preset, double reading) =>
-        Math.Abs(reading - FromMicroSiemens(preset.NominalMicroSiemensPerCm)) < 0.005;
+    // What a typed reading became on another scale, and the water it stood for. Rounded to whole ppm,
+    // 0.47 mS/cm turns into 235, which is also what a preset suggests: the figure alone cannot tell.
+    private (double Reading, double MicroSiemens)? _converted;
 
+    // The preset whose nominal figure the reading still is, or null when somebody typed it.
+    private WaterPreset? SuggestedBy =>
+        WaterEc == _converted?.Reading ? null : WaterPreset.All.FirstOrDefault(p => IsNominal(p, WaterEc));
+
+    private bool IsNominal(WaterPreset preset, double reading) =>
+        Math.Abs(reading - FromMicroSiemens(preset.NominalMicroSiemensPerCm)) < 0.0005;
+
+    /// <summary>
+    /// Switches the meter's scale and rewrites the reading in it, so the water stays the same.
+    /// </summary>
+    /// <param name="unit">The new scale.</param>
+    public void ChangeEcUnit(EcUnit unit)
+    {
+        // A suggested reading is converted from the preset rather than from its own rounded figure, so
+        // that it is still recognised as a suggestion afterwards.
+        WaterPreset? suggestedBy = SuggestedBy;
+        double microSiemens = suggestedBy?.NominalMicroSiemensPerCm
+            ?? (_converted is { } earlier && earlier.Reading == WaterEc
+                ? earlier.MicroSiemens
+                : WaterMicroSiemensPerCm);
+
+        WaterEcUnit = unit;
+        WaterEc = FromMicroSiemens(microSiemens);
+        _converted = suggestedBy is null ? (WaterEc, microSiemens) : null;
+    }
+
+    // Three decimals of mS/cm, because a ppm reading converted to two would come back as another number.
     private double FromMicroSiemens(double microSiemens) => WaterEcUnit switch
     {
-        EcUnit.MilliSiemensPerCm => Math.Round(microSiemens / 1000, 2),
+        EcUnit.MilliSiemensPerCm => Math.Round(microSiemens / 1000, 3),
         EcUnit.Ppm500 => Math.Round(microSiemens / 1000 * 500),
         EcUnit.Ppm700 => Math.Round(microSiemens / 1000 * 700),
         _ => 0,
@@ -407,6 +443,16 @@ public sealed class CalculatorModel
         Acid = null;
         _effectiveWater = WaterProfile;
 
+        // Asked for by name rather than left to the parser: nothing is wrong with the target, and the
+        // acid dose below cannot be worked out without a volume either.
+        if (Liters <= 0)
+        {
+            Error = "No reservoir volume.";
+            ErrorKey = "error.target.litres";
+            Target = null;
+            return;
+        }
+
         if (AcidEnabled && Alkalinity > 0)
         {
             Nutrients.Acid acid = Nutrients.Acid.All.FirstOrDefault(a => a.Id == AcidId)
@@ -473,8 +519,47 @@ public sealed class CalculatorModel
         Recipes = [.. found.Select(Describe)];
     }
 
-    /// <summary>Names of every catalogue salt, in display order — the ordering a link's indices mean.</summary>
-    public IReadOnlyList<string> CatalogueNames => [.. Catalogue.Select(f => f.Name.Value)];
+    /// <summary>
+    /// Names of the library's own salts, in display order — the ordering a link's indices mean.
+    /// </summary>
+    /// <remarks>
+    /// Without the grower's own: a link carries those itself, and whoever opens it has not got them yet.
+    /// </remarks>
+    public IReadOnlyList<string> BuiltInNames => [.. _builtIns.Select(f => f.Name.Value)];
+
+    /// <summary>
+    /// Whether the setup on screen came from a link while this browser remembers a different one.
+    /// </summary>
+    /// <remarks>
+    /// While it is true the page must not write to local storage: the setup remembered there is the
+    /// grower's own, and opening somebody else's link is not a decision to give it up.
+    /// </remarks>
+    public bool IsSharedLink { get; set; }
+
+    /// <summary>
+    /// Opens what the address and this browser carry, and works out whose setup it is.
+    /// </summary>
+    /// <param name="fragment">The address fragment, with or without a leading <c>#</c>.</param>
+    /// <param name="saved">The setup this browser remembers, or null when there is none.</param>
+    /// <returns>False when the link's salt selection could not be read and was dropped.</returns>
+    /// <remarks>
+    /// The link wins, because someone opening a shared address expects to see that setup. When it says
+    /// the same as the remembered one it is an ordinary reload, and the remembered copy is used.
+    /// </remarks>
+    public bool Open(string? fragment, CalculatorState? saved)
+    {
+        (CalculatorState? link, bool saltsUsable) = CalculatorState.FromFragment(fragment, BuiltInNames);
+
+        IsSharedLink = link is not null && saved is not null
+            && link.ToFragment(BuiltInNames) != saved.ToFragment(BuiltInNames);
+
+        if ((IsSharedLink ? link : saved ?? link) is { } state)
+        {
+            Apply(state);
+        }
+
+        return saltsUsable || !(IsSharedLink || saved is null);
+    }
 
     /// <summary>Takes a snapshot of everything the person entered.</summary>
     public CalculatorState Capture() => new()
@@ -533,7 +618,8 @@ public sealed class CalculatorModel
             TryAddCustomSalt(salt, out _);
         }
 
-        if (state.Salts.Count > 0)
+        // Null means the file says nothing about salts. An empty list is a shelf with nothing on it.
+        if (state.Salts is not null)
         {
             HashSet<string> known = [.. Catalogue.Select(f => f.Name.Value)];
             Selected.Clear();
