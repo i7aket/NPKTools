@@ -12,16 +12,19 @@ public sealed record AcidPlan
     /// <param name="millilitres">Volume of the liquid acid, for the whole tank.</param>
     /// <param name="nutrientSymbol">The element the acid contributes.</param>
     /// <param name="nutrientPpm">How much of that element it contributes, in ppm.</param>
+    /// <param name="remainingBicarbonate">The bicarbonate the acid leaves, in meq/L.</param>
     internal AcidPlan(
         double milliequivalentsPerLitre,
         double millilitres,
         string nutrientSymbol,
-        double nutrientPpm)
+        double nutrientPpm,
+        double remainingBicarbonate)
     {
         MilliequivalentsPerLitre = milliequivalentsPerLitre;
         Millilitres = millilitres;
         NutrientSymbol = nutrientSymbol;
         NutrientPpm = nutrientPpm;
+        RemainingBicarbonate = remainingBicarbonate;
     }
 
     /// <summary>Gets the acidity to add, in milliequivalents per litre.</summary>
@@ -42,4 +45,13 @@ public sealed record AcidPlan
     /// phosphorus than the target asks for in total.
     /// </remarks>
     public double NutrientPpm { get; }
+
+    /// <summary>
+    /// Gets the bicarbonate still in the water after the acid, in milliequivalents per litre.
+    /// </summary>
+    /// <remarks>
+    /// What to pass to <see cref="PpmExtensions.EstimateConductivity"/> for the acidified reservoir: the
+    /// bicarbonate the acid neutralised no longer conducts. All of the water's alkalinity when no acid is needed.
+    /// </remarks>
+    public double RemainingBicarbonate { get; }
 }

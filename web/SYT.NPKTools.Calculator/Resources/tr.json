@@ -96,7 +96,7 @@
   "acid.overshoot.lead": "Bu asit, tek başına {0} hedefini aşıyor.",
   "acid.overshoot.detail": "{0} ppm; hedef ise {1} ppm. Gübre yalnızca ekler, bu yüzden hiçbir reçete bunu geri düşüremez.",
   "acid.overshoot.alternative": "{0} uygun olur.",
-  "acid.note": "Yukarıdaki {0}, su gibi hedeften düşülür. Hesap kapalı bir kap için yapılmıştır: açık bir depo CO₂ kaybeder ve pH yeniden yükselir, bu yüzden karar vereceğiniz doz tam {1} meq/L'ye daha yakın olacaktır. Her reçetenin EC değeri, asidin uzaklaştırdığı bikarbonatı hâlâ hesaba katar; bu nedenle asitlendirdikten sonra EC yüksek görünür — yaklaşık {2} µS/cm kadar.",
+  "acid.note": "Yukarıdaki {0}, su gibi hedeften düşülür. Hesap kapalı bir kap için yapılmıştır: açık bir depo CO₂ kaybeder ve pH yeniden yükselir, bu yüzden karar vereceğiniz doz tam {1} meq/L'ye daha yakın olacaktır. Her reçetenin EC değeri yalnızca bu asidin suda bıraktığı bikarbonatı hesaba katar.",
   "notFound.heading": "Bulunamadı",
   "notFound.body": "Aradığınız içerik mevcut değil.",
   "error.target.unreadable": "Bu hedef okunamıyor. Boşlukla ayrılmış element=ppm çiftleri kullanın, örneğin N=150 K=210 L=100.",
@@ -180,6 +180,6 @@
     "one": "{0} reçete — {1} L",
     "other": "{0} reçete — {1} L"
   },
-  "recipes.note": "Her reçete farklı gübreler kullanır. Hepsi N, P, K, Ca ve Mg hedefine göre hesaplanmıştır. Kükürt (S) hedeften çok sapabilir ve reçetede mikro elementler yoktur: karıştırmadan önce “Depoda” bölümünü açıp denetleyin. Gösterilen EC yaklaşık %10 yüksektir; ona ulaşmak için gübre eklemeyin.",
+  "recipes.note": "Her reçete farklı gübreler kullanır. Hepsi N, P, K, Ca ve Mg hedefine göre hesaplanmıştır. Kükürt (S) hedeften çok sapabilir ve reçetede mikro elementler yoktur: karıştırmadan önce “Depoda” bölümünü açıp denetleyin. Gösterilen EC bir tahmindir ve yaklaşık %10 yukarı ya da aşağı sapabilir; ona ulaşmak için gübre eklemeyin.",
   "target.counterIons": "Klorür ve sodyum"
 }

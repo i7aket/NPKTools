@@ -201,9 +201,9 @@ MolarProfile molar = inTank.AsMillimolar();   // mM, which is how a feed chart i
 NutrientRatios ratios = inTank.Ratios();      // NO₃:NH₄, K:Ca, Ca:Mg …
 ```
 
-`IsWithinValidatedRange` is worth checking rather than ignoring. The EC model is validated against
-certified KCl standards up to the ionic strength of a normal feed; a concentrate at 1:100 is an order of
-magnitude past that, and outside the range the figure is an ordering rather than a measurement.
+`IsWithinValidatedRange` is worth checking rather than ignoring. The EC of a feed was compared with published
+greenhouse solutions up to 4 mS/cm and is good to about 10%; a concentrate at 1:100 is far past that, and outside
+the range the figure is an ordering rather than a measurement.
 
 ## How much acid a water needs
 
@@ -219,6 +219,7 @@ plan.MilliequivalentsPerLitre;   // ~2.3 — less than the alkalinity, and that 
 plan.Millilitres;                // what to measure out
 plan.NutrientSymbol;             // "N" — nitric acid brings nitrogen with it
 plan.NutrientPpm;                // and that nitrogen is in the reservoir
+plan.RemainingBicarbonate;       // ~0.7 — what is left to conduct, for EstimateConductivity
 ```
 
 Worked from the carbonate equilibrium rather than a rule of thumb. Neutralising the *whole* alkalinity

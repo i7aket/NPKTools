@@ -136,7 +136,7 @@ public class WaterProfileAnalysisTests
     public void EstimateConductivity_ModeratelyHardWater_ReadsInTheRangeAMeterWould()
     {
         // Act
-        double microSiemens = ModeratelyHardTapWater().AsPpm().EstimateConductivity().MicroSiemensPerCm;
+        double microSiemens = ModeratelyHardTapWater().EstimateConductivity().MicroSiemensPerCm;
 
         // Assert
         microSiemens.Should().BeInRange(250, 500);

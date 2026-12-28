@@ -96,7 +96,7 @@
   "acid.overshoot.lead": "Diese Säure überschreitet den Zielwert für {0} schon allein.",
   "acid.overshoot.detail": "{0} ppm bei einem Zielwert von {1}. Dünger kann nur zuführen, also kann kein Rezept den Wert wieder senken.",
   "acid.overshoot.alternative": "{0} würde passen.",
-  "acid.note": "{0} aus der Säure wird wie das Wasser vom Zielwert abgezogen. Gerechnet ist mit einem geschlossenen Gefäß: Ein offener Behälter verliert CO₂ und driftet zurück nach oben, die Dosis liegt also näher an den vollen {1} meq/L. Die EC jedes Rezepts rechnet das Bicarbonat dieses Wassers weiter mit, das die Säure entfernt — nach dem Ansäuern liest sie daher etwa {2} µS/cm zu hoch.",
+  "acid.note": "{0} aus der Säure wird wie das Wasser vom Zielwert abgezogen. Gerechnet ist mit einem geschlossenen Gefäß: Ein offener Behälter verliert CO₂ und driftet zurück nach oben, die Dosis liegt also näher an den vollen {1} meq/L. Die EC jedes Rezepts zählt nur das Bicarbonat, das diese Säure im Wasser übrig lässt.",
   "notFound.heading": "Nicht gefunden",
   "notFound.body": "Der gesuchte Inhalt existiert leider nicht.",
   "error.target.unreadable": "Dieser Zielwert kann nicht gelesen werden. Verwenden Sie Paare aus Element=ppm, durch Leerzeichen getrennt, zum Beispiel N=150 K=210 L=100.",
@@ -180,6 +180,6 @@
     "one": "{0} Rezept — {1} L",
     "other": "{0} Rezepte — {1} L"
   },
-  "recipes.note": "Jedes Rezept verwendet andere Salze. Alle sind auf den Zielwert für N, P, K, Ca und Mg ausgelegt. Schwefel (S) kann ihn weit verfehlen, und Mikronährstoffe sind nicht enthalten: Öffnen Sie „Im Behälter“ und prüfen Sie das vor dem Mischen. Die angezeigte EC liegt etwa 10% zu hoch, geben Sie also kein Salz zu, um sie zu erreichen.",
+  "recipes.note": "Jedes Rezept verwendet andere Salze. Alle sind auf den Zielwert für N, P, K, Ca und Mg ausgelegt. Schwefel (S) kann ihn weit verfehlen, und Mikronährstoffe sind nicht enthalten: Öffnen Sie „Im Behälter“ und prüfen Sie das vor dem Mischen. Die angezeigte EC ist eine Schätzung und kann um etwa 10% nach oben oder unten abweichen, geben Sie also kein Salz zu, um sie zu erreichen.",
   "target.counterIons": "Gegenionen"
 }

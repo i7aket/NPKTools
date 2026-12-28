@@ -170,8 +170,9 @@ public class TankProfileTests
         WaterProfile water = TapWater();
 
         // Act
-        double without = water.AsPpm().EstimateConductivity().MicroSiemensPerCm;
-        double with = water.EstimateConductivity().MicroSiemensPerCm;
+        ConductivityEstimate reading = water.EstimateConductivity();
+        double with = reading.MicroSiemensPerCm;
+        double without = with - reading.Bicarbonate * reading.Correction;
 
         // Assert
         without.Should().BeApproximately(358, 5);
@@ -180,9 +181,9 @@ public class TankProfileTests
     }
 
     /// <summary>
-    /// The overload on <see cref="WaterProfile"/> is the same call with the alkalinity filled in, and it must
-    /// stay that way — inferring bicarbonate is defensible for a water analysis and wrong for a recipe, where
-    /// the same charge gap is the salts' acid-base character.
+    /// The overload on <see cref="WaterProfile"/> fills in the alkalinity, which is defensible for a water
+    /// analysis and wrong for a recipe, where the same charge gap is the salts' acid-base character. It also
+    /// leaves out the factor for a finished feed: that was found on feeds, and nothing was checked for water.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
@@ -197,7 +198,8 @@ public class TankProfileTests
             .EstimateConductivity(water.EstimatedAlkalinity());
 
         // Assert
-        implicitly.MicroSiemensPerCm.Should().BeApproximately(explicitly.MicroSiemensPerCm, 1e-9);
+        implicitly.IdealMicroSiemensPerCm.Should().BeApproximately(explicitly.IdealMicroSiemensPerCm, 1e-9);
+        (explicitly.MicroSiemensPerCm / implicitly.MicroSiemensPerCm).Should().BeApproximately(0.89, 1e-9);
         implicitly.Bicarbonate.Should().BeGreaterThan(0);
     }
 

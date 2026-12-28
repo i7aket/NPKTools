@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using SYT.NPKTools.Calculator.Localisation;
 using SYT.NPKTools.Nutrients;
 using Xunit;
 
@@ -79,6 +80,44 @@ public class AcidIntegrationTests
         with.Acid!.NutrientPpm.Should().BeGreaterThan(20);
         without.Recipes[0].InTank.Nitrogen.Value.Should().BeApproximately(150, 5);
         with.Recipes[0].InTank.Nitrogen.Value.Should().BeApproximately(150, 5);
+    }
+
+    /// <summary>
+    /// The bicarbonate the acid neutralised is gone from the reservoir, so a recipe's EC counts only what is
+    /// left, while the water's own EC is still that of the tap. The acid's nitrate is in the recipe either way.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Recalculate_CountsOnlyTheBicarbonateTheAcidLeavesInTheEc()
+    {
+        CalculatorModel with = HardWater();
+        with.Recalculate();
+
+        CalculatorModel without = HardWater();
+        without.AcidEnabled = false;
+        without.Recalculate();
+
+        without.Recipes[0].Conductivity.Bicarbonate.Should().BeApproximately(without.Alkalinity * 44.5, 1e-6);
+        with.Recipes[0].Conductivity.Bicarbonate.Should()
+            .BeApproximately((with.Alkalinity - with.Acid!.MilliequivalentsPerLitre) * 44.5, 1e-6);
+        with.WaterConductivity!.MicroSiemensPerCm.Should().BeApproximately(471, 1);
+    }
+
+    /// <summary>
+    /// The page used to tell the grower how far to mistrust the EC after acidifying. The figure no longer
+    /// needs it, in any of the languages.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AcidNote_AsksForNoMoreThanThePanelSupplies()
+    {
+        Translations t = new();
+
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            t.Format("acid.note", "N", "2.72").Should().NotContain("{", language.Tag);
+        }
     }
 
     /// <summary>

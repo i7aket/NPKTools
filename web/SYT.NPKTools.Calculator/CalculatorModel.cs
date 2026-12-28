@@ -847,7 +847,7 @@ public sealed class CalculatorModel
             inTank,
             inTank.Ratios(),
             inTank.IonBalance(),
-            inTank.EstimateConductivity(Alkalinity),
+            inTank.EstimateConductivity(Acid?.RemainingBicarbonate ?? Alkalinity),
             plan);
     }
 }
@@ -859,7 +859,7 @@ public sealed class CalculatorModel
 /// <param name="InTank">What the reservoir holds — the salts plus the source water.</param>
 /// <param name="Ratios">The ratios the mix is judged by.</param>
 /// <param name="Ions">Charge balance, and the acid the recipe itself contributes.</param>
-/// <param name="Conductivity">The EC a meter should read, bicarbonate included.</param>
+/// <param name="Conductivity">The EC a meter should read, with the bicarbonate the acid leaves.</param>
 /// <param name="Concentrate">The A/B split, or null when no concentrate was asked for.</param>
 public sealed record RecipeView(
     Solution Mix,

@@ -103,13 +103,17 @@ string Breakdown(this Ppm ppm);                // one line per element, for a lo
 ```
 
 The bicarbonate parameter on the first is not decoration: a water's bicarbonate conducts, so leaving it at
-zero understates the EC of anything mixed into real water.
+zero understates the EC of anything mixed into real water. Pass `water.EstimatedAlkalinity()`, or
+`AcidPlan.RemainingBicarbonate` when the water is acidified. This overload is for a finished feed; for the water
+itself call `water.EstimateConductivity()`.
 
 **`ConductivityEstimate`** — `MilliSiemensPerCm`, `MicroSiemensPerCm`, `IdealMicroSiemensPerCm`,
 `AsTdsPpm(double scale = 500)`, a property per ion's contribution, `IonicStrength`, `Correction`,
-`ValidatedIonicStrength` and **`IsWithinValidatedRange`**. Check the last one: the model is validated
-against certified KCl standards up to the ionic strength of a normal feed, and a concentrate is an order of
-magnitude past it.
+`FinishedSolutionFactor`, `ValidatedIonicStrength` and **`IsWithinValidatedRange`**. `MicroSiemensPerCm` is the
+ideal sum times `Correction`; for a feed `Correction` includes `FinishedSolutionFactor`, 0.89, for water it does not.
+Take a feed's figure as give or take 10%: [the README](../README.md#predict-what-the-ec-meter-will-say) has the
+published solutions behind that and what they do not prove. `IsWithinValidatedRange` is false above an ionic strength
+of 0.06 mol/L, about 4 mS/cm; a concentrate is far past it.
 
 **`NutrientRatios`** — `NitrateToAmmonium`, `NitrogenToPotassium`, `PotassiumToCalcium`,
 `CalciumToMagnesium`, `PotassiumToMagnesium`, `NitrogenToSulfur`, `NitrogenToPhosphorus`, `TotalPpm`. Each
@@ -298,7 +302,7 @@ static double BicarbonateFraction(double ph);
 `Acid.All` holds six — nitric, phosphoric and sulfuric at two strengths each — each with `Id`, `Label`,
 `Kind` (an `AcidKind`), `PercentByWeight`, `DensityGramsPerMillilitre`, `EquivalentWeight`,
 `EquivalentsPerLitre`, `NutrientSymbol` and `MilligramsOfNutrientPerMilliequivalent`. **`AcidPlan`** gives `MilliequivalentsPerLitre`,
-`Millilitres`, `NutrientSymbol` and `NutrientPpm`.
+`Millilitres`, `NutrientSymbol`, `NutrientPpm` and `RemainingBicarbonate`, the meq/L that still conduct afterwards.
 
 The dose is less than the alkalinity, and that is the point: worked from the carbonate equilibrium, at pH
 5.8 about three quarters needs neutralising, where the rule of thumb says all of it. Subtract
