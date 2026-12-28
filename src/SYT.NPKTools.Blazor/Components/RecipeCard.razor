@@ -312,7 +312,10 @@
 
     private RecipeElement Worst => Found.Elements.MaxBy(element => Math.Abs(element.Deviation ?? 0))!;
 
-    private static string Percent(double fraction) => Numbers.Show(fraction * 100);
+    // One decimal, unless that would turn a trace into nothing.
+    private static string Percent(double fraction) => fraction * 100 >= 1
+        ? (fraction * 100).ToString("0.#", CultureInfo.InvariantCulture)
+        : Numbers.Show(fraction * 100);
 
     // One decimal is what the estimate is worth, and two below 1, where one would hide the margin.
     private string Ec(double times) => (Recipe.Conductivity.MilliSiemensPerCm * times).ToString(

@@ -187,6 +187,10 @@ public sealed class CalculatorModel
             try
             {
                 parsed = _parser.Parse(noVolume ? $"{value[..^NoVolume.Length]}L=1" : value);
+                if (!double.IsFinite(parsed.Liters.Value) || !ElementGroups.All.All(symbol => double.IsFinite(ValueOf(parsed, symbol))))
+                {
+                    throw new FormatException("A target is out of range.");
+                }
             }
             catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidOperationException)
             {

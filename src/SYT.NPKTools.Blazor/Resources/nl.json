@@ -144,7 +144,7 @@
   "recipe.metric.ions": "Ionen",
   "recipe.ecRange.lead": "EC buiten bereik.",
   "recipe.ecRange.body": "Deze oplossing is sterker dan de referentieoplossingen waaraan het EC-model is getoetst, dus gebruik het getal om recepten te rangschikken en niet als meting.",
-  "concentrate.summary": "Concentraat — 1:{0}, {1} ml van elk per liter",
+  "concentrate.summary": "Concentraat — 1:{0}, {1} mL van elk per liter",
   "concentrate.tank.saturated": "Tank {0} — {1} g/L, {2} verzadigd",
   "concentrate.tank.unknown": "Tank {0} — {1} g/L, verzadiging onbekend",
   "concentrate.ceiling": "De oplosbaarheid laat maximaal 1:{0} toe.",

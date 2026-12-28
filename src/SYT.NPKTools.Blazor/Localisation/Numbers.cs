@@ -50,7 +50,9 @@ public static class Numbers
             return false;
         }
 
-        return double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out result);
+        // 1e999 reads as infinity, and "NaN" as itself. Nobody has either on a shelf.
+        return double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out result)
+               && double.IsFinite(result);
     }
 
     /// <summary>

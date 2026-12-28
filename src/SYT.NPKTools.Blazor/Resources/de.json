@@ -144,7 +144,7 @@
   "recipe.metric.ions": "Ionen",
   "recipe.ecRange.lead": "EC außerhalb des Bereichs.",
   "recipe.ecRange.body": "Diese Lösung ist stärker als die Referenzlösungen, gegen die das EC-Modell geprüft wurde. Nehmen Sie den Wert daher als Rangfolge und nicht als Messung.",
-  "concentrate.summary": "Konzentrat — 1:{0}, {1} ml von jedem pro Liter",
+  "concentrate.summary": "Konzentrat — 1:{0}, {1} mL von jedem pro Liter",
   "concentrate.tank.saturated": "Behälter {0} — {1} g/L, {2} gesättigt",
   "concentrate.tank.unknown": "Behälter {0} — {1} g/L, Sättigung unbekannt",
   "concentrate.ceiling": "Die Löslichkeit erlaubt bis zu 1:{0}.",

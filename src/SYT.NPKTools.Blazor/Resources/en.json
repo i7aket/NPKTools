@@ -144,7 +144,7 @@
   "recipe.metric.ions": "Ions",
   "recipe.ecRange.lead": "EC out of range.",
   "recipe.ecRange.body": "This solution is stronger than the reference solutions the EC model was checked against, so treat the figure as an ordering rather than a measurement.",
-  "concentrate.summary": "Concentrate — 1:{0}, {1} ml of each per litre",
+  "concentrate.summary": "Concentrate — 1:{0}, {1} mL of each per litre",
   "concentrate.tank.saturated": "Tank {0} — {1} g/L, {2} saturated",
   "concentrate.tank.unknown": "Tank {0} — {1} g/L, saturation unknown",
   "concentrate.ceiling": "Solubility allows up to 1:{0}.",

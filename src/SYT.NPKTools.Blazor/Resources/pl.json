@@ -144,7 +144,7 @@
   "recipe.metric.ions": "Jony",
   "recipe.ecRange.lead": "EC poza zakresem.",
   "recipe.ecRange.body": "Ta pożywka jest bardziej stężona niż roztwory odniesienia, na których sprawdzano model EC, więc traktuj tę liczbę jako uszeregowanie, a nie jako pomiar.",
-  "concentrate.summary": "Koncentrat — 1:{0}, po {1} ml każdego na litr",
+  "concentrate.summary": "Koncentrat — 1:{0}, po {1} mL każdego na litr",
   "concentrate.tank.saturated": "Zbiornik {0} — {1} g/L, nasycenie {2}",
   "concentrate.tank.unknown": "Zbiornik {0} — {1} g/L, nasycenie nieznane",
   "concentrate.ceiling": "Rozpuszczalność pozwala na najwyżej 1:{0}.",
