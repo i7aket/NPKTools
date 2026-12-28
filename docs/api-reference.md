@@ -127,7 +127,8 @@ static RecipeResult Find(RecipeRequest request, IOptimizationProblemSolver? solv
 ```
 
 **`RecipeRequest`** — `Target` (the whole target, *not* one already passed through `AdjustFor`: the finder
-deducts the water itself), `Fertilizers` (macro and micro together), `Water` and `Acid`, both optional.
+deducts the water itself), `Fertilizers` (macro and micro together), `Water` and `Acid`, both optional, and
+`Limits`, which are [`RecipeLimits.Default`](#safety-limits) unless you set them.
 
 **`RecipeResult`** — `Outcome` is `Found`, `NothingToAdd` (the water covers it) or `Impossible` (nothing on the
 shelf brings it closer). In `Recipes` the recipe comes first. When it is exact, the other exact recipes that do
@@ -136,11 +137,11 @@ without one of its salts follow, lightest first. Three lists say what the shelf 
 - **`Unsupplied`** — elements that are short and that no usable salt carries. There can be a recipe all the same.
 - **`OutOfReach`** — those of N, P, K, Ca and Mg that a salt does carry, but too little of: not even half of what is
   short can be made up without taking another of the five as far over. With 4-18-38 (0.3 % Mg) and no magnesium
-  sulfate that is magnesium. The half is a guideline.
+  sulfate that is magnesium. The half is a guideline. An element a safety limit holds back that far is here too.
 - **`InWater`** — what the water and the acid hold against the target before any salt goes in. `NothingToAdd` can
-  also mean far too much: read the deviations here.
+  also mean far too much: read the deviations here. **`WaterWarnings`** says which safety limits that alone is over.
 
-**`Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements)`** — `Mix` is what to weigh out,
+**`Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements, IReadOnlyList<LimitWarning> Warnings)`** — `Mix` is what to weigh out,
 `InTank` what the salts, the water and the acid come to together. **`Status`** is `Exact` or `Approximate` and
 **`WorstDeviation`** the largest miss, as a fraction, among every element with a target, sulfur and
 micronutrients included. Each `RecipeElement(string Element, double? Target, double Actual)` has a `Deviation`;
@@ -152,20 +153,53 @@ shortage that is `Unsupplied` or `OutOfReach`, and whatever the water is already
 to miss by as much. A source just rich enough to count can still take another element up to half over, and several
 such sources together somewhat more, so read `WorstDeviation`.
 
-**It has no safety limits yet.** An element the target leaves out is unconstrained. With potassium chloride on
-the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply a fifth of the nitrogen or more;
-and if iron sulfate is the only sulfur source, asking for sulfur alone brings iron in toxic amounts. Keep such
-salts off the shelf, or set the element to zero, which keeps every salt that carries it out.
+### Safety limits
 
-**A micronutrient the target does name is not capped either** when its salt also carries N, P, K, Ca or Mg. Those
-five are settled first, so the salt is used as a source of them. With `N=150 P=50 K=200 Ca=100 Mg=50 Cu=0.05`, pure
-water, and greenhouse calcium nitrate, potassium nitrate, MKP, magnesium sulfate and copper nitrate on the shelf,
-the recipe hits all five and brings **44 ppm of copper instead of 0.05**, which is toxic. Zinc, manganese and iron
-nitrate do the same. On another target the same salt can be left out and its metal with it. Zero is no help for an
-element you want: take a sulfate or a chelate that carries none of the five, or leave that salt off the shelf.
+A closer recipe is not worth a poisoned crop, so these come before the four steps. They are for the finished
+solution: salts, water and acid together.
 
-All of this is in `Elements` and `InTank`, and what misses its target is in `WorstDeviation`. Check every element
-before weighing anything out.
+| `RecipeLimits` | Default | What happens | Where the figure is from |
+|---|---|---|---|
+| `AmmoniumShare` | 0.10 of all nitrogen, ammonium and urea together | never exceeded by the salts | the middle of the 5–15 % in [Eurofins, *Manual Nutrient Solutions*][eurofins]; counting urea in is our guideline |
+| `Chloride` | 35 ppm | never exceeded by the salts; a `Cl` target replaces it | 1 mmol/L, the most the same manual puts in a feed on substrate (tomato, gerbera) |
+| `Iron` | 5 ppm | warning | [FAO 29, tables 21 and 24][fao] |
+| `Manganese` | 2 ppm | warning | guideline: the top of the range of most solutions, [Jones 2005 in Oklahoma State HLA-6442][osu] |
+| `Zinc` | 2 ppm | warning | FAO 29, table 21, for irrigation water |
+| `Copper` | 0.2 ppm | warning | FAO 29, table 21: toxic to a number of plants at 0.1–1.0 mg/L in nutrient solutions |
+| `Boron` | 1 ppm | warning | [FAO 29, section 4.1.3][fao5]: 1 to 2 mg/L may be toxic; lettuce and tomato take more, strawberry less |
+| `Molybdenum` | 0.15 ppm | warning | guideline, no toxic level found: the most Eurofins accepts around the roots is 0.144 |
+
+[eurofins]: https://cdnmedia.eurofins.com/european-west/media/953249/160825_manual_nutrient_solutions_digital_en.pdf
+[fao]: https://www.fao.org/3/T0234E/T0234E06.htm
+[fao5]: https://www.fao.org/3/T0234E/T0234E05.htm
+[osu]: https://extension.okstate.edu/fact-sheets/hydroponics.html
+
+**`Recipe.Warnings`** has a `LimitWarning(string Element, double Actual, double Limit)` for everything the tank is over
+on, asked for or not. For `N` the figures are of the ammonium and amide nitrogen. Show them even for an `Exact`
+recipe: ask for 5 ppm of boron and that is what you get, exactly. `RecipeLimits.Check(ppm)` does the same for any
+`Ppm`. There is no line for 1 ppm of ammonium and amide nitrogen or less: a tenth of next to nothing is no measure (a
+guideline as well). Water that is over by itself cannot be mended: the salts then add no chloride, and keep their own nitrogen to the
+share.
+
+**A micronutrient's own salt is dosed for that micronutrient only.** Iron sulfate stays out unless iron is in the target,
+even if it is the only sulfur on the shelf; sulfur is then `Unsupplied`. With `Mn=0.5`, manganese nitrate gives 0.5 ppm of
+manganese and not a source of nitrogen. A salt counts as such when it holds more than one part of the micronutrient to ten
+of N, P, K, Ca, Mg and other micronutrients together. That is a guideline: the metal salts and chelates in the catalogue
+hold more than ten, 4-18-38 and calcium nitrate with 0.3 % of boron about a tenth of one. It goes for silicon and selenium too, so potassium
+silicate needs a silicon target.
+
+**A mix of trace elements is dosed for those elements, not for the calcium, potassium or magnesium in it**, but it cannot
+meet each of them. The finder takes the dose with the smallest sum of relative misses, so there can be more of one and
+less of another than the target asks. With 3.84 % Fe, 2.57 % Mn, 0.53 % Zn, 0.53 % Cu, 0.52 % B and 0.13 % Mo for
+`Fe=2 Mn=0.5 Zn=0.3 B=0.3 Cu=0.05 Mo=0.05`, manganese is met, copper comes to 0.10 ppm and iron to 0.75. Salts of single
+elements next to it make up what is short. Read `Elements`: `Warnings` speaks only of the limits.
+
+**A bag with micronutrients in it takes part whole**, whatever it brings: 4-18-38 at the rate a tomato target needs holds
+1.3 ppm of boron and 0.33 of copper, and both are in `Warnings`. If another mix comes equally close to N, P, K, Ca
+and Mg and stays under the limits, that one is taken.
+
+**What there is no limit for:** sodium, silicon and selenium, and N, P, K, Ca, Mg and S beyond their targets. Crops
+differ too: none of the figures is a promise for yours. No recipe has been checked against a grown crop.
 
 ## The target and the water
 

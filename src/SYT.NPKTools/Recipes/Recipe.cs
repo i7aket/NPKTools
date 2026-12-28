@@ -11,7 +11,11 @@ namespace SYT.NPKTools.Recipes;
 /// Every element that was asked for or is present, in the order of <see cref="ElementGroups.All"/>. One that arrives
 /// uninvited, such as the copper in a complete feed, is listed without a target.
 /// </param>
-public sealed record Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements)
+/// <param name="Warnings">
+/// What <paramref name="InTank"/> holds more of than the <see cref="RecipeLimits"/> allow, asked for or not. An
+/// <see cref="RecipeStatus.Exact"/> recipe can have warnings too: show them before anything is weighed out.
+/// </param>
+public sealed record Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements, IReadOnlyList<LimitWarning> Warnings)
 {
     /// <summary>
     /// The largest miss that still counts as exact: a tenth of a percent. A guideline, finer than kitchen or

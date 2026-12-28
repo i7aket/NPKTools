@@ -220,17 +220,19 @@ public class RecipeFinderEquivalenceTests
 
         // The first recipe only: the alternatives have a salt fewer. Which salts the first one uses can differ
         // between two equally good mixes, and that decides which alternatives are tried after it. In front of its
-        // steps come the problems that ask what is out of reach.
+        // steps come the problems that dose the micronutrients and ask what is out of reach.
         List<double> optima = simplex.OfFirstRecipe();
         List<double> expectedOptima = orTools.OfFirstRecipe();
-        for (int i = 0; i < Math.Min(optima.Count, expectedOptima.Count); i++)
+        Assert.True(expectedOptima.Count == optima.Count, $"{name}: OR-Tools solved {expectedOptima.Count} problems, simplex {optima.Count}");
+        for (int i = 0; i < optima.Count; i++)
         {
             double scale = Math.Max(1, Math.Abs(expectedOptima[i]));
             Assert.True(Math.Abs(expectedOptima[i] - optima[i]) / scale < 1e-6,
                 $"{name}, problem {i + 1}: OR-Tools {expectedOptima[i]}, simplex {optima[i]}");
         }
 
-        Assert.Equal(expected.OutOfReach, result.OutOfReach);
+        Assert.True(expected.OutOfReach.SequenceEqual(result.OutOfReach),
+            $"{name}: OR-Tools {string.Join(',', expected.OutOfReach)}, simplex {string.Join(',', result.OutOfReach)}");
         return (result, optima);
     }
 
@@ -246,21 +248,27 @@ public class RecipeFinderEquivalenceTests
         .Max(element => Math.Abs(element.Deviation ?? 0));
 
     /// <summary>
-    /// Keeps the optimum of every problem that passes through, and how many variables it had.
+    /// Keeps the optimum of every problem that passes through, and how many salts it had to choose from.
     /// </summary>
     private sealed class RecordingSolver(IOptimizationProblemSolver inner) : IOptimizationProblemSolver
     {
-        private readonly List<(double Optimum, int Variables)> _solved = [];
+        private readonly List<(double Optimum, int Salts)> _solved = [];
 
+        // The doses of micronutrients are worked out from their own salts only, everything else from the whole shelf.
         public List<double> OfFirstRecipe() =>
-            [.. _solved.TakeWhile(problem => problem.Variables == _solved[0].Variables).Select(problem => problem.Optimum)];
+            [.. _solved.Take(_solved.FindLastIndex(problem => problem.Salts == _solved.Max(p => p.Salts)) + 1).Select(problem => problem.Optimum)];
 
         public Dictionary<string, double>? Solve(OptimizationProblem problem)
         {
+            // One the solver gives up on comes back with its columns the other way round.
             Dictionary<string, double>? values = inner.Solve(problem);
-            _solved.Add((
-                values is null ? double.NaN : problem.Objective.Coefficients.Sum(term => term.Value * values[term.Key]),
-                problem.Variables.Count));
+            if (values is not null)
+            {
+                _solved.Add((
+                    problem.Objective.Coefficients.Sum(term => term.Value * values[term.Key]),
+                    problem.Variables.Keys.Count(name => Guid.TryParse(name, out _))));
+            }
+
             return values;
         }
     }

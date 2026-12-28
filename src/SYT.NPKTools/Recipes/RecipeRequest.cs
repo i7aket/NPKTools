@@ -32,4 +32,9 @@ public sealed record RecipeRequest
     /// Gets the acid that goes into the same water, if any. What it carries counts towards the target.
     /// </summary>
     public AcidPlan? Acid { get; init; }
+
+    /// <summary>
+    /// Gets how much ammonium, chloride and micronutrients the recipe may hold. <see cref="RecipeLimits.Default"/> unless set.
+    /// </summary>
+    public RecipeLimits Limits { get; init; } = RecipeLimits.Default;
 }
