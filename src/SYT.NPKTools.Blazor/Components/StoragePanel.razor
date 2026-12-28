@@ -86,7 +86,7 @@
             return;
         }
 
-        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/storage.js");
+        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/SYT.NPKTools.Blazor/storage.js");
 
         // Pasting a link into an already-open tab changes only the fragment, and a fragment-only change
         // does not reload the page — so reading the address once at startup would silently ignore exactly

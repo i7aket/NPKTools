@@ -642,7 +642,8 @@ dotnet run --project web/SYT.NPKTools.Calculator
 
 It is a demonstration rather than a claim: there is no server, no backend and no `HttpClient`, so the
 simplex genuinely runs in the browser. It is also not packed — `dotnet pack` across the solution emits
-the two libraries and nothing else.
+the two libraries and nothing else. The site is a thin shell; the calculator itself is the Razor class library
+`src/SYT.NPKTools.Blazor`, which is not a package yet.
 
 The whole site is **5.2 MB of files, 1.7 MB in brotli**, and reaches the first recipe about 1.2 s after
 the request on a warm local server. Globalization data is left out: the interface is English and every

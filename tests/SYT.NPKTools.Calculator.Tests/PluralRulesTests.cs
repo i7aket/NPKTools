@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using SYT.NPKTools.Calculator.Localisation;
+using SYT.NPKTools.Blazor.Localisation;
 using Xunit;
 
 namespace SYT.NPKTools.Calculator.Tests;

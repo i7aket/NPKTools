@@ -1,4 +1,4 @@
-namespace SYT.NPKTools.Calculator.Localisation;
+namespace SYT.NPKTools.Blazor.Localisation;
 
 /// <summary>
 /// Chooses which plural form a count needs.

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SYT.NPKTools.Calculator.Localisation;
+namespace SYT.NPKTools.Blazor.Localisation;
 
 /// <summary>
 /// Reads a number the way a grower types it, and never formats one.

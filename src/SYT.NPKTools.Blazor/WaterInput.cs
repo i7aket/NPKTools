@@ -1,4 +1,4 @@
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>How much a grower knows about their source water.</summary>
 public enum WaterInputMode

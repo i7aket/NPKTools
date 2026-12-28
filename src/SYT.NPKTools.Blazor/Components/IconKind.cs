@@ -1,4 +1,4 @@
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>
 /// Which glyph <c>Icon</c> draws.

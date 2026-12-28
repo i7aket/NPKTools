@@ -4,7 +4,7 @@ using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
 using SYT.NPKTools.Optimization;
 
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>
 /// Everything the page needs, and the whole calculation in one place.
@@ -21,6 +21,7 @@ public sealed class CalculatorModel
     private readonly IPpmCalculationService _calculator = NpkTools.CreatePpmCalculator();
     private readonly IFertilizerOptimizer _optimizer = NpkTools.CreateOptimizer();
 
+    /// <summary>Opens on the starter target, the usual salts and osmosis water.</summary>
     public CalculatorModel()
     {
         _builtIns =
@@ -76,7 +77,7 @@ public sealed class CalculatorModel
     /// Adds a salt of the grower's own, ticked and ready to use.
     /// </summary>
     /// <param name="salt">The description.</param>
-    /// <param name="error">Why it was refused, or null on success.</param>
+    /// <param name="problem">Why it was refused, or null on success.</param>
     /// <returns><see langword="true"/> when the salt was added.</returns>
     /// <remarks>
     /// A name already in use is refused rather than allowed to shadow. The shelf is keyed by name —
@@ -380,10 +381,19 @@ public sealed class CalculatorModel
 
     // ---------------------------------------------------------------- results
 
+    /// <summary>What went wrong, in English and for a developer, or null. The page shows <see cref="ErrorKey"/>.</summary>
     public string? Error { get; private set; }
+
+    /// <summary>The target as it was read, or null when it could not be.</summary>
     public PpmTarget? Target { get; private set; }
+
+    /// <summary>The source water, before any acid.</summary>
     public WaterProfile WaterProfile { get; private set; } = WaterProfile.Pure;
+
+    /// <summary>The alkalinity of the source water, in meq/L.</summary>
     public double Alkalinity { get; private set; }
+
+    /// <summary>The conductivity of the source water, or null before the first calculation.</summary>
     public ConductivityEstimate? WaterConductivity { get; private set; }
 
     /// <summary>The inferred analysis, or null when the water was not estimated.</summary>
@@ -414,8 +424,14 @@ public sealed class CalculatorModel
     /// is, and reporting one without the other would understate the tank by the whole dose.
     /// </remarks>
     private WaterProfile _effectiveWater = WaterProfile.Pure;
+
+    /// <summary>What the water, and the acid if any, supplies beyond the target.</summary>
     public IReadOnlyList<NutrientExcess> Excesses { get; private set; } = [];
+
+    /// <summary>The elements of the target that no ticked salt supplies.</summary>
     public IReadOnlyList<string> UncoveredElements { get; private set; } = [];
+
+    /// <summary>The recipes found, or empty when there are none.</summary>
     public IReadOnlyList<RecipeView> Recipes { get; private set; } = [];
 
     /// <summary>
@@ -433,6 +449,7 @@ public sealed class CalculatorModel
     /// <summary>Whether the target asks for no element at all.</summary>
     public bool TargetIsEmpty => TargetFields.Values.All(ppm => ppm <= 0);
 
+    /// <summary>Whether <see cref="Recalculate"/> has run at least once.</summary>
     public bool HasRun { get; private set; }
 
     /// <summary>
@@ -441,7 +458,7 @@ public sealed class CalculatorModel
     /// <remarks>
     /// <para>
     /// Necessary, not decorative. Blazor skips re-rendering a child component whose parameters have not
-    /// changed, and these panels take one parameter — an <see cref="EventCallback"/> to the same method
+    /// changed, and these panels take one parameter — an <c>EventCallback</c> to the same method
     /// on the same page, which compares equal on every pass. So a panel only ever redrew when it
     /// handled the event itself: editing the water updated the water card and left the acidification
     /// card showing what it had computed at startup, which for a page that opens on osmosis meant

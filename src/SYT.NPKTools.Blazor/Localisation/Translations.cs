@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
-namespace SYT.NPKTools.Calculator.Localisation;
+namespace SYT.NPKTools.Blazor.Localisation;
 
 /// <summary>
 /// The words the interface shows, in the language it was asked for.

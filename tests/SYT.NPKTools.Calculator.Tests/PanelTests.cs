@@ -4,8 +4,9 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using SYT.NPKTools.Calculator.Components;
-using SYT.NPKTools.Calculator.Localisation;
+using SYT.NPKTools.Blazor;
+using SYT.NPKTools.Blazor.Components;
+using SYT.NPKTools.Blazor.Localisation;
 using SYT.NPKTools.Nutrients;
 using Xunit;
 

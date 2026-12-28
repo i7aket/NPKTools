@@ -1,4 +1,4 @@
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>
 /// The catalogue as it stood when links and files identified a built-in salt by its position or its name.

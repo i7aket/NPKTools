@@ -1,4 +1,4 @@
-namespace SYT.NPKTools.Calculator.Localisation;
+namespace SYT.NPKTools.Blazor.Localisation;
 
 /// <summary>
 /// A language the interface is available in.

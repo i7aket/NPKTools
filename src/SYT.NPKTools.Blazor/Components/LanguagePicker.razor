@@ -24,7 +24,7 @@
             return;
         }
 
-        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/storage.js");
+        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/SYT.NPKTools.Blazor/storage.js");
         Language chosen = Language.Match(await _module.InvokeAsync<string?>("language"));
 
         if (chosen != T.Current)
