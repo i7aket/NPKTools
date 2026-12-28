@@ -23,15 +23,10 @@ public sealed class CalculatorModel
 
     public CalculatorModel()
     {
-        IFertilizerBundleRepository catalogue = NpkTools.CreateBundleRepository();
-
         _builtIns =
-        [
-            .. catalogue.Macro().SelectMany(b => b)
-                .Concat(catalogue.Micro().SelectMany(b => b))
-                .DistinctBy(f => f.Name.Value)
-                .OrderBy(f => f.Name.Value, StringComparer.Ordinal)
-        ];
+            [.. new FertilizerCollectionBuilder().All().Build().OrderBy(f => f.Name.Value, StringComparer.Ordinal)];
+        Selected =
+            [.. _builtIns.Where(f => UsualSalts.Contains(f.CatalogueId)).Select(f => f.Name.Value)];
 
         // Seeded through the setter so the starter target is written once, in the format the parser
         // and the transport share, rather than duplicated as a field initialiser. No sulfur in it: the
@@ -42,27 +37,29 @@ public sealed class CalculatorModel
 
     /// <summary>
     /// What is ticked before anybody has chosen: the six ordinary macronutrient salts and one ordinary
-    /// source of each micronutrient. Everything else is on offer, unticked.
+    /// source of each micronutrient, by <see cref="Fertilizer.CatalogueId"/>. Everything else is on offer,
+    /// unticked.
     /// </summary>
     /// <remarks>
     /// The search minimises weight, so with the whole catalogue ticked it reaches for urea, which plants in
     /// hydroponics take up unreliably, and is free to use potassium chloride, which is nearly half chloride.
-    /// Those are the grower's to add rather than ours.
+    /// Those are the grower's to add rather than ours. The calcium nitrate is the bag people own: a recipe
+    /// worked out for the pure salt and weighed from the bag carries nearly a third more of its nitrogen.
     /// </remarks>
     private static readonly string[] UsualSalts =
     [
-        "Calcium Nitrate Tetrahydrate",
-        "Potassium Nitrate",
-        "Potassium Dihydrogen Phosphate (MKP)",
-        "Magnesium Sulfate Heptahydrate (MGS)",
-        "Potassium Sulfate (SOP)",
-        "Magnesium Nitrate Hexahydrate (MAG)",
-        "EDTA Fe13%",
-        "Manganese Sulfate Monohydrate",
-        "Zinc Sulfate Monohydrate",
-        "Copper Sulfate Pentahydrate",
-        "Boric Acid",
-        "Sodium Molybdate Dihydrate",
+        "calcium-nitrate-greenhouse",
+        "potassium-nitrate",
+        "monopotassium-phosphate",
+        "magnesium-sulfate",
+        "potassium-sulfate",
+        "magnesium-nitrate",
+        "iron-edta",
+        "manganese-sulfate",
+        "zinc-sulfate",
+        "copper-sulfate",
+        "boric-acid",
+        "sodium-molybdate",
     ];
 
     private readonly IReadOnlyList<Fertilizer> _builtIns;
@@ -70,10 +67,6 @@ public sealed class CalculatorModel
     private readonly List<Fertilizer> _materialised = [];
 
     /// <summary>Every salt on offer: the library's, then the grower's own.</summary>
-    /// <remarks>
-    /// Custom salts come last, in the order they were added. That ordering is what keeps a saved
-    /// link's built-in indices meaning what they meant before any custom salt existed.
-    /// </remarks>
     public IReadOnlyList<Fertilizer> Catalogue => [.. _builtIns, .. _materialised];
 
     /// <summary>The salts the grower described themselves.</summary>
@@ -89,7 +82,7 @@ public sealed class CalculatorModel
     /// A name already in use is refused rather than allowed to shadow. The shelf is keyed by name —
     /// <see cref="Selected"/> holds names, not references — so two salts sharing one would be ticked
     /// and unticked together, and one of them would ride silently into every recipe meant for the
-    /// other.
+    /// other. A built-in salt's id is taken too: a saved shelf holds both kinds side by side.
     /// </remarks>
     public bool TryAddCustomSalt(CustomSalt salt, out SaltProblem? problem)
     {
@@ -101,7 +94,7 @@ public sealed class CalculatorModel
         }
 
         string name = built!.Name.Value;
-        if (Catalogue.Any(f => string.Equals(f.Name.Value, name, StringComparison.OrdinalIgnoreCase)))
+        if (IsTaken(name))
         {
             problem = new("salt.error.duplicateName", name);
             return false;
@@ -117,6 +110,12 @@ public sealed class CalculatorModel
         return true;
     }
 
+    private bool IsTaken(string name) => Catalogue.Any(f => GoesBy(f, name));
+
+    private static bool GoesBy(Fertilizer salt, string? name) =>
+        string.Equals(salt.Name.Value, name, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(salt.CatalogueId, name, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Removes one of the grower's own salts.
     /// </summary>
@@ -129,7 +128,7 @@ public sealed class CalculatorModel
     }
 
     /// <summary>Names of the salts the grower says they have.</summary>
-    public HashSet<string> Selected { get; } = new(UsualSalts, StringComparer.Ordinal);
+    public HashSet<string> Selected { get; }
 
     /// <summary>The target, element by element, in ppm. Keyed by symbol.</summary>
     /// <remarks>
@@ -566,11 +565,8 @@ public sealed class CalculatorModel
     }
 
     /// <summary>
-    /// Names of the library's own salts, in display order — the ordering a link's indices mean.
+    /// Names of the library's own salts, in display order, without the grower's.
     /// </summary>
-    /// <remarks>
-    /// Without the grower's own: a link carries those itself, and whoever opens it has not got them yet.
-    /// </remarks>
     public IReadOnlyList<string> BuiltInNames => [.. _builtIns.Select(f => f.Name.Value)];
 
     /// <summary>
@@ -582,30 +578,40 @@ public sealed class CalculatorModel
     /// </remarks>
     public bool IsSharedLink { get; set; }
 
-    // What versions before the short shelf stored on a first visit, the whole catalogue ticked, with
-    // nothing touched by anybody.
-    private const string OldStartScreen =
+    // What earlier versions stored on a first visit with nothing touched by anybody: the whole catalogue
+    // ticked, and then the usual salts with pure calcium nitrate, before the bag was on offer.
+    private static readonly string[] OldStartScreens =
+    [
         "v=2&t=N%3D150%20P%3D50%20K%3D210%20Ca%3D160%20Mg%3D50%20S%3D65%20L%3D100&n=34&c=1"
-        + "&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6";
+        + "&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6",
+        "v=2&t=N%3D150%20P%3D50%20K%3D210%20Ca%3D160%20Mg%3D50%20L%3D100"
+        + "&n=34&x=0.1.2.4.5.7.9.11.12.13.14.17.19.20.21.22.26.28.29.30.31.32&c=1"
+        + "&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ap=5.8&aw=7.6",
+    ];
 
     /// <summary>
     /// Opens what the address and this browser carry, and works out whose setup it is.
     /// </summary>
     /// <param name="fragment">The address fragment, with or without a leading <c>#</c>.</param>
     /// <param name="saved">The setup this browser remembers, or null when there is none.</param>
-    /// <returns>False when the link's salt selection could not be read and was dropped.</returns>
+    /// <returns>False when some of the link's salts could not be read, so the ticks need checking.</returns>
     /// <remarks>
     /// The link wins, because someone opening a shared address expects to see that setup. When it says
     /// the same as the remembered one it is an ordinary reload, and the remembered copy is used.
     /// </remarks>
     public bool Open(string? fragment, CalculatorState? saved)
     {
-        (CalculatorState? link, bool saltsUsable) = CalculatorState.FromFragment(fragment, BuiltInNames);
-        string? opened = link?.ToFragment(BuiltInNames);
-        string? draft = saved?.ToFragment(BuiltInNames);
+        (CalculatorState? link, bool saltsUsable) = CalculatorState.FromFragment(fragment);
+        saltsUsable &= link?.Salts?.All(salt =>
+            _builtIns.Any(f => f.CatalogueId == LegacyCatalogue.ToId(salt)) ||
+            link.CustomSalts.Any(own => own.Name == salt)) ?? true;
+        string? opened = link?.ToFragment();
+        string? draft = saved?.ToFragment();
 
         // Nobody chose that shelf, so there is no draft in it to keep. A tab reloaded on it says the same.
-        if (draft == OldStartScreen)
+        // Only a draft an earlier version wrote, by name: the same ticks saved since are somebody's choice.
+        if (saved?.Salts?.Any(salt => LegacyCatalogue.ToId(salt) != salt) == true &&
+            OldStartScreens.Any(old => CalculatorState.FromFragment(old).State!.ToFragment() == draft))
         {
             saved = null;
             link = opened == draft ? null : link;
@@ -626,7 +632,7 @@ public sealed class CalculatorModel
     {
         Target = TargetText,
         Water = new Dictionary<string, double>(Water, StringComparer.Ordinal),
-        Salts = [.. Selected],
+        Salts = [.. Catalogue.Where(f => Selected.Contains(f.Name.Value)).Select(f => f.CatalogueId ?? f.Name.Value)],
         ConcentrateLiters = ConcentrateLiters,
         WaterMode = Mode.ToString(),
         WaterPresetId = WaterPresetId,
@@ -673,19 +679,22 @@ public sealed class CalculatorModel
             RemoveCustomSalt(existing.Name);
         }
 
-        foreach (CustomSalt salt in state.CustomSalts)
-        {
-            TryAddCustomSalt(salt, out _);
-        }
-
         // Null means the file says nothing about salts. An empty list is a shelf with nothing on it.
         if (state.Salts is not null)
         {
-            HashSet<string> known = [.. Catalogue.Select(f => f.Name.Value)];
+            // An entry that is the name of one of the snapshot's own salts means that salt and no other.
+            HashSet<string> ids =
+                [.. state.Salts.Except(state.CustomSalts.Select(salt => salt.Name)).Select(LegacyCatalogue.ToId)];
             Selected.Clear();
-            foreach (string name in state.Salts.Where(known.Contains))
+            Selected.UnionWith(_builtIns.Where(f => ids.Contains(f.CatalogueId!)).Select(f => f.Name.Value));
+        }
+
+        foreach (CustomSalt salt in state.CustomSalts)
+        {
+            CustomSalt own = WithFreeName(salt, state.CustomSalts);
+            if (TryAddCustomSalt(own, out _) && state.Salts?.Contains(salt.Name) == false)
             {
-                Selected.Add(name);
+                Selected.Remove(own.Name);
             }
         }
 
@@ -718,6 +727,34 @@ public sealed class CalculatorModel
 
         TargetPh = state.TargetPh ?? 5.8;
         WaterPh = state.WaterPh ?? 7.6;
+    }
+
+    // The catalogue grows, and may take a name somebody has already given a salt of their own. Theirs is kept
+    // beside the new one: dropping it would put another composition under the tick they made.
+    private CustomSalt WithFreeName(CustomSalt salt, List<CustomSalt> others)
+    {
+        string? name = salt.Name?.Trim();
+        if (!_builtIns.Any(f => GoesBy(f, name)))
+        {
+            return salt;
+        }
+
+        string taken = name!;
+        for (int number = 2;
+            IsTaken(name!) || others.Any(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
+            number++)
+        {
+            name = $"{taken} ({number})";
+        }
+
+        return new CustomSalt
+        {
+            Name = name!,
+            Formula = salt.Formula,
+            Tank = salt.Tank,
+            Percentages = salt.Percentages,
+            SolubilityGramsPerLitre = salt.SolubilityGramsPerLitre,
+        };
     }
 
     private WaterProfile BuildWater()

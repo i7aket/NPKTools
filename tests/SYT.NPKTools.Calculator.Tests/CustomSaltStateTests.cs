@@ -9,8 +9,6 @@ namespace SYT.NPKTools.Calculator.Tests;
 /// </summary>
 public class CustomSaltStateTests
 {
-    private static readonly string[] Catalogue = ["Calcium nitrate", "Potassium nitrate"];
-
     /// <summary>
     /// A formula-defined salt round-trips through a file.
     /// </summary>
@@ -68,9 +66,9 @@ public class CustomSaltStateTests
             out _).Should().BeTrue();
 
         CalculatorModel read = new();
-        string fragment = written.Capture().ToFragment(written.BuiltInNames);
+        string fragment = written.Capture().ToFragment();
         (CalculatorState? carried, bool saltsUsable) =
-            CalculatorState.FromFragment(fragment, read.BuiltInNames);
+            CalculatorState.FromFragment(fragment);
         read.Apply(carried!);
 
         saltsUsable.Should().BeTrue("a salt of one's own is not a different catalogue");
@@ -94,9 +92,9 @@ public class CustomSaltStateTests
             new CustomSalt { Name = "Three", Percentages = { ["FeEdta"] = 6 } }, out _).Should().BeTrue();
 
         CalculatorModel read = new();
-        string fragment = written.Capture().ToFragment(written.BuiltInNames);
+        string fragment = written.Capture().ToFragment();
         (CalculatorState? carried, bool saltsUsable) =
-            CalculatorState.FromFragment(fragment, read.BuiltInNames);
+            CalculatorState.FromFragment(fragment);
         read.Apply(carried!);
 
         saltsUsable.Should().BeTrue("a salt of one's own is not a different catalogue");
@@ -111,7 +109,7 @@ public class CustomSaltStateTests
     [Trait("Category", "Unit")]
     public void FromFragment_ForALinkWithoutCustomSalts_StillOpens()
     {
-        (CalculatorState? read, _) = CalculatorState.FromFragment("v=1&t=N%3D150%20L%3D50", Catalogue);
+        (CalculatorState? read, _) = CalculatorState.FromFragment("v=1&t=N%3D150%20L%3D50");
 
         read.Should().NotBeNull();
         read!.CustomSalts.Should().BeEmpty();

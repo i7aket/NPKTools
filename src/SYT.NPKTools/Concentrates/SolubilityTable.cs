@@ -20,7 +20,7 @@ namespace SYT.NPKTools.Concentrates;
 /// </para>
 /// <para>
 /// <b>Salts deliberately absent.</b> Calcium chloride hexahydrate, urea phosphate, manganese sulfate
-/// monohydrate, the nitrate micro salts, the EDTA chelates, sodium silicate and sodium selenate carry no
+/// monohydrate, the nitrate micro salts, the chelates, sodium silicate and sodium selenate carry no
 /// entry, because the figures in circulation for them disagree by more than the check would be worth — a
 /// chelate's solubility depends on the formulation, and a deliquescent hydrate's on which hydrate it
 /// actually is. Guessing would be worse than declining: a wrong limit either blocks a tank that would have
@@ -67,7 +67,7 @@ public sealed class SolubilityTable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The basis, which is the part that goes wrong.</b> With the three exceptions below, a figure is
+    /// <b>The basis, which is the part that goes wrong.</b> With the exceptions below, a figure is
     /// grams of the salt <em>as the catalogue names it</em> — including its water of crystallisation — per litre of water at 20 °C. It is
     /// ten times the handbook "g per 100 mL" entry for that named hydrate, and the trailing comment on each
     /// line is that entry, so any value can be checked against a reference without unit arithmetic.
@@ -91,6 +91,11 @@ public sealed class SolubilityTable
     /// phosphate, urea. Leave headroom there.
     /// </para>
     /// <para>
+    /// The greenhouse calcium nitrate is the manufacturer's figure
+    /// (https://www.yara.co.uk/crop-nutrition/fertiliser/yaratera/yaratera-calcinit/), which does not say
+    /// whether the litre is of water or of solution.
+    /// </para>
+    /// <para>
     /// The two worth knowing by heart are the low ones, because they are what a concentrate actually runs
     /// into: monocalcium phosphate at 18 g/L and boric acid at 49 g/L bind long before potassium nitrate's
     /// 316 does.
@@ -99,7 +104,9 @@ public sealed class SolubilityTable
     public static SolubilityTable Default { get; } = new(new Dictionary<string, double>
     {
         // Macro salts.
-        ["Calcium Nitrate Tetrahydrate"] = 1290,     // 129 g/100 mL
+        ["Calcium Nitrate, Pure Tetrahydrate (11.9% N, 17% Ca)"] = 1290,   // 129 g/100 mL
+        ["Calcium Nitrate Tetrahydrate"] = 1290,     // the same salt under its plain name, for a shelf of your own
+        ["Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)"] = 1200,    // Yara, "1200 g/l water solubility at 20 deg C"
         ["Potassium Nitrate"] = 316,                 // 31.6
         ["Magnesium Sulfate Heptahydrate (MGS)"] = 710,   // 71
         ["Magnesium Nitrate Hexahydrate (MAG)"] = 1010,   // 42.33% anhydrous, sp. gr. 1.384, 18 °C
@@ -113,7 +120,10 @@ public sealed class SolubilityTable
         ["Ammonium Chloride"] = 372,                 // 37.2
         ["Potassium Chloride"] = 344,                // 34.4
         ["Urea"] = 1080,                             // 108
-        ["Phosphoric Acid"] = double.PositiveInfinity,    // miscible
+        ["Phosphoric Acid"] = double.PositiveInfinity,    // miscible, at any strength
+        ["Phosphoric Acid 100%"] = double.PositiveInfinity,
+        ["Phosphoric Acid 75%"] = double.PositiveInfinity,
+        ["Phosphoric Acid 85%"] = double.PositiveInfinity,
 
         // Micro salts. Boric acid and borax matter most: they are barely soluble and boron is dosed high
         // enough for the limit to bind at concentrate strength.

@@ -31,9 +31,8 @@ namespace SYT.NPKTools.Calculator;
 /// </list>
 /// <para>
 /// The link and the file encode the same state differently on purpose. A link must be short enough to
-/// paste into a chat window, so it uses indices and drops anything at its default. A file is an archive
-/// someone may open in a text editor years later, so it spells out salt names and includes the version
-/// it came from.
+/// paste into a chat window, so it uses short keys and drops anything at its default. A file is an archive
+/// someone may open in a text editor years later, so every field is spelled out.
 /// </para>
 /// </remarks>
 public sealed class CalculatorState
@@ -46,7 +45,14 @@ public sealed class CalculatorState
     [JsonPropertyName("water")]
     public Dictionary<string, double> Water { get; set; } = [];
 
-    /// <summary>Names of the salts on the shelf, or null when the state says nothing about them.</summary>
+    /// <summary>
+    /// The ticked salts, or null when the state says nothing about them: a built-in salt by its
+    /// <see cref="Fertilizer.CatalogueId"/>, one of <see cref="CustomSalts"/> by its name.
+    /// </summary>
+    /// <remarks>
+    /// Files written before the ids existed name the built-in ones too; <see cref="LegacyCatalogue.ToId"/>
+    /// reads those.
+    /// </remarks>
     [JsonPropertyName("salts")]
     public List<string>? Salts { get; set; }
 
@@ -140,23 +146,16 @@ public sealed class CalculatorState
     /// <summary>
     /// Encodes the state into a URL fragment, compactly.
     /// </summary>
-    /// <param name="catalogue">
-    /// The library's salts in their display order, without <see cref="CustomSalts"/>. Salts are stored as
-    /// positions in it, which is what keeps a link short — names would be twenty to thirty characters
-    /// each. Custom salts take the positions after the last built-in one, in the order they are written.
-    /// </param>
     /// <returns>The fragment, without a leading <c>#</c>.</returns>
     /// <remarks>
-    /// The catalogue size travels with the indices. If a later version of the library adds or removes a
-    /// salt, the positions no longer mean what they meant, and <see cref="FromFragment"/> can say so
-    /// instead of silently selecting the wrong salts.
+    /// Built-in salts are written by id, so a catalogue that has grown since still reads the same ones. How
+    /// many salts there were travels too, which is how <see cref="FromFragment"/> notices a link that was
+    /// cut short.
     /// </remarks>
-    public string ToFragment(IReadOnlyList<string> catalogue)
+    public string ToFragment()
     {
-        ArgumentNullException.ThrowIfNull(catalogue);
-
         StringBuilder builder = new();
-        builder.Append("v=2");
+        builder.Append("v=3");
 
         if (!string.IsNullOrWhiteSpace(Target))
         {
@@ -176,22 +175,20 @@ public sealed class CalculatorState
             builder.Append("&w=").Append(Uri.EscapeDataString(waterPart));
         }
 
-        // The shelf is stored as what is *missing*. Links already sent are written that way, so it stays,
-        // although a first-time visitor no longer has everything ticked.
-        List<string> positions = [.. catalogue, .. CustomSalts.Select(salt => salt.Name)];
-        List<int> excluded = [];
-        for (int index = 0; index < positions.Count; index++)
+        if (Salts is not null)
         {
-            if (Salts?.Contains(positions[index], StringComparer.Ordinal) == false)
-            {
-                excluded.Add(index);
-            }
-        }
+            // The ticked ones rather than the missing ones: a salt the catalogue gains later must not turn
+            // up ticked in a link that never knew it. Sorted, so the same shelf is always the same link.
+            List<string> own = [.. CustomSalts.Select(salt => salt.Name)];
+            List<string> ids =
+                [.. Salts.Except(own).Select(LegacyCatalogue.ToId).Distinct().Order(StringComparer.Ordinal)];
+            builder.Append("&s=").Append(string.Join(".", ids.Select(Uri.EscapeDataString)));
 
-        builder.Append("&n=").Append(positions.Count);
-        if (excluded.Count > 0)
-        {
-            builder.Append("&x=").Append(string.Join(".", excluded));
+            // The link carries its own custom salts, so their order here cannot change under it.
+            IEnumerable<int> unticked = Enumerable.Range(0, own.Count).Where(index => !Salts.Contains(own[index]));
+            Append(builder, "x", string.Join(".", unticked));
+
+            builder.Append("&n=").Append(ids.Count + own.Count);
         }
 
         if (ConcentrateLiters is { } litres)
@@ -199,7 +196,7 @@ public sealed class CalculatorState
             builder.Append("&c=").Append(litres.ToString("G", CultureInfo.InvariantCulture));
         }
 
-        // Version 2. Each key is written only when it carries something, following the rule the older
+        // Since version 2. Each key is written only when it carries something, following the rule the older
         // keys already follow: a link has to stay short enough to paste into a chat window.
         Append(builder, "wm", WaterMode);
         Append(builder, "wp", WaterPresetId);
@@ -246,21 +243,13 @@ public sealed class CalculatorState
     /// Decodes a URL fragment written by <see cref="ToFragment"/>.
     /// </summary>
     /// <param name="fragment">The fragment, with or without a leading <c>#</c>.</param>
-    /// <param name="catalogue">
-    /// The library's salts in their display order, without any custom ones the reader has: the link
-    /// brings its own.
-    /// </param>
     /// <returns>
-    /// The state and whether the shelf survived. <c>SaltsUsable</c> is false when the link was written
-    /// against a different catalogue — the rest of the state is still good, and the caller should say
-    /// the salt selection was dropped rather than apply positions that now point elsewhere.
+    /// The state and whether the shelf survived. <c>SaltsUsable</c> is false when the link does not hold as
+    /// many salts as it says — the rest of the state is still good, and the caller should ask for the ticks to
+    /// be checked rather than pass off what is left of them as the sender's.
     /// </returns>
-    public static (CalculatorState? State, bool SaltsUsable) FromFragment(
-        string? fragment,
-        IReadOnlyList<string> catalogue)
+    public static (CalculatorState? State, bool SaltsUsable) FromFragment(string? fragment)
     {
-        ArgumentNullException.ThrowIfNull(catalogue);
-
         if (string.IsNullOrWhiteSpace(fragment))
         {
             return (null, true);
@@ -293,9 +282,8 @@ public sealed class CalculatorState
             }
         }
 
-        // Both versions are read. The keys were always optional, so a reader that rejected a version
-        // it did not recognise would be throwing away a link it could in fact understand.
-        if (!parts.TryGetValue("v", out string? version) || (version != "1" && version != "2"))
+        // Every version ever written is read: a link somebody saved is a promise.
+        if (!parts.TryGetValue("v", out string? version) || version is not ("1" or "2" or "3"))
         {
             return (null, true);
         }
@@ -315,14 +303,14 @@ public sealed class CalculatorState
             WaterPh = Number(parts, "aw"),
         };
 
-        List<string> positions = [.. catalogue];
+        List<string> own = [];
         foreach (string entry in customEntries)
         {
             string[] fields = entry.Split('~');
             string name = fields[0].Replace("%7E", "~", StringComparison.Ordinal);
 
             // Counted even when the rest turns out to be unreadable, so the salts after it keep theirs.
-            positions.Add(name);
+            own.Add(name);
             if (fields.Length < 3)
             {
                 continue;
@@ -377,15 +365,11 @@ public sealed class CalculatorState
             state.ConcentrateLiters = litres;
         }
 
-        bool sizeMatches = parts.TryGetValue("n", out string? size) &&
-            int.TryParse(size, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) &&
-            count == positions.Count;
-
-        if (!sizeMatches)
-        {
-            state.Salts = positions;
-            return (state, false);
-        }
+        // A link cut short before its count has none, which is not a count of zero.
+        int count = int.TryParse(
+            parts.GetValueOrDefault("n"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int written)
+            ? written
+            : -1;
 
         HashSet<int> excluded = [];
         if (parts.TryGetValue("x", out string? raw))
@@ -397,6 +381,27 @@ public sealed class CalculatorState
                     excluded.Add(parsed);
                 }
             }
+        }
+
+        if (version == "3")
+        {
+            if (!parts.TryGetValue("s", out string? shelf))
+            {
+                return (state, false);
+            }
+
+            string[] ids = shelf.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            state.Salts = [.. ids, .. own.Where((_, index) => !excluded.Contains(index))];
+            return (state, count == ids.Length + own.Count);
+        }
+
+        // Versions 1 and 2 counted positions in the catalogue of their day, own salts after it. A count that
+        // does not match says nothing about which salts were meant, so the shelf is left out. Names rather than
+        // ids, as in the files of that time: no salt of somebody's own could have one of these.
+        List<string> positions = [.. LegacyCatalogue.Salts.Select(salt => salt.Name), .. own];
+        if (count != positions.Count)
+        {
+            return (state, false);
         }
 
         state.Salts = [.. positions.Where((_, index) => !excluded.Contains(index))];

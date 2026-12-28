@@ -127,7 +127,7 @@
   "storage.auto.body": "Deze browser onthoudt uw laatste instelling, dus met het sluiten van het tabblad gaat niets verloren. Een andere browser kan er niet bij — zo werkt browseropslag, het is geen beperking van deze app.",
   "storage.link.note": "De link bevat de hele instelling in het adres. Kopieer hem naar een andere browser, een ander apparaat of een bericht aan iemand anders. Zet hem ook bij uw favorieten om meerdere streefwaarden met één klik bij de hand te houden.",
   "storage.file.note": "Het bestand is gewone JSON die u kunt bewaren, aanpassen en opnieuw inlezen. In tegenstelling tot de andere twee overleeft het het wissen van sitegegevens, en daarom is dit de manier voor een recept waarop u vertrouwt.",
-  "storage.msg.saltsIgnored": "Deze link is gemaakt met een andere versie van de meststoffenlijst, dus de meststofkeuze is genegeerd en alles staat aangevinkt. De rest van de link is wel toegepast.",
+  "storage.msg.saltsIgnored": "Niet alle meststoffen in deze link konden worden gelezen. Controleer daarom welke zijn aangevinkt. De rest van de link is wel toegepast.",
   "storage.msg.copied": "Link gekopieerd. Plak hem in een willekeurige browser om deze instelling opnieuw te openen.",
   "storage.msg.clipboardFailed": "Het klembord is niet bereikbaar — kopieer de adresbalk dan met de hand.",
   "storage.msg.notARecipe": "Dat bestand is geen opgeslagen recept.",

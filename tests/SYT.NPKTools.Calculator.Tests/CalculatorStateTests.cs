@@ -8,13 +8,10 @@ namespace SYT.NPKTools.Calculator.Tests;
 /// </summary>
 /// <remarks>
 /// These are compatibility tests before they are anything else. A link someone saved is a promise, and
-/// the version-2 format added later in this change must not break it.
+/// no later format may break it.
 /// </remarks>
 public class CalculatorStateTests
 {
-    private static readonly string[] Catalogue =
-        ["Calcium nitrate", "Potassium nitrate", "Magnesium sulfate"];
-
     /// <summary>
     /// A file written now reads back identically.
     /// </summary>
@@ -26,7 +23,7 @@ public class CalculatorStateTests
         {
             Target = "N=150 P=50 K=210 L=100",
             Water = new Dictionary<string, double> { ["Ca"] = 40 },
-            Salts = ["Calcium nitrate"],
+            Salts = ["calcium-nitrate-greenhouse"],
             ConcentrateLiters = 2,
         };
 
@@ -35,7 +32,7 @@ public class CalculatorStateTests
         read.Should().NotBeNull();
         read!.Target.Should().Be(state.Target);
         read.Water.Should().ContainKey("Ca").WhoseValue.Should().Be(40);
-        read.Salts.Should().Equal("Calcium nitrate");
+        read.Salts.Should().Equal("calcium-nitrate-greenhouse");
         read.ConcentrateLiters.Should().Be(2);
     }
 
@@ -50,16 +47,16 @@ public class CalculatorStateTests
         {
             Target = "N=150 K=210 L=50",
             Water = new Dictionary<string, double> { ["Ca"] = 30 },
-            Salts = ["Potassium nitrate"],
+            Salts = ["potassium-nitrate"],
             ConcentrateLiters = 1,
         };
 
         (CalculatorState? read, bool saltsUsable) =
-            CalculatorState.FromFragment(state.ToFragment(Catalogue), Catalogue);
+            CalculatorState.FromFragment(state.ToFragment());
 
         read.Should().NotBeNull();
         read!.Target.Should().Be(state.Target);
-        read.Salts.Should().Equal("Potassium nitrate");
+        read.Salts.Should().Equal("potassium-nitrate");
         saltsUsable.Should().BeTrue();
     }
 

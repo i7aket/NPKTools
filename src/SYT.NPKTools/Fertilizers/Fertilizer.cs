@@ -18,6 +18,16 @@ public sealed class Fertilizer : FertilizerAttributes
     public FertilizerReferenceId RefId { get; }
 
     /// <summary>
+    /// Gets the permanent identifier of a salt from the built-in catalogue, such as <c>potassium-nitrate</c>, or
+    /// null for a salt described by the caller.
+    /// </summary>
+    /// <remarks>
+    /// The value to store in a link or a file. <see cref="Name"/> is wording and may be improved, and
+    /// <see cref="RefId"/> is new every time the catalogue is built; this never changes its meaning.
+    /// </remarks>
+    public string? CatalogueId { get; init; }
+
+    /// <summary>
     /// Gets the weight, in grams, prescribed for the solution. Zero for a catalogue entry
     /// that has not yet been through the optimizer.
     /// </summary>
@@ -96,6 +106,7 @@ public sealed class Fertilizer : FertilizerAttributes
     public Fertilizer With(FertilizerWeight newWeight)
     {
         return new Fertilizer(Name, Formula, Type, RefId, newWeight, Price, Nitrogen, Phosphorus, Potassium, Calcium,
-            Magnesium, Sulfur, Iron, Copper, Manganese, Zinc, Boron, Molybdenum, Chlorine, Silicon, Selenium, Sodium);
+            Magnesium, Sulfur, Iron, Copper, Manganese, Zinc, Boron, Molybdenum, Chlorine, Silicon, Selenium, Sodium)
+        { CatalogueId = CatalogueId };
     }
 }

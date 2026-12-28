@@ -127,7 +127,7 @@
   "storage.auto.body": "Este navegador recuerda la última configuración, así que al cerrar la pestaña no se pierde nada. No llega a otro navegador: así funciona el almacenamiento del navegador, no es una limitación de esta aplicación.",
   "storage.link.note": "El enlace lleva toda la configuración en la dirección. Cópielo en otro navegador, en otro dispositivo o en un mensaje para otra persona. Es también lo que conviene guardar en marcadores para tener varios objetivos a un clic.",
   "storage.file.note": "El archivo es JSON corriente, que se puede guardar, editar y volver a cargar. A diferencia de los otros dos, sobrevive al borrado de los datos del sitio, y por eso es el indicado para una receta de la que se depende.",
-  "storage.msg.saltsIgnored": "Este enlace se creó con otra versión del catálogo de sales, así que se ha ignorado su selección de sales y están todas marcadas. El resto del enlace sí se ha aplicado.",
+  "storage.msg.saltsIgnored": "No se han podido leer todas las sales de este enlace, así que compruebe cuáles están marcadas. El resto del enlace sí se ha aplicado.",
   "storage.msg.copied": "Enlace copiado. Péguelo en cualquier navegador para volver a abrir esta configuración.",
   "storage.msg.clipboardFailed": "No se ha podido acceder al portapapeles: copie a mano la barra de direcciones.",
   "storage.msg.notARecipe": "Ese archivo no es una receta guardada.",

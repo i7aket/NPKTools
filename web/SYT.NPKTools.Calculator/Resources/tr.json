@@ -127,7 +127,7 @@
   "storage.auto.body": "Bu tarayıcı son ayarlarınızı hatırlar, sekmeyi kapatmakla hiçbir şey kaybolmaz. Başka bir tarayıcıya ulaşamaz — bu, tarayıcı deposunun çalışma biçimidir, uygulamanın bir kısıtı değil.",
   "storage.link.note": "Bağlantı, tüm ayarları adresin içinde taşır. Başka bir tarayıcıya, başka bir cihaza ya da birine göndereceğiniz bir mesaja kopyalayın. Birkaç hedefi bir tık uzaklıkta tutmak için yer imine ekleyeceğiniz şey de budur.",
   "storage.file.note": "Dosya, saklayabileceğiniz, düzenleyebileceğiniz ve yeniden yükleyebileceğiniz düz bir JSON'dur. Diğer ikisinin aksine site verileri silinse de kalır; güvendiğiniz bir reçete için kullanacağınız yol budur.",
-  "storage.msg.saltsIgnored": "Bu bağlantı, gübre kataloğunun başka bir sürümüyle oluşturulmuş; bu yüzden içindeki gübre seçimi yok sayıldı ve hepsi işaretlendi. Bağlantının geri kalanı uygulandı.",
+  "storage.msg.saltsIgnored": "Bu bağlantıdaki gübrelerin tümü okunamadı; bu yüzden hangilerinin işaretli olduğunu kontrol edin. Bağlantının geri kalanı uygulandı.",
   "storage.msg.copied": "Bağlantı kopyalandı. Bu ayarları yeniden açmak için herhangi bir tarayıcıya yapıştırın.",
   "storage.msg.clipboardFailed": "Panoya erişilemedi — adres çubuğunu elle kopyalayın.",
   "storage.msg.notARecipe": "Bu dosya kayıtlı bir reçete değil.",

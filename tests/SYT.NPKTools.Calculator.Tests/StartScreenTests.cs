@@ -12,16 +12,18 @@ namespace SYT.NPKTools.Calculator.Tests;
 /// </remarks>
 public class StartScreenTests
 {
-    // Written by the version before this one on a first visit, with nothing touched.
+    // Written by earlier versions on a first visit, with nothing touched: the whole catalogue, and later the
+    // usual salts with pure calcium nitrate, before the greenhouse bag was on offer.
     private const string OldStartScreen =
         "v=2&t=N%3D150%20P%3D50%20K%3D210%20Ca%3D160%20Mg%3D50%20S%3D65%20L%3D100&n=34&c=1"
         + "&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6";
 
-    private static CalculatorState OldDraft(string fragment = OldStartScreen)
-    {
-        CalculatorModel model = new();
-        return CalculatorState.FromFragment(fragment, model.BuiltInNames).State!;
-    }
+    private const string LaterStartScreen =
+        "v=2&t=N%3D150%20P%3D50%20K%3D210%20Ca%3D160%20Mg%3D50%20L%3D100"
+        + "&n=34&x=0.1.2.4.5.7.9.11.12.13.14.17.19.20.21.22.26.28.29.30.31.32&c=1"
+        + "&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ap=5.8&aw=7.6";
+
+    private static CalculatorState OldDraft(string fragment) => CalculatorState.FromFragment(fragment).State!;
 
     /// <summary>
     /// Six ordinary salts and one source of each micronutrient. The rest is on offer, unticked.
@@ -33,7 +35,7 @@ public class StartScreenTests
         CalculatorModel model = new();
 
         model.Selected.Should().BeEquivalentTo(
-            "Calcium Nitrate Tetrahydrate",
+            "Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)",
             "Potassium Nitrate",
             "Potassium Dihydrogen Phosphate (MKP)",
             "Magnesium Sulfate Heptahydrate (MGS)",
@@ -83,19 +85,40 @@ public class StartScreenTests
     /// stored. Nobody chose it, so it gives way to the new one, on a bare address and on a reload alike.
     /// </summary>
     /// <param name="fragment">What the address carries.</param>
+    /// <param name="stored">What the browser remembers.</param>
     [Theory]
-    [InlineData(null)]
-    [InlineData(OldStartScreen)]
+    [InlineData(null, OldStartScreen)]
+    [InlineData(OldStartScreen, OldStartScreen)]
+    [InlineData(null, LaterStartScreen)]
+    [InlineData(LaterStartScreen, LaterStartScreen)]
     [Trait("Category", "Unit")]
-    public void Open_ForTheOldStartScreenNobodyTouched_ShowsTheNewOne(string? fragment)
+    public void Open_ForTheOldStartScreenNobodyTouched_ShowsTheNewOne(string? fragment, string stored)
     {
         CalculatorModel page = new();
 
-        page.Open(fragment, OldDraft()).Should().BeTrue();
+        page.Open(fragment, OldDraft(stored)).Should().BeTrue();
 
         page.Selected.Should().BeEquivalentTo(new CalculatorModel().Selected);
         page.TargetText.Should().Be(new CalculatorModel().TargetText);
         page.IsSharedLink.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Somebody who has the pure salt and ticks it in place of the bag ends up with the ticks of the later old
+    /// start screen. That is a choice, and a reload must not hand them the bag's recipe for it.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Open_ForThePureSaltTickedOnPurpose_KeepsIt()
+    {
+        CalculatorModel before = new();
+        before.Selected.Remove("Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)").Should().BeTrue();
+        before.Selected.Add("Calcium Nitrate, Pure Tetrahydrate (11.9% N, 17% Ca)");
+
+        CalculatorModel after = new();
+        after.Open(before.Capture().ToFragment(), CalculatorState.FromJson(before.Capture().ToJson()));
+
+        after.Selected.Should().BeEquivalentTo(before.Selected);
     }
 
     /// <summary>
@@ -111,7 +134,7 @@ public class StartScreenTests
         page.Open(fragment: null, OldDraft(edited));
 
         page.TargetFields["N"].Should().Be(151);
-        page.Selected.Should().BeEquivalentTo(page.BuiltInNames);
+        page.Capture().Salts.Should().BeEquivalentTo(LegacyCatalogue.Salts.Select(salt => salt.Id));
     }
 
     /// <summary>
@@ -125,7 +148,7 @@ public class StartScreenTests
 
         page.Open(OldStartScreen, saved: null);
 
-        page.Selected.Should().BeEquivalentTo(page.BuiltInNames);
+        page.Capture().Salts.Should().BeEquivalentTo(LegacyCatalogue.Salts.Select(salt => salt.Id));
         page.TargetFields["S"].Should().Be(65);
     }
 }

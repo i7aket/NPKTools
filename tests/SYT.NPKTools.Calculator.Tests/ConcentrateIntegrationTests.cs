@@ -10,8 +10,6 @@ namespace SYT.NPKTools.Calculator.Tests;
 /// </summary>
 public class ConcentrateIntegrationTests
 {
-    private static readonly string[] Catalogue = ["Calcium nitrate"];
-
     // The start screen with every calcium source unticked but the grower's own bag, so each recipe holds it.
     private static CalculatorModel WithOwnCalciumNitrate(double? solubility)
     {
@@ -38,6 +36,7 @@ public class ConcentrateIntegrationTests
     {
         CalculatorModel model = new() { TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100" };
         model.Selected.UnionWith(model.BuiltInNames);
+        model.Selected.Remove("Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)");
 
         model.Recalculate();
 
@@ -91,9 +90,9 @@ public class ConcentrateIntegrationTests
     [Trait("Category", "Unit")]
     public void ToFragment_CarriesTheSolubilityOfACustomSalt()
     {
-        string fragment = WithOwnCalciumNitrate(solubility: 312.5).Capture().ToFragment(Catalogue);
+        string fragment = WithOwnCalciumNitrate(solubility: 312.5).Capture().ToFragment();
 
-        (CalculatorState? read, _) = CalculatorState.FromFragment(fragment, Catalogue);
+        (CalculatorState? read, _) = CalculatorState.FromFragment(fragment);
 
         read!.CustomSalts.Should().ContainSingle().Which.SolubilityGramsPerLitre.Should().Be(312.5);
     }
@@ -106,7 +105,7 @@ public class ConcentrateIntegrationTests
     public void FromFragment_ForALinkWithoutASolubility_StillBringsTheSalt()
     {
         (CalculatorState? read, _) = CalculatorState.FromFragment(
-            "v=2&t=K%3D200%20L%3D100&cs=" + Uri.EscapeDataString("Shop nitrate~KNO3~A~"), Catalogue);
+            "v=2&t=K%3D200%20L%3D100&cs=" + Uri.EscapeDataString("Shop nitrate~KNO3~A~"));
 
         CustomSalt salt = read!.CustomSalts.Should().ContainSingle().Subject;
         salt.Formula.Should().Be("KNO3");
