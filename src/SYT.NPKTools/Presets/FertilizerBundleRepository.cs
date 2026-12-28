@@ -34,10 +34,10 @@ public sealed class FertilizerBundleRepository : IFertilizerBundleRepository
     private static List<IReadOnlyList<Fertilizer>> InitializeMacro()
     {
         IReadOnlyList<Fertilizer> baseMacroGroup = new FertilizerCollectionBuilder()
-            .CalciumNitrate()
-            .K()
-            .Mgs()
-            .Calc().Build();
+            .CalciumNitrateTetrahydrate()
+            .PotassiumNitrate()
+            .MagnesiumSulfate()
+            .CalciumChloride().Build();
         IReadOnlyList<Fertilizer> mkp = new FertilizerCollectionBuilder()
             .Mkp().Build();
         IReadOnlyList<Fertilizer> mag = new FertilizerCollectionBuilder()

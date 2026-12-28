@@ -248,6 +248,29 @@ form — `AddNo3`, `AddNh4`, `AddNh2`, `AddP`, `AddK`, `AddCaNonChelated`, `AddC
 non-chelated forms are separate members on purpose: a chelate behaves differently and the library will not
 guess which you meant.
 
+**`FertilizerCollectionBuilder`** holds the built-in catalogue, one method per salt. `All()` adds the whole of
+it, 39 salts; the preset bundles search 34 of them.
+
+```csharp
+IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder()
+    .CalciumNitrateGreenhouse()     // the bag: 14.4% nitrate N, 1.1% ammonium N, 19% Ca
+    .PotassiumNitrate().Mkp().MagnesiumSulfate().Sop()
+    .IronDtpa()                     // 11.6% Fe; IronEddha() is 6%, IronEdta() 13%
+    .Build();
+```
+
+- **Two calcium nitrates.** `CalciumNitrateTetrahydrate()` is the pure salt, 11.9% N and 17% Ca. A bag from a
+  garden or greenhouse supplier is almost always the other one.
+- **Phosphoric acid** comes as `PhosphoricAcid75()`, `PhosphoricAcid85()` and the anhydrous
+  `PhosphoricAcid()`. The weight is of the liquid you pour, in grams.
+- **Labels, not formulas**, are the source for the bag of calcium nitrate, Fe-DTPA and Fe-EDDHA. Other brands
+  differ: compare the percentage in the salt's name with your bag. No sodium is recorded for Fe-DTPA and
+  Fe-EDDHA, because the source gives no figure; the four EDTA chelates do carry theirs.
+
+**`Fertilizer.CatalogueId`** is the permanent id of a built-in salt, `potassium-nitrate`, and null for one you
+described yourself. Store that in a link or a file: `Name` is wording and changes, `RefId` is new on every
+build.
+
 **`ChemicalFormula`** derives the percentages instead of trusting typed ones:
 
 ```csharp

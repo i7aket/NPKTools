@@ -25,15 +25,26 @@ answer; a library caller can loosen `RangeFactor` instead.
 
 ## Why are only some salts ticked?
 
-The page opens with calcium nitrate, potassium nitrate, MKP, magnesium sulfate, potassium sulfate and
+The page opens with greenhouse calcium nitrate, potassium nitrate, MKP, magnesium sulfate, potassium sulfate and
 magnesium nitrate, and one source of each micronutrient. The search looks for the lightest mix, so with
 everything ticked it reaches for urea, which plants in hydroponics take up unreliably, and it is free to use
 potassium chloride, which is nearly half chloride. Both are in the list: tick what you own.
 
-Six salts leave less room than thirty-four. If the page says the selected salts cannot reach the target,
+Six salts leave less room than the whole list. If the page says the selected salts cannot reach the target,
 hard water is the usual reason: switch acidification on, or tick another salt.
 
 A setup you changed and saved before this keeps its ticks. If urea is among them, untick it unless you want it.
+
+## Which calcium nitrate do I have?
+
+If the bag says **15.5% N** (or 15.5-0-0) and **19% Ca** (26% or so CaO), it is *Calcium Nitrate, Greenhouse
+Grade*. Nearly every bag sold to growers is. *Calcium Nitrate, Pure Tetrahydrate* is a laboratory salt with
+11.9% N and 17% Ca. They are not interchangeable: the bag weighed out by a recipe for the pure salt puts nearly
+a third too much of that nitrogen in the tank.
+
+The figures in a salt's name are the ones to compare with your label, for phosphoric acid and the iron chelates
+too. When yours differs, add it as your own salt. Fe-DTPA and Fe-EDDHA products may bring some sodium that the
+page does not count, because the source for them gives no figure.
 
 ## The recipe has none of the iron I asked for
 
@@ -201,8 +212,9 @@ It carries the whole setup — the target, the water, the acid, the ticked salts
 address itself, so pasting it into another browser reproduces exactly what you were looking at. Nothing
 was uploaded anywhere to make that work.
 
-If a link was made against a different version of the catalogue, the app applies everything it can, says
-that the salt selection was ignored, and ticks everything rather than silently dropping salts.
+Salts are carried by a permanent id, so an old link opens with the same salts after new ones join the list.
+If a link was cut short on the way, the app applies what it can and asks you to check the target, the ticked
+salts, your own salts' percentages, the water and the acid. Open the whole link instead if you can.
 
 ## Does opening somebody's link replace my own setup?
 

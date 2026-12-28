@@ -341,12 +341,13 @@ public class SolubilityTests
     public void Default_EveryNameInTheTable_MatchesACatalogueSalt()
     {
         // Arrange
-        IFertilizerBundleRepository catalogue = NpkTools.CreateBundleRepository();
         HashSet<string> catalogueNames =
         [
-            .. catalogue.Macro().SelectMany(b => b)
-                .Concat(catalogue.Micro().SelectMany(b => b))
-                .Select(f => f.Name.Value)
+            .. new FertilizerCollectionBuilder().All().Build().Select(f => f.Name.Value),
+
+            // What the catalogue called two salts before, and what a caller is likely to call their own.
+            "Calcium Nitrate Tetrahydrate",
+            "Phosphoric Acid",
         ];
 
         // Act — every catalogue salt the table claims to know about must actually resolve
@@ -391,6 +392,8 @@ public class SolubilityTests
     [InlineData("Ammonium Sulfate", 754)]
     [InlineData("Urea", 1080)]
     [InlineData("Calcium Nitrate Tetrahydrate", 1290)]
+    [InlineData("Calcium Nitrate, Pure Tetrahydrate (11.9% N, 17% Ca)", 1290)]
+    [InlineData("Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)", 1200)]
     [InlineData("Potassium Dibasic Phosphate", 1490)]
     [InlineData("Ammonium Nitrate", 1920)]
     // Micro salts.
@@ -440,7 +443,11 @@ public class SolubilityTests
     public void Default_PhosphoricAcid_IsMiscibleRatherThanUnknown()
     {
         // Act & Assert
-        SolubilityTable.Default.Limit("Phosphoric Acid").Should().Be(double.PositiveInfinity);
+        foreach (string name in (string[])
+            ["Phosphoric Acid", "Phosphoric Acid 75%", "Phosphoric Acid 85%", "Phosphoric Acid 100%"])
+        {
+            SolubilityTable.Default.Limit(name).Should().Be(double.PositiveInfinity, because: name);
+        }
     }
 
     /// <summary>
@@ -452,8 +459,24 @@ public class SolubilityTests
     [Trait("Category", "Unit")]
     public void Default_TableSize_MatchesThePinnedEntries()
     {
-        // Act & Assert — 20 figures above plus phosphoric acid
-        SolubilityTable.Default.Count.Should().Be(21);
+        // Act & Assert — 22 figures above plus phosphoric acid under its four names
+        SolubilityTable.Default.Count.Should().Be(26);
+    }
+
+    /// <summary>
+    /// The table is keyed by name, so a salt renamed in the catalogue alone would lose its check unseen.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Default_CoversTheCatalogueExceptTheSaltsListedAsUnknown()
+    {
+        new FertilizerCollectionBuilder().All().Build()
+            .Where(salt => SolubilityTable.Default.Limit(salt.Name.Value) is null)
+            .Select(salt => salt.CatalogueId)
+            .Should().BeEquivalentTo(
+                "calcium-chloride", "urea-phosphate", "manganese-sulfate", "sodium-silicate", "sodium-selenate",
+                "copper-nitrate", "zinc-nitrate", "iron-nitrate", "manganese-nitrate",
+                "copper-edta", "manganese-edta", "zinc-edta", "iron-edta", "iron-dtpa", "iron-eddha");
     }
 
     /// <summary>

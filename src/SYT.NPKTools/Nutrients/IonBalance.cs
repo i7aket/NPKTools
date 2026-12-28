@@ -20,7 +20,7 @@ namespace SYT.NPKTools.Nutrients;
 /// recipe adds to or removes from the water, before any pH adjustment.
 /// </para>
 /// <para>
-/// Measured across the built-in catalogue, fourteen of the seventeen macro salts balance to zero. The
+/// Measured across the preset bundles, fourteen of the seventeen macro salts balance to zero. The
 /// three that do not are exactly the three with acid-base character: phosphoric acid and urea phosphate
 /// on the acid side, dipotassium phosphate on the basic side.
 /// </para>
@@ -32,7 +32,8 @@ namespace SYT.NPKTools.Nutrients;
 /// exact. Boron and silicon are excluded for a firmer reason: as boric and silicic acid they are
 /// undissociated at nutrient-solution pH and carry no charge at all. Urea is likewise absent — it is a
 /// neutral molecule, which is also why it contributes nothing to a plant's cation-anion uptake balance
-/// even though it contributes nitrogen.
+/// even though it contributes nitrogen. The sodium of an EDTA chelate is counted, as all sodium is, but the chelate
+/// anion it pairs with is not: 0.04 meq/L for 2 ppm of iron.
 /// </para>
 /// <para>
 /// Phosphorus is counted as H₂PO₄⁻ at one charge, the dominant species between pH 5.5 and 6.5 where these

@@ -17,7 +17,7 @@ public class RecipeLimitsTests
         .AddName("Calcium nitrate, greenhouse grade").AddNo3(14.4).AddNh4(1.1).AddCaNonChelated(19).Build();
 
     private static readonly IReadOnlyList<Fertilizer> FourBags =
-        [CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Mgs().Build()];
+        [CalciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().MagnesiumSulfate().Build()];
 
     private static readonly Fertilizer CompleteFeed = new FertilizerBuilder().AddName("4-18-38")
         .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(0.3)
@@ -49,7 +49,7 @@ public class RecipeLimitsTests
     [Trait("Category", "Unit")]
     public void Find_SulfurFromIronSulfateAlone_LeavesTheIronOut()
     {
-        Fertilizer[] shelf = [CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Mag().IronSulfate().Build()];
+        Fertilizer[] shelf = [CalciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().Mag().IronSulfate().Build()];
 
         RecipeResult result = Find(Start + " S=65", shelf);
 
@@ -124,7 +124,7 @@ public class RecipeLimitsTests
     private static readonly IReadOnlyList<Fertilizer> ReducedNitrogen =
     [
         CalciumNitrateBag,
-        .. new FertilizerCollectionBuilder().Sop().Mkp().Mgs().Urea().Map().AmmoniumSulfate().AmmoniumNitrate().Build(),
+        .. new FertilizerCollectionBuilder().Sop().Mkp().MagnesiumSulfate().Urea().Map().AmmoniumSulfate().AmmoniumNitrate().Build(),
     ];
 
     /// <summary>
@@ -175,7 +175,7 @@ public class RecipeLimitsTests
         IReadOnlyList<Fertilizer> shelf =
         [
             CalciumNitrateBag, CompleteFeed,
-            .. new FertilizerCollectionBuilder().K().Mgs().AmmoniumNitrate().IronNitrate().Build(),
+            .. new FertilizerCollectionBuilder().PotassiumNitrate().MagnesiumSulfate().AmmoniumNitrate().IronNitrate().Build(),
         ];
 
         Recipe recipe = Find(FormattableString.Invariant($"{Readme} Fe={iron}"), shelf).Recipes[0];
@@ -199,7 +199,7 @@ public class RecipeLimitsTests
         Fertilizer spray = new FertilizerBuilder().AddName("Epsom salt with Mn and Zn")
             .AddMgNonChelated(7.8).AddS(13.6).AddMnNonChelated(4).AddZnNonChelated(1).Build();
 
-        Recipe recipe = Find(Start + micro, [CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Build(), spray]).Recipes[0];
+        Recipe recipe = Find(Start + micro, [CalciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().Build(), spray]).Recipes[0];
 
         recipe.InTank.Manganese.Value.Should().BeLessThanOrEqualTo(manganese * 1.001);
     }
@@ -281,7 +281,7 @@ public class RecipeLimitsTests
     [Trait("Category", "Unit")]
     public void Find_ACompleteFeedOverALimit_IsUsedAndWarnedAbout(string micro)
     {
-        Recipe recipe = Find(Start + micro, [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().Mgs().Build()]).Recipes[0];
+        Recipe recipe = Find(Start + micro, [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().MagnesiumSulfate().Build()]).Recipes[0];
 
         double grams = recipe.Mix.Single(salt => salt.Name.Value == "4-18-38").Weight.Value;
         recipe.Warnings.Select(warning => (warning.Element, warning.Limit)).Should().Equal(("Cu", 0.2), ("B", 1));
@@ -515,7 +515,7 @@ public class RecipeLimitsTests
     public void Find_AMixOfTraceElementsNextToAFeed_CountsWhatTheFeedBrings()
     {
         Fertilizer mix = TraceMix("Trace mix").AddCaNonChelated(2.57).Build();
-        IReadOnlyList<Fertilizer> bags = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().Mgs().Build()];
+        IReadOnlyList<Fertilizer> bags = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().MagnesiumSulfate().Build()];
 
         Recipe without = Find(Start + Traces, bags).Recipes[0];
         Recipe with = Find(Start + Traces, [.. bags, mix]).Recipes[0];

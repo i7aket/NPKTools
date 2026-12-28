@@ -14,7 +14,7 @@ namespace SYT.NPKTools.Calculator.Tests;
 /// </remarks>
 public class DraftTests
 {
-    private static string Link(CalculatorModel model) => model.Capture().ToFragment(model.BuiltInNames);
+    private static string Link(CalculatorModel model) => model.Capture().ToFragment();
 
     private static CalculatorState Stored(CalculatorModel model) =>
         CalculatorState.FromJson(model.Capture().ToJson())!;
@@ -68,12 +68,12 @@ public class DraftTests
     }
 
     /// <summary>
-    /// A link pasted into a tab that already has a custom salt of its own still means the built-in
-    /// catalogue by its positions, not whatever this tab happens to have added to it.
+    /// A link pasted into a tab that already has a custom salt of its own still means the sender's salts, not
+    /// whatever this tab happens to have added to them.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void Open_InATabWithItsOwnCustomSalt_StillReadsThePositions()
+    public void Open_InATabWithItsOwnCustomSalt_StillReadsTheSendersShelf()
     {
         CalculatorModel sender = new();
         sender.Selected.Remove(sender.BuiltInNames[0]);
@@ -264,7 +264,8 @@ public class DraftTests
             "#v=2&t=N%3D150%20L%3D50"
             + "&n=34&x=0.33&c=1&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6",
             saved: null).Should().BeTrue();
-        plain.Selected.Should().BeEquivalentTo(plain.BuiltInNames.Skip(1).Take(32));
+        string[] old = [.. LegacyCatalogue.Salts.Select(salt => salt.Id)];
+        plain.Capture().Salts.Should().BeEquivalentTo(old.Skip(1).Take(32));
 
         // Position 34 is the first custom salt, unticked here; the second stays ticked.
         CalculatorModel custom = new();
@@ -272,22 +273,22 @@ public class DraftTests
             "#v=2&t=N%3D150%20L%3D50"
             + "&n=36&x=0.34&c=1&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6&cs=One~KNO3~A~&cs=Two~KCl~A~",
             saved: null).Should().BeTrue();
-        custom.Selected.Should().BeEquivalentTo([.. custom.BuiltInNames.Skip(1), "Two"]);
+        custom.Capture().Salts.Should().BeEquivalentTo([.. old.Skip(1), "Two"]);
     }
 
     /// <summary>
-    /// A link from a different catalogue still drops its ticks and says so, and ticks the sender's own
-    /// salts along with everything else.
+    /// A link whose count matches no catalogue there ever was says nothing about which salts it meant. The
+    /// usual ones stay ticked, urea does not come along, the sender's own salts do, and the page says so.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void Open_ForALinkFromAnotherCatalogue_TicksEverythingAndSaysSo()
+    public void Open_ForALinkWithAnImpossibleCount_KeepsTheUsualShelfAndSaysSo()
     {
         CalculatorModel model = new();
 
         model.Open("#v=2&t=N%3D150%20L%3D50&n=30&x=0&cs=One~KNO3~A~", saved: null).Should().BeFalse();
 
-        model.Selected.Should().BeEquivalentTo([.. model.BuiltInNames, "One"]);
+        model.Selected.Should().BeEquivalentTo([.. new CalculatorModel().Selected, "One"]);
     }
 
     /// <summary>

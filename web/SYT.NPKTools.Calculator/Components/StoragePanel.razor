@@ -132,7 +132,7 @@
 
     // Worked out rather than read from Navigation.Uri, which keeps the address the page was opened with:
     // Blazor does not update it when the app itself changes nothing but the fragment.
-    private string Address => $"{Navigation.BaseUri}#{Model.Capture().ToFragment(Model.BuiltInNames)}";
+    private string Address => $"{Navigation.BaseUri}#{Model.Capture().ToFragment()}";
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {

@@ -68,13 +68,14 @@ public static class NpkTools
     public static IPpmTargetParser CreateTargetParser() => new PpmTargetParser();
 
     /// <summary>
-    /// Creates the fertilizer catalogue on its own: 17 macronutrient fertilizers in 18 bundles and 17
+    /// Creates the preset bundles on their own: 17 macronutrient fertilizers in 18 bundles and 17
     /// micronutrient fertilizers in 4 sets.
     /// </summary>
     /// <returns>A ready-to-use <see cref="IFertilizerBundleRepository"/>.</returns>
     /// <remarks>
     /// Bundles are built lazily and cached, so share the returned instance rather than creating one
-    /// per call.
+    /// per call. <see cref="FertilizerCollectionBuilder.All"/> has five more salts to pick a shelf from,
+    /// among them the calcium nitrate that is sold by the bag.
     /// </remarks>
     public static IFertilizerBundleRepository CreateBundleRepository() =>
         new FertilizerBundleRepository();

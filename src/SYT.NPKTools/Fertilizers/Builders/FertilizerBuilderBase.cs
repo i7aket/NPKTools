@@ -8,6 +8,7 @@ namespace SYT.NPKTools.Fertilizers;
 public class FertilizerBuilderBase<TBuilder> : BuilderBase<TBuilder> where TBuilder : FertilizerBuilderBase<TBuilder>
 {
     protected Guid Id = Guid.NewGuid();
+    protected string? CatalogueId;
     protected string Name = "not provided";
     protected string Formula = "not provided";
     protected ConcentrateType Type;
@@ -45,12 +46,14 @@ public class FertilizerBuilderBase<TBuilder> : BuilderBase<TBuilder> where TBuil
             new FertilizerSilicon(Si),
             new FertilizerSelenium(Se),
             new FertilizerSodium(Na)
-        );
+        )
+        { CatalogueId = CatalogueId };
     }
     public TBuilder AddName(string value) => SetValue(ref Name, value, nameof(Name));
     public TBuilder AddFormula(string value) => SetValue(ref Formula, value, nameof(Formula));
     public TBuilder AddType(ConcentrateType value) => SetValue(ref Type, value, nameof(Type));
     public TBuilder AddId(Guid value) => SetValue(ref Id, value, nameof(Id));
+    public TBuilder AddCatalogueId(string value) => SetValue(ref CatalogueId, value, nameof(CatalogueId));
     public TBuilder AddPrice(double value) => SetValue(ref Price, value, nameof(Price));
     public TBuilder AddNo3(double value) => SetValue(ref No3, value, nameof(No3));
     public TBuilder AddNh4(double value) => SetValue(ref Nh4, value, nameof(Nh4));

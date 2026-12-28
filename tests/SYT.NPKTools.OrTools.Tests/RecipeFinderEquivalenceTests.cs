@@ -40,14 +40,14 @@ public class RecipeFinderEquivalenceTests
             .. new FertilizerCollectionBuilder()
                 .BoricAcid().SodiumMolybdate().CopperSulfate().ManganeseSulfate().ZincSulfate().Build(),
         ];
-        Fertilizer[] four = [calciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Mgs().Build(), .. micro];
+        Fertilizer[] four = [calciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().MagnesiumSulfate().Build(), .. micro];
         Fertilizer[] five = [.. four, .. new FertilizerCollectionBuilder().Sop().Build()];
         Fertilizer[] six = [.. five, .. new FertilizerCollectionBuilder().Mag().Build()];
         Fertilizer[] thirteen =
         [
             .. six,
-            .. new FertilizerCollectionBuilder().Mop().Calc().CalciumMonobasicPhosphate().IronSulfate().Map()
-                .AmmoniumSulfate().CalciumNitrate().Build(),
+            .. new FertilizerCollectionBuilder().Mop().CalciumChloride().CalciumMonobasicPhosphate().IronSulfate().Map()
+                .AmmoniumSulfate().CalciumNitrateTetrahydrate().Build(),
         ];
 
         return new() { ["4 bags"] = four, ["5 bags"] = five, ["6 salts"] = six, ["13 salts"] = thirteen };

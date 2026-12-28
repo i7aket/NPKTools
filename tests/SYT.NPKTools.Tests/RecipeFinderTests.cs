@@ -30,7 +30,7 @@ public class RecipeFinderTests
         .AddFeDtpa(0.4).AddMnEdta(0.2).AddZnEdta(0.05).AddCuEdta(0.05).AddB(0.2).AddMo(0.01).Build();
 
     private static readonly IReadOnlyList<Fertilizer> FourBags =
-        [CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Mgs().Build()];
+        [CalciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().MagnesiumSulfate().Build()];
 
     private static readonly IReadOnlyList<Fertilizer> SixSalts =
         [.. FourBags, .. new FertilizerCollectionBuilder().Sop().Mag().Build()];
@@ -107,7 +107,7 @@ public class RecipeFinderTests
     [Trait("Category", "Unit")]
     public void Find_WithACompleteFeed_CountsEverythingInTheBag()
     {
-        Fertilizer[] shelf = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().Mgs().Build()];
+        Fertilizer[] shelf = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().MagnesiumSulfate().Build()];
 
         Recipe recipe = Find(Start + " Fe=2 Cu=0.05", shelf).Recipes.Should().ContainSingle().Subject;
 
@@ -207,7 +207,7 @@ public class RecipeFinderTests
     [Trait("Category", "Unit")]
     public void Find_WhenNothingOnTheShelfHelps_IsImpossibleAndSaysWhatIsMissing()
     {
-        RecipeResult result = Find("Ca=80 Mg=30", new FertilizerCollectionBuilder().K().Mkp().Build());
+        RecipeResult result = Find("Ca=80 Mg=30", new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().Build());
 
         result.Outcome.Should().Be(RecipeOutcome.Impossible);
         result.Unsupplied.Should().Equal("Ca", "Mg");
@@ -224,7 +224,7 @@ public class RecipeFinderTests
     {
         WaterProfile water = new WaterProfileBuilder().AddNitrate(30).Build();
 
-        RecipeResult result = Find("N=10 K=200", new FertilizerCollectionBuilder().K().Build(), water);
+        RecipeResult result = Find("N=10 K=200", new FertilizerCollectionBuilder().PotassiumNitrate().Build(), water);
 
         result.Outcome.Should().Be(RecipeOutcome.Impossible);
         result.Unsupplied.Should().BeEmpty();
@@ -259,7 +259,7 @@ public class RecipeFinderTests
     [Trait("Category", "Unit")]
     public void Find_WithOnlyATraceOfMagnesium_DoesNotChaseItWithTheFeed(double magnesiumInWater)
     {
-        Fertilizer[] shelf = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Build()];
+        Fertilizer[] shelf = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().Build()];
 
         RecipeResult result = Find(Start, shelf, new WaterProfileBuilder().AddMg(magnesiumInWater).Build());
 
@@ -287,7 +287,7 @@ public class RecipeFinderTests
         Fertilizer feed = new FertilizerBuilder().AddName("Feed with magnesium")
             .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(percent).Build();
 
-        RecipeResult result = Find(Start, [feed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Build()]);
+        RecipeResult result = Find(Start, [feed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().Build()]);
 
         result.OutOfReach.Should().BeEmpty();
         Deviation(result.Recipes[0], "P").Should().BeApproximately(miss, 0.0001);
@@ -422,7 +422,7 @@ public class RecipeFinderTests
     public void Find_WhenExact_ListsOtherExactRecipesLightestFirst()
     {
         IReadOnlyList<Recipe> recipes = Find(Start,
-            [.. SixSalts, .. new FertilizerCollectionBuilder().Dkp().CalciumNitrate().CalciumMonobasicPhosphate().Build()]).Recipes;
+            [.. SixSalts, .. new FertilizerCollectionBuilder().Dkp().CalciumNitrateTetrahydrate().CalciumMonobasicPhosphate().Build()]).Recipes;
 
         recipes.Should().HaveCountGreaterThan(1);
         recipes.Should().OnlyContain(recipe => recipe.Status == RecipeStatus.Exact);
