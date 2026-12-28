@@ -459,7 +459,6 @@ tbody td:first-child { padding-left: 0; text-align: left; white-space: normal; o
 .amount { font-size: 19px; font-weight: 800; }
 
 .formula { color: var(--text-muted); font-size: var(--text-xs); }
-.recipe .formula { margin-left: 6px; }
 .substitute { display: block; font-size: var(--text-xs); color: var(--text-muted); }
 
 .tank-mark {
@@ -498,6 +497,7 @@ tbody td:first-child { padding-left: 0; text-align: left; white-space: normal; o
 
 .stock { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .stock p { margin: 0 0 12px; max-width: 70ch; font-size: var(--text-sm); }
+.stock .card-note { margin: 12px 0 0; }
 .bottles { display: grid; gap: 16px 24px; align-items: start; }
 
 .recipe details { margin-top: 12px; }
@@ -511,8 +511,8 @@ tbody td:first-child { padding-left: 0; text-align: left; white-space: normal; o
 }
 
 /* Their own width: two short labels are not worth the whole card. */
-.results-actions { margin: var(--grid-gap) 0 0; }
-.results-actions > * { flex: 0 1 auto; padding-inline: 16px; white-space: normal; }
+.button-row.results-actions { margin-top: var(--grid-gap); }
+.button-row.results-actions > * { flex: 0 1 auto; padding-inline: 16px; white-space: normal; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
@@ -739,7 +739,7 @@ button.tiny {
   /* Four labels do not fit across a phone. Two by two, and each keeps a real touch target. */
   .segmented { flex-wrap: wrap; }
   .segmented > button { flex: 1 1 calc(50% - 1px); }
-  .segmented > button:nth-child(2n) { border-left: 1px solid var(--rule); }
+  .segmented > button:nth-child(2n + 1) { border-left: 0; }
   .segmented > button:nth-child(n + 3) { border-top: 1px solid var(--rule); }
 
   .button-row { flex-wrap: wrap; }
@@ -779,7 +779,7 @@ body { overflow-x: hidden; }
 
   .segmented { flex-wrap: wrap; }
   .segmented > button { flex: 1 1 calc(50% - 1px); }
-  .segmented > button:nth-child(2n) { border-left: 1px solid var(--rule); }
+  .segmented > button:nth-child(2n + 1) { border-left: 0; }
   .segmented > button:nth-child(n + 3) { border-top: 1px solid var(--rule); }
 
   .button-row { flex-wrap: wrap; }
@@ -814,11 +814,12 @@ body { overflow-x: hidden; }
   .app-main { padding: 0; }
   .calculator { display: block; }
   .recipe { border: 0; padding: 0; }
+  .stock,
   .recipe tr,
   .recipe .notice,
   .bottles > table { break-inside: avoid; }
 
   /* Browsers leave backgrounds out by default, and white on nothing is nothing. */
-  .element { color: inherit; border: 1px solid; }
+  .recipe .element { color: inherit; background: none; border: 1px solid; }
   .pill { border: 2px solid; }
 }

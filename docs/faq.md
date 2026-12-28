@@ -20,15 +20,14 @@ Both are rare. A shelf that comes near gives a recipe marked **Approximate** ins
 
 ## What does "Approximate: largest miss 8.8%" mean?
 
-Your salts cannot hit every number at once, so this is the closest they come, and 8.8% is how far the worst of
-nitrogen, phosphorus, potassium, calcium and magnesium is from what you asked. The table beside the weights shows
-every element. Potassium nitrate, for one, carries nitrogen with its potassium: a target high in potassium and low
+Your salts cannot hit every number at once, so this is the closest they come, and 8.8% is how far the worst element is
+from what you asked. The table beside the weights shows all of them. Potassium nitrate, for one, carries nitrogen with its potassium: a target high in potassium and low
 in nitrogen needs a potassium source that is not a nitrate.
 
 If one more bag would help, the page names it. It tries the usual salts you have not ticked, one at a time, and says
 whether that bag makes the recipe exact or only closer. Urea and potassium chloride are never suggested.
 
-"Exact" means every element within half a percent.
+"Exact" means every element within a tenth of a percent.
 
 ## What is the difference between an empty field and a zero?
 

@@ -68,7 +68,9 @@
                         <td>
                             @BottleName(bottle)
                             <span class="substitute">
-                                @string.Join(", ", bottle.Salts.Select(salt => $"{T.Salt(salt)} {Numbers.Weight(salt.Weight.Value)}"))
+                                @(bottle.Salts is [var only]
+                                    ? Numbers.Weight(only.Weight.Value)
+                                    : string.Join(", ", bottle.Salts.Select(salt => $"{T.Salt(salt)} {Numbers.Weight(salt.Weight.Value)}")))
                             </span>
                         </td>
                         @* mL, mg, g and mS/cm stay as they are: a unit is written the same in all eight. *@
