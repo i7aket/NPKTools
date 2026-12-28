@@ -95,8 +95,8 @@ Three consequences worth knowing before changing anything here:
   missing an element, and a two-salt shelf does solve a target that does not mention the others. What makes
   a small shelf fail is that `RangeFactor` defaults to 1 — the tightest it goes — which turns every element
   the target names into an exact equality: the mix is over-constrained rather than disqualified. *Lower* the
-  factor and shelves that "cannot" solve begin to. An element the target never mentions is unconstrained;
-  one you set to zero is pinned to zero.
+  factor and shelves that "cannot" solve begin to. Sulfur the target never mentions is unconstrained; any other
+  macronutrient, and chloride, is then pinned to zero, the same as when you set it to zero.
 - **Bundles are not combinations.** The generator takes the whole shelf, then the shelf minus each salt in
   turn, capped by `MaxBundles`. That is `n + 1` linear programs for `n` salts, not `2ⁿ` — which is why the
   search is fast enough to run on every edit, and why it is not exhaustive. Salts of exactly the same

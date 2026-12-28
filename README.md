@@ -21,60 +21,108 @@ dotnet add package SYT.NPKTools
 [API reference](docs/api-reference.md) · [architecture](docs/architecture.md) ·
 [FAQ](docs/faq.md) · [contributing](CONTRIBUTING.md)
 
-> **This is `1.0.0-preview.4`.** It supersedes the `NPKTools.*` packages, which are no longer
+> **This is `1.0.0-preview.5`.** It supersedes the `NPKTools.*` packages, which are no longer
 > updated. If you are coming from those, see [Migrating from NPKTools 1.x](#migrating-from-npktools-1x).
 
 ## Quick start
 
-Nothing to configure and nothing else to install — `NpkTools` builds the services for you.
+Nothing to configure and nothing else to install. Say what you want in the tank and which bags you have:
 
 ```csharp
 using SYT.NPKTools;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
+using SYT.NPKTools.Recipes;
 
+// Elements in ppm, separated by spaces or commas; L is the water volume in liters.
+PpmTarget target = NpkTools.CreateTargetParser().Parse(
+    "N=150 P=50 K=210 Ca=160 Mg=50 Fe=1.4 Mn=0.55 Zn=0.33 B=0.33 Cu=0.05 Mo=0.05 L=100");
+
+IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder()
+    .CalciumNitrateGreenhouse().PotassiumNitrate().Mkp().MagnesiumSulfate().Sop().Mag()
+    .IronEdta().ManganeseSulfate().ZincSulfate().CopperSulfate().BoricAcid().SodiumMolybdate()
+    .Build();
+
+RecipeResult result = RecipeFinder.Find(new RecipeRequest { Target = target, Fertilizers = shelf });
+
+// The recipe to mix comes first. There is none if nothing on the shelf helps, or nothing is needed.
+if (result.Recipes.Count > 0)
+{
+    Recipe recipe = result.Recipes[0];
+    Console.WriteLine($"{recipe.Status}, {recipe.Warnings.Count} warnings");
+    foreach (Fertilizer salt in recipe.Mix)
+    {
+        Console.WriteLine($"{salt.Weight.Value,7:F3} g  {salt.Name.Value}");
+    }
+}
+```
+
+```
+Exact, 0 warnings
+ 84.210 g  Calcium Nitrate, Greenhouse Grade (15.5% N, 19% Ca)
+ 21.967 g  Potassium Dihydrogen Phosphate (MKP)
+ 33.572 g  Magnesium Sulfate Heptahydrate (MGS)
+ 32.732 g  Potassium Sulfate (SOP)
+ 17.823 g  Magnesium Nitrate Hexahydrate (MAG)
+  1.056 g  EDTA Fe13%
+  0.169 g  Manganese Sulfate Monohydrate
+  0.091 g  Zinc Sulfate Monohydrate
+  0.020 g  Copper Sulfate Pentahydrate
+  0.189 g  Boric Acid
+  0.013 g  Sodium Molybdate Dihydrate
+```
+
+That is the shelf and the target the [calculator](#the-calculator-app) opens with. Two things to know:
+
+- **Sulfur is not in the target on purpose.** What you leave out is "auto": it comes along with the magnesium and the
+  potassium, here 104 ppm, and `recipe.Elements` shows it. `S=0` would keep both sulfates out.
+- **When the salts cannot reach the target**, you get the closest mix, marked `Approximate`, and how far off each element
+  is. Read `recipe.Warnings` either way: they name toxic amounts of a micronutrient. Ammonium, urea and chloride are kept
+  within [limits](docs/api-reference.md#safety-limits) for you.
+
+No figures of your own yet? `TargetPreset` has four [ready-made targets](docs/faq.md#where-do-the-ready-made-targets-come-from),
+and says which of them have a source: `parser.Parse($"{TargetPreset.Tomato.Elements} L=100")`.
+
+## The search over preset bundles
+
+The older search takes no shelf. It tries the bundles of the [preset catalogue](#the-preset-catalogue), macro and micro
+apart, returns every one that meets the target exactly, and nothing when none does. The sections below use these:
+
+```csharp
 IPpmTargetParser parser = NpkTools.CreateTargetParser();
 IFertilizerOptimizationService optimizer = NpkTools.CreateOptimizationService();
 IPpmCalculationService calculator = NpkTools.CreatePpmCalculator();
 
-// Elements are separated by spaces or commas; L is the water volume in liters.
-PpmTarget target = parser.Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100");
-
+PpmTarget target = parser.Parse("N=150 P=50 K=200 Ca=100 Mg=50 S=60 L=100");
 FertilizerSolutions result = optimizer.FindSolutions(target);
 
 foreach (Solution solution in result.Macro)
 {
-    foreach (Fertilizer fertilizer in solution)
-    {
-        Console.WriteLine($"{fertilizer.Name.Value}: {fertilizer.Weight.Value:F3} g");
-    }
-
     // A Solution is an IReadOnlyList<Fertilizer>, so it can be measured directly.
     Console.WriteLine(calculator.CalculatePpm(solution, solution.WaterLiters).Report());
 }
 ```
+
+A target that names sulfur is met on sulfur too. One that does not leaves sulfur open, and any other macronutrient it
+does not name is kept at zero. With a few salts of your own, naming all six rarely has an answer: leave sulfur out.
 
 `FindMacroSolutions`, `FindMicroSolutions` and `FindSolutions` return empty sets rather than `null`
 when nothing satisfies the target, so the loops above need no null check. When the set is empty because the
 water already covers the target, its `NothingToAdd` is true. Each search answers for its own elements: after
 `FindMacroSolutions` it says nothing about iron.
 
-A macro search solves 36 linear programs in sequence — the 18 bundles once honouring the sulfur target
-and once ignoring it — so pass a token if you need to bail out:
+A macro search solves 18 linear programs in sequence, one per bundle, so pass a token if you need to bail out:
 
 ```csharp
 using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
 Solutions solutions = optimizer.FindMacroSolutions(target, cts.Token);
 ```
 
-When the salts you have cannot reach the target, `RecipeFinder.Find` returns the closest mix and how far off each
-element is, with macro and micro in one recipe. It keeps ammonium, urea and chloride within
-[limits](docs/api-reference.md#safety-limits) and warns about toxic amounts of micronutrients, in `Recipe.Warnings`.
-
 ## Account for your source water
 
 Tap and well water is rarely blank, and whatever it carries is added on top of everything the
-fertilizers contribute. Deduct it before optimizing:
+fertilizers contribute. `RecipeFinder` deducts it for you: put the profile in `RecipeRequest.Water`.
+For the older search do it yourself, before optimizing:
 
 ```csharp
 WaterProfile tap = new WaterProfileBuilder()
@@ -368,7 +416,8 @@ Two bags of one salt under two names count as one salt. The recipe uses the firs
 `recipe.Substitutes`, with the weight that would replace it. "Same" is exact — every declared percentage and
 the price — so a bag whose label rounds differently is a salt of its own.
 
-Measured against the hand-written catalogue on three macro targets, counting distinct recipes returned:
+Measured against the hand-written catalogue on three macro targets, counting distinct recipes returned. That was up to
+preview.4, when the search ran a second time without the sulfur target, so today there are fewer:
 
 | bundle strategy | distinct recipes |
 | --- | --- |
@@ -604,7 +653,8 @@ runs.
 | --- | --- |
 | `SYT.NPKTools` | `Solution`, `Solutions`, `FertilizerSolutions`, the preset catalogue and the `NpkTools` factory |
 | `SYT.NPKTools.Fertilizers` | `Fertilizer`, its nutrient value objects and builders |
-| `SYT.NPKTools.Nutrients` | `Ppm`, `PpmTarget`, `WaterProfile`, `NutrientRatios`, `MolarProfile`, `IonBalance`, `ConductivityEstimate`, the ppm calculator and the target parser |
+| `SYT.NPKTools.Recipes` | `RecipeFinder`, its request and result, and `RecipeLimits` |
+| `SYT.NPKTools.Nutrients` | `Ppm`, `PpmTarget`, `TargetPreset`, `WaterProfile`, `NutrientRatios`, `MolarProfile`, `IonBalance`, `ConductivityEstimate`, the ppm calculator and the target parser |
 | `SYT.NPKTools.Concentrates` | `ConcentratePlan` and the A/B tank split |
 | `SYT.NPKTools.Optimization` | The linear program, the solver, the mapper and the settings |
 
@@ -616,11 +666,10 @@ resulting ppm all work client-side under WebAssembly with no server round trip.
 That is why the default solver is a managed simplex rather than Google OR-Tools. OR-Tools ships native
 binaries only for linux-x64/arm64, osx-x64/arm64 and win-x64 — there is no `browser-wasm` build — so
 anything depending on it is server-only. The problem is small enough that this costs nothing: a
-macronutrient bundle is at most 16 variables and 7 range constraints, and a full preset search is 40
+macronutrient bundle is at most 16 variables and 7 range constraints, and a full preset search is 22
 such problems.
 
-Verified end to end: the pipeline was published to `browser-wasm` and executed, producing 11 macro
-solutions landing exactly on an `N=150 P=50 K=200 Ca=100 Mg=50 S=60` target.
+The calculator below is this library running that way.
 
 The library's own contribution to a download is **128 KB, or about 46 KB gzipped**. Everything else is
 the .NET runtime: a minimal WebAssembly app came to roughly 1.1 MB gzipped in total, and a full Blazor
@@ -639,7 +688,8 @@ say what may share one and where that comes from.
 
 It opens with six ordinary macronutrient salts, the greenhouse bag of calcium nitrate among them, and one
 source of each micronutrient ticked. The rest of the catalogue, urea and potassium chloride included, is there to
-tick. The starting target names no micronutrients, so the recipe says which ones the solution lacks.
+tick. The starting target is one of four [ready-made ones](docs/faq.md#where-do-the-ready-made-targets-come-from), next to
+Hoagland, Steiner and tomato. All of them come out exactly from those salts in pure water, micronutrients included.
 
 ```bash
 dotnet run --project web/SYT.NPKTools.Calculator
@@ -701,7 +751,7 @@ mapper, in which the two never disagreed — worst constraint violation 1.4e-14,
 5.8e-16.
 
 At this problem size the managed solver is also the faster of the two, because GLOP's per-solve setup
-dominates. Measured on a full macro-plus-micro search:
+dominates. Measured on a full macro-plus-micro search when it was 40 problems, not the 22 it is now:
 
 | Solver | Full search | Allocated |
 | --- | --- | --- |
@@ -753,8 +803,7 @@ of `1`, an element with a precision of `1` becomes an exact equality; an element
 
 - 17 macronutrient fertilizers combined into 18 bundles.
 - 17 micronutrient fertilizers in four sets: basic, sulfate, nitrate and chelated.
-- Macronutrient searches run twice — once honouring the sulfur target, once ignoring it — to widen the
-  set of feasible mixes, so 18 bundles mean 36 solves. Duplicate results are collapsed.
+- Each bundle is solved once. Duplicate results are collapsed.
 
 Bundles are built lazily and cached, so the repository is registered as a singleton.
 
@@ -830,8 +879,8 @@ Publishing is triggered by a version tag, not by pushes to `main`. Bump `<Versio
 `src/Directory.Build.props`, commit it, then tag:
 
 ```bash
-git tag v1.0.0-preview.4
-git push origin v1.0.0-preview.4
+git tag v1.0.0-preview.5
+git push origin v1.0.0-preview.5
 ```
 
 The workflow refuses to publish if the tag is not valid SemVer or does not match the committed

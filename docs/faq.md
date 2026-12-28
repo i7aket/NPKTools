@@ -82,10 +82,43 @@ The figures in a salt's name are the ones to compare with your label, for phosph
 too. When yours differs, add it as your own salt. Fe-DTPA and Fe-EDDHA products may bring some sodium that the
 page does not count, because the source for them gives no figure.
 
+## Where do the ready-made targets come from?
+
+In ppm, with the sulfur and the EC the recipe comes to on the salts ticked at the start, in pure water:
+
+| | N | P | K | Ca | Mg | Fe | Mn | Zn | B | Cu | Mo | S, original | S, recipe | EC, mS/cm |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| General purpose | 150 | 50 | 210 | 160 | 50 | 1.4 | 0.55 | 0.33 | 0.33 | 0.05 | 0.05 | – | 104 | 2.0 |
+| Hoagland, solution 1 | 210 | 31 | 235 | 200 | 49 | 1.4 | 0.5 | 0.05 | 0.5 | 0.02 | 0.01 | 64 | 92 | 2.3 |
+| Steiner, universal | 168 | 31 | 273 | 180 | 48 | 1.4 | 0.55 | 0.33 | 0.33 | 0.05 | 0.05 | 112 | 136 | 2.3 |
+| Tomato on rock wool | 227 | 47 | 371 | 216 | 58 | 0.84 | 0.55 | 0.33 | 0.32 | 0.05 | 0.05 | 141 | 147 | 2.8 |
+
+- **Hoagland** is solution 1 in Hoagland and Arnon,
+  [*The Water-Culture Method for Growing Plants without Soil*](https://archive.org/details/watercultureme3450hoag),
+  1950, page 31. It gives the salts in mmol per litre, converted here, and the micronutrients in ppm. The iron is ours: the
+  original adds it about twice a week.
+- **Tomato** is the nutrient solution for an inert substrate, such as rock wool, in the
+  [Eurofins manual](https://cdnmedia.eurofins.com/european-west/media/953249/160825_manual_nutrient_solutions_digital_en.pdf),
+  page 56. The manual puts its EC at 2.6, and our estimate is 8% above that. It also has 35 ppm of chloride, which these
+  salts do not bring. It is what growers feed, not what they aim for around the roots.
+- **Steiner** is a guideline. These are the figures usually quoted for his universal solution, and we have not read the
+  paper. All we could check is that its charges balance, as they must in a real solution.
+- **General purpose** is a guideline too: a middle course of our own, not a published formula.
+- **Micronutrients.** Where the original has no steady figure, it is the highest of rose, potting plants and tomato in
+  table 6 of the same Eurofins manual. Using those with these targets is our choice.
+
+**Sulfur is left open in all of them**, because the other five decide it. Part of the nitrogen in a bag of calcium nitrate
+is ammonium, which has the opposite charge to nitrate, and sulfate makes up the difference. Type the original figure and the recipe turns
+**Approximate**: it still meets the other five and misses the sulfur by as much as the table shows.
+
+They are starting points, not a promise for your crop. Nobody here has mixed them, measured them or grown anything on
+them: make a small batch first and watch the plants.
+
 ## "Not in this solution at all: Fe, Mn, Zn, Cu, B, Mo"
 
-The starting target names the macronutrients only, and the recipe weighs what the target names. Plants need these six
-as well. Open **Micronutrients** under the target and type what your crop needs, or feed them separately. Chlorine and
+The recipe weighs what the target names, and this one names none of them. Plants need these six as well. Choose a
+ready-made target, open **Micronutrients** and type what your crop needs, or feed them separately. A setup you saved
+before the starting target had micronutrients still has none. Chlorine and
 nickel are essential too, in amounts we expect the water and the impurities of the salts to bring. That is a guideline
 of ours without a source, and the page does not list them.
 
