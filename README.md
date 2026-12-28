@@ -657,8 +657,8 @@ and is not saved until you press **Keep this one**, and **Back to mine** returns
 
 The link carries the whole setup in the fragment, so copying the address *is* the transfer. It names each
 ticked salt by its permanent id, `potassium-nitrate`, so it opens with the same salts whatever joins the
-catalogue later. How many salts there were travels too, and a link cut short in a chat window asks you to
-check the ticks instead of passing off part of a shelf as the whole. Links written before the ids counted
+catalogue later. How many salts there were comes last, so a link cut short anywhere in a chat window asks you
+to check the setup instead of passing off part of it as the whole. Links written before the ids counted
 positions in the catalogue of their day; that list is frozen in `LegacyCatalogue.cs`, and they still open.
 Your own salts travel in the link. Pasting a link into an already-open tab applies it, which is the way a
 shared link actually gets used.

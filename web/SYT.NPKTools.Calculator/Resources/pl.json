@@ -128,7 +128,7 @@
   "storage.auto.body": "Ta przeglądarka pamięta ostatnie ustawienia, więc zamknięcie karty nic nie traci. Nie sięgnie do innej przeglądarki — tak działa pamięć przeglądarki, to nie ograniczenie tej aplikacji.",
   "storage.link.note": "Link zawiera całe ustawienia w samym adresie. Skopiuj go do innej przeglądarki, na inne urządzenie albo do wiadomości dla kogoś innego. To także sposób, by trzymać w zakładkach kilka profili docelowych, każdy w jednym kliknięciu.",
   "storage.file.note": "Plik to zwykły JSON, który możesz przechowywać, edytować i wczytać ponownie. W przeciwieństwie do dwóch pozostałych sposobów przetrwa wyczyszczenie danych witryny, dlatego jego warto użyć do receptury, na której polegasz.",
-  "storage.msg.saltsIgnored": "Nie wszystkie nawozy z tego linku udało się odczytać, więc sprawdź, które są zaznaczone. Pozostała część linku została zastosowana.",
+  "storage.msg.saltsIgnored": "Nie wszystko z tego linku udało się odczytać. Zanim użyjesz receptury, sprawdź profil docelowy, zaznaczone nawozy, procenty własnych nawozów, wodę i kwas.",
   "storage.msg.copied": "Link skopiowany. Wklej go w dowolnej przeglądarce, aby otworzyć te ustawienia ponownie.",
   "storage.msg.clipboardFailed": "Brak dostępu do schowka — skopiuj adres z paska przeglądarki ręcznie.",
   "storage.msg.notARecipe": "Ten plik nie jest zapisaną recepturą.",

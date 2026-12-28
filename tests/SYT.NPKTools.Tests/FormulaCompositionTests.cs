@@ -76,49 +76,61 @@ public class FormulaCompositionTests
     {
         Fertilizer salt = new FertilizerCollectionBuilder().All().Build().Single(f => f.CatalogueId == id);
 
-        if (id is "iron-dtpa" or "iron-eddha")
-        {
-            // Commercial mixtures of isomers and by-products: the label is the composition, there is no formula.
-            salt.Iron.Value.Should().BeGreaterThan(0);
-            ChemicalFormula.TryParse(salt.Formula.Value, out _, out _).Should().BeFalse();
-            return;
-        }
+        // Commercial mixtures of isomers and by-products: the label is the composition, there is no formula.
+        double? labelIron = id switch { "iron-dtpa" => 11.6, "iron-eddha" => 6, _ => null };
 
-        ChemicalFormula.TryParse(salt.Formula.Value, out ChemicalFormula? formula, out _).Should().BeTrue();
+        ChemicalFormula.TryParse(salt.Formula.Value, out ChemicalFormula? formula, out _)
+            .Should().Be(labelIron is null);
+        double InFormula(string element) =>
+            labelIron is { } iron ? (element == "Fe" ? iron : 0) : formula!.PercentOf(element);
+
         double strength = id switch { "phosphoric-acid-75" => 0.75, "phosphoric-acid-85" => 0.85, _ => 1 };
 
         // The bag's label is not the ideal double salt, and the label is what is weighed out.
         double tolerance = id == "calcium-nitrate-greenhouse" ? 0.5 : 0.02;
 
         // A ligand's nitrogen holds the metal and feeds nobody, so a chelate declares none.
-        bool chelate = FormulaComposition.LooksChelated(formula!);
+        bool chelate = labelIron is not null || FormulaComposition.LooksChelated(formula!);
         (string Element, double Recorded, double InFormula)[] elements =
         [
             ("nitrate N", salt.Nitrogen.Nitrate, chelate ? 0 : formula!.NitratePercent),
             ("ammonium N", salt.Nitrogen.Ammonium, chelate ? 0 : formula!.AmmoniumPercent),
             ("amide N", salt.Nitrogen.Amine, chelate ? 0 : formula!.AmidePercent),
-            ("all N", salt.Nitrogen.Value, chelate ? 0 : formula!.PercentOf("N")),
-            ("P", salt.Phosphorus.Value, formula!.PercentOf("P")),
-            ("K", salt.Potassium.Value, formula.PercentOf("K")),
-            ("Ca", salt.Calcium.Value, formula.PercentOf("Ca")),
-            ("Mg", salt.Magnesium.Value, formula.PercentOf("Mg")),
-            ("S", salt.Sulfur.Value, formula.PercentOf("S")),
-            ("Fe", salt.Iron.Value, formula.PercentOf("Fe")),
-            ("Cu", salt.Copper.Value, formula.PercentOf("Cu")),
-            ("Mn", salt.Manganese.Value, formula.PercentOf("Mn")),
-            ("Zn", salt.Zinc.Value, formula.PercentOf("Zn")),
-            ("B", salt.Boron.Value, formula.PercentOf("B")),
-            ("Mo", salt.Molybdenum.Value, formula.PercentOf("Mo")),
-            ("Cl", salt.Chlorine.Value, formula.PercentOf("Cl")),
-            ("Si", salt.Silicon.Value, formula.PercentOf("Si")),
-            ("Se", salt.Selenium.Value, formula.PercentOf("Se")),
-            ("Na", salt.Sodium.Value, formula.PercentOf("Na")),
+            ("all N", salt.Nitrogen.Value, chelate ? 0 : InFormula("N")),
+            ("P", salt.Phosphorus.Value, InFormula("P")),
+            ("K", salt.Potassium.Value, InFormula("K")),
+            ("Ca", salt.Calcium.Value, InFormula("Ca")),
+            ("Mg", salt.Magnesium.Value, InFormula("Mg")),
+            ("S", salt.Sulfur.Value, InFormula("S")),
+            ("Fe", salt.Iron.Value, InFormula("Fe")),
+            ("Cu", salt.Copper.Value, InFormula("Cu")),
+            ("Mn", salt.Manganese.Value, InFormula("Mn")),
+            ("Zn", salt.Zinc.Value, InFormula("Zn")),
+            ("B", salt.Boron.Value, InFormula("B")),
+            ("Mo", salt.Molybdenum.Value, InFormula("Mo")),
+            ("Cl", salt.Chlorine.Value, InFormula("Cl")),
+            ("Si", salt.Silicon.Value, InFormula("Si")),
+            ("Se", salt.Selenium.Value, InFormula("Se")),
+            ("Na", salt.Sodium.Value, InFormula("Na")),
         ];
 
         foreach ((string element, double recorded, double inFormula) in elements)
         {
             recorded.Should().BeApproximately(inFormula * strength, tolerance, because: $"{salt.Name.Value}: {element}");
         }
+    }
+
+    /// <summary>
+    /// The chelate decides up to what pH the iron stays available, so it is part of the label as much as the figure.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Catalogue_RecordsTheIronUnderItsOwnChelate()
+    {
+        IReadOnlyList<Fertilizer> salts = new FertilizerCollectionBuilder().IronDtpa().IronEddha().Build();
+
+        salts[0].Iron.FeDtpa.Should().Be(11.6);
+        salts[1].Iron.FeEddha.Should().Be(6);
     }
 
     /// <summary>

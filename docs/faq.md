@@ -215,7 +215,8 @@ address itself, so pasting it into another browser reproduces exactly what you w
 was uploaded anywhere to make that work.
 
 Salts are carried by a permanent id, so an old link opens with the same salts after new ones join the list.
-If a link was cut short on the way, the app applies what it can and asks you to check which salts are ticked.
+If a link was cut short on the way, the app applies what it can and asks you to check the target, the ticked
+salts, your own salts' percentages, the water and the acid. Open the whole link instead if you can.
 
 ## Does opening somebody's link replace my own setup?
 

@@ -149,8 +149,8 @@ public sealed class CalculatorState
     /// <returns>The fragment, without a leading <c>#</c>.</returns>
     /// <remarks>
     /// Built-in salts are written by id, so a catalogue that has grown since still reads the same ones. How
-    /// many salts there were travels too, which is how <see cref="FromFragment"/> notices a link that was
-    /// cut short.
+    /// many salts there were comes last, which is how <see cref="FromFragment"/> notices a link that was cut
+    /// short, wherever the cut fell.
     /// </remarks>
     public string ToFragment()
     {
@@ -175,6 +175,7 @@ public sealed class CalculatorState
             builder.Append("&w=").Append(Uri.EscapeDataString(waterPart));
         }
 
+        string count = string.Empty;
         if (Salts is not null)
         {
             // The ticked ones rather than the missing ones: a salt the catalogue gains later must not turn
@@ -188,7 +189,7 @@ public sealed class CalculatorState
             IEnumerable<int> unticked = Enumerable.Range(0, own.Count).Where(index => !Salts.Contains(own[index]));
             Append(builder, "x", string.Join(".", unticked));
 
-            builder.Append("&n=").Append(ids.Count + own.Count);
+            count = $"&n={ids.Count + own.Count}";
         }
 
         if (ConcentrateLiters is { } litres)
@@ -236,7 +237,8 @@ public sealed class CalculatorState
             builder.Append("&cs=").Append(Uri.EscapeDataString(entry));
         }
 
-        return builder.ToString();
+        // Nothing may follow it: a field after the count could be cut off, or cut in half, without a word.
+        return builder.Append(count).ToString();
     }
 
     /// <summary>
@@ -244,9 +246,9 @@ public sealed class CalculatorState
     /// </summary>
     /// <param name="fragment">The fragment, with or without a leading <c>#</c>.</param>
     /// <returns>
-    /// The state and whether the shelf survived. <c>SaltsUsable</c> is false when the link does not hold as
-    /// many salts as it says — the rest of the state is still good, and the caller should ask for the ticks to
-    /// be checked rather than pass off what is left of them as the sender's.
+    /// The state and whether the link arrived whole. <c>SaltsUsable</c> is false when it does not hold as many
+    /// salts as it says. In version 3 anything at the end may then be missing too, so the caller should ask for
+    /// the setup to be checked rather than pass off what is left of it as the sender's.
     /// </returns>
     public static (CalculatorState? State, bool SaltsUsable) FromFragment(string? fragment)
     {

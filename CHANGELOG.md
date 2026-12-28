@@ -25,7 +25,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   start screen is replaced; a setup you changed, and any link, keeps the pure salt.
 - A link names its salts by id instead of by position, so it opens with the same salts whatever joins the
   catalogue. Links and files from every earlier version still open. A link that was cut short, or names a salt
-  nobody knows, asks you to check the ticks; it used to tick everything, urea included.
+  nobody knows, asks you to check the setup; it used to tick everything, urea included, and a cut inside your own
+  salts went unnoticed.
 - A salt of your own whose name the catalogue now uses is kept, with "(2)" after its name.
 - The calculator opens with six ordinary salts and one source of each micronutrient ticked, instead of all 34.
   Urea and potassium chloride stay in the list, unticked. The starting target no longer names sulfur. A saved

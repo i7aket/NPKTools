@@ -163,31 +163,39 @@ public class StateVersionTests
         page.Selected.Clear();
         page.Selected.UnionWith(["Potassium Nitrate", "DTPA Fe11.6%"]);
 
-        page.Capture().ToFragment().Should().StartWith("v=3&").And.Contain("&s=iron-dtpa.potassium-nitrate&n=2&");
+        page.Capture().ToFragment().Should().StartWith("v=3&").And.Contain("&s=iron-dtpa.potassium-nitrate&")
+            .And.EndWith("&n=2");
     }
 
     /// <summary>
-    /// A link cut off in a chat window anywhere in its list of salts is reported. Part of a shelf passed off as
-    /// the whole one is another recipe, and "urea-phosphate" cut short is urea.
+    /// A link cut off in a chat window is reported wherever the cut fell. Part of a shelf passed off as the whole
+    /// one is another recipe: "urea-phosphate" cut short is urea, and a bag that lost its nitrogen on the way is
+    /// topped up from the other salts.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void Open_ForALinkCutShort_NeverPassesOffPartOfTheShelf()
+    public void Open_ForALinkCutShort_AlwaysSaysSo()
     {
-        CalculatorModel sender = new();
+        CalculatorModel sender = new() { AcidEnabled = true };
         sender.Selected.UnionWith(["Urea Phosphate (UP)"]);
         sender.TryAddCustomSalt(new CustomSalt { Name = "Shop KCl", Formula = "KCl" }, out _).Should().BeTrue();
         sender.Selected.Remove("Shop KCl");
+        CustomSalt bag = new()
+        {
+            Name = "My bag",
+            Percentages = { ["Ca"] = 19, ["Nh4"] = 1.1, ["No3"] = 14.4 },
+        };
+        sender.TryAddCustomSalt(bag, out _).Should().BeTrue();
         string link = sender.Capture().ToFragment();
 
         for (int length = "v=3".Length; length < link.Length; length++)
         {
-            CalculatorModel page = new();
-            if (page.Open(link[..length], saved: null))
-            {
-                page.Selected.Should().BeEquivalentTo(sender.Selected, because: link[..length]);
-            }
+            new CalculatorModel().Open(link[..length], saved: null).Should().BeFalse(because: link[..length]);
         }
+
+        CalculatorModel page = new();
+        page.Open(link, saved: null).Should().BeTrue();
+        page.Capture().Should().BeEquivalentTo(sender.Capture());
     }
 
     /// <summary>

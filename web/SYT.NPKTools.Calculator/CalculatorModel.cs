@@ -594,7 +594,7 @@ public sealed class CalculatorModel
     /// </summary>
     /// <param name="fragment">The address fragment, with or without a leading <c>#</c>.</param>
     /// <param name="saved">The setup this browser remembers, or null when there is none.</param>
-    /// <returns>False when some of the link's salts could not be read, so the ticks need checking.</returns>
+    /// <returns>False when part of the link could not be read, so the setup needs checking.</returns>
     /// <remarks>
     /// The link wins, because someone opening a shared address expects to see that setup. When it says
     /// the same as the remembered one it is an ordinary reload, and the remembered copy is used.

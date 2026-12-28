@@ -127,7 +127,7 @@
   "storage.auto.body": "Dieser Browser merkt sich Ihre letzte Konfiguration, beim Schließen des Tabs geht also nichts verloren. Ein anderer Browser kann sie nicht abrufen — so funktioniert der Browser-Speicher, das ist keine Grenze dieser Anwendung.",
   "storage.link.note": "Der Link trägt die gesamte Konfiguration in der Adresse. Kopieren Sie ihn in einen anderen Browser, auf ein anderes Gerät oder in eine Nachricht an jemand anderen. Er ist auch das, was Sie als Lesezeichen speichern, um mehrere Zielwerte je einen Klick weit entfernt zu halten.",
   "storage.file.note": "Die Datei ist einfaches JSON, das Sie aufbewahren, bearbeiten und wieder laden können. Anders als die beiden anderen Wege übersteht sie das Löschen der Websitedaten, und das macht sie zur richtigen Wahl für ein Rezept, auf das Sie sich verlassen.",
-  "storage.msg.saltsIgnored": "Nicht alle Salze aus diesem Link konnten gelesen werden. Prüfen Sie daher, welche markiert sind. Der übrige Inhalt des Links wurde übernommen.",
+  "storage.msg.saltsIgnored": "Nicht alles in diesem Link konnte gelesen werden. Prüfen Sie vor der Verwendung des Rezepts die Zielwerte, die markierten Salze, die Prozentwerte Ihrer eigenen Salze, das Wasser und die Säure.",
   "storage.msg.copied": "Link kopiert. Fügen Sie ihn in einen beliebigen Browser ein, um diese Konfiguration wieder zu öffnen.",
   "storage.msg.clipboardFailed": "Zugriff auf die Zwischenablage nicht möglich — kopieren Sie stattdessen die Adressleiste von Hand.",
   "storage.msg.notARecipe": "Diese Datei ist kein gespeichertes Rezept.",
