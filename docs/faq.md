@@ -56,8 +56,8 @@ usually phosphoric or sulfuric depending on which element you have room for.
 Several honest reasons, in the order they are likely:
 
 - **The prediction reads high.** On a finished nutrient solution it comes out about 10% above the published
-  EC; [the README](../README.md#predict-what-the-ec-meter-will-say) has the three solutions behind that figure. Do not add
-  salt to reach the predicted number.
+  EC; [the README](../README.md#predict-what-the-ec-meter-will-say) has the three solutions behind that
+  figure. Do not add salt to reach the predicted number.
 - **A TDS meter is not an EC meter.** It measures conductivity and multiplies by a factor its
   manufacturer chose — 500 or 700 are the common ones, and Turkish irrigation literature uses 640.
   Two meters can disagree by 40% with both being right. The app shows `TDS ×500` so you know which

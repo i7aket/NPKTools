@@ -314,8 +314,9 @@ Against the greenhouse solutions in table 1.4 of a [Wageningen thesis](https://e
 | rock wool, tomato, recommended values | 4.0 | 4.38 | +10% |
 | rock wool, rose, recommended values | 2.2 | 2.46 | +12% |
 
-Three rows, only the first of them measured, so take it as a direction rather than a correction factor. Do
-not add salt to reach the estimate.
+Three rows, only the first of them measured, so take it as a direction rather than a correction factor. The
+source gives ammonium for the other two as "below 0.5 mmol/L"; 0.5 was used. Do not add salt to reach the
+estimate.
 
 **Check `IsWithinValidatedRange` if you might be measuring a concentrate.** The correction is anchored on
 reference solutions up to an ionic strength of 0.1 M; a working feed sits near 0.025, but the same feed in a
