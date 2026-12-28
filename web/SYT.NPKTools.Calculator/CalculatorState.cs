@@ -46,9 +46,9 @@ public sealed class CalculatorState
     [JsonPropertyName("water")]
     public Dictionary<string, double> Water { get; set; } = [];
 
-    /// <summary>Names of the salts on the shelf.</summary>
+    /// <summary>Names of the salts on the shelf, or null when the state says nothing about them.</summary>
     [JsonPropertyName("salts")]
-    public List<string> Salts { get; set; } = [];
+    public List<string>? Salts { get; set; }
 
     /// <summary>Litres per concentrate tank, or null for no concentrate.</summary>
     [JsonPropertyName("concentrateLiters")]
@@ -141,8 +141,9 @@ public sealed class CalculatorState
     /// Encodes the state into a URL fragment, compactly.
     /// </summary>
     /// <param name="catalogue">
-    /// The full salt catalogue in its display order. Salts are stored as positions in it, which is what
-    /// keeps a link short — names would be twenty to thirty characters each.
+    /// The library's salts in their display order, without <see cref="CustomSalts"/>. Salts are stored as
+    /// positions in it, which is what keeps a link short — names would be twenty to thirty characters
+    /// each. Custom salts take the positions after the last built-in one, in the order they are written.
     /// </param>
     /// <returns>The fragment, without a leading <c>#</c>.</returns>
     /// <remarks>
@@ -177,16 +178,17 @@ public sealed class CalculatorState
 
         // The shelf is stored as what is *missing*, because a first-time visitor has everything ticked
         // and the common case should add nothing to the link at all.
+        List<string> positions = [.. catalogue, .. CustomSalts.Select(salt => salt.Name)];
         List<int> excluded = [];
-        for (int index = 0; index < catalogue.Count; index++)
+        for (int index = 0; index < positions.Count; index++)
         {
-            if (!Salts.Contains(catalogue[index], StringComparer.Ordinal))
+            if (Salts?.Contains(positions[index], StringComparer.Ordinal) == false)
             {
                 excluded.Add(index);
             }
         }
 
-        builder.Append("&n=").Append(catalogue.Count);
+        builder.Append("&n=").Append(positions.Count);
         if (excluded.Count > 0)
         {
             builder.Append("&x=").Append(string.Join(".", excluded));
@@ -225,12 +227,13 @@ public sealed class CalculatorState
                     .OrderBy(p => p.Key, StringComparer.Ordinal)
                     .Select(p => $"{p.Key}:{p.Value.ToString("R", CultureInfo.InvariantCulture)}"));
 
-            string entry = string.Join('~', salt.Name, salt.Formula ?? string.Empty, salt.Tank, forms);
-
-            // A fifth part only when there is something to put in it. Readers that know four ignore it.
+            // The separator is legal in a name and nowhere else, so that is the only place it is escaped.
+            string name = salt.Name.Replace("~", "%7E", StringComparison.Ordinal);
+            string entry = string.Join('~', name, salt.Formula ?? string.Empty, salt.Tank, forms);
             if (salt.SolubilityGramsPerLitre is { } solubility)
             {
-                entry += "~" + solubility.ToString("R", CultureInfo.InvariantCulture);
+                // Last, where a version that does not know the field ignores it.
+                entry += $"~{solubility.ToString("R", CultureInfo.InvariantCulture)}";
             }
 
             builder.Append("&cs=").Append(Uri.EscapeDataString(entry));
@@ -243,7 +246,10 @@ public sealed class CalculatorState
     /// Decodes a URL fragment written by <see cref="ToFragment"/>.
     /// </summary>
     /// <param name="fragment">The fragment, with or without a leading <c>#</c>.</param>
-    /// <param name="catalogue">The full salt catalogue in its display order.</param>
+    /// <param name="catalogue">
+    /// The library's salts in their display order, without any custom ones the reader has: the link
+    /// brings its own.
+    /// </param>
     /// <returns>
     /// The state and whether the shelf survived. <c>SaltsUsable</c> is false when the link was written
     /// against a different catalogue — the rest of the state is still good, and the caller should say
@@ -309,9 +315,14 @@ public sealed class CalculatorState
             WaterPh = Number(parts, "aw"),
         };
 
+        List<string> positions = [.. catalogue];
         foreach (string entry in customEntries)
         {
             string[] fields = entry.Split('~');
+            string name = fields[0].Replace("%7E", "~", StringComparison.Ordinal);
+
+            // Counted even when the rest turns out to be unreadable, so the salts after it keep theirs.
+            positions.Add(name);
             if (fields.Length < 3)
             {
                 continue;
@@ -319,7 +330,7 @@ public sealed class CalculatorState
 
             CustomSalt salt = new()
             {
-                Name = fields[0],
+                Name = name,
                 Formula = string.IsNullOrWhiteSpace(fields[1]) ? null : fields[1],
                 Tank = Enum.TryParse(fields[2], out ConcentrateType tank) ? tank : ConcentrateType.A,
             };
@@ -330,7 +341,7 @@ public sealed class CalculatorState
                 {
                     string[] halves = form.Split(':', 2);
                     if (halves.Length == 2 &&
-                        double.TryParse(halves[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double percent))
+                        TryNumber(halves[1], out double percent))
                     {
                         salt.Percentages[halves[0]] = percent;
                     }
@@ -338,8 +349,8 @@ public sealed class CalculatorState
             }
 
             if (fields.Length > 4 &&
-                double.TryParse(fields[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double solubility) &&
-                double.IsFinite(solubility))
+                TryNumber(fields[4], out double solubility) &&
+                solubility > 0)
             {
                 salt.SolubilityGramsPerLitre = solubility;
             }
@@ -353,7 +364,7 @@ public sealed class CalculatorState
             {
                 string[] halves = entry.Split(':', 2);
                 if (halves.Length == 2 &&
-                    double.TryParse(halves[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                    TryNumber(halves[1], out double value))
                 {
                     state.Water[halves[0]] = value;
                 }
@@ -361,18 +372,18 @@ public sealed class CalculatorState
         }
 
         if (parts.TryGetValue("c", out string? concentrate) &&
-            double.TryParse(concentrate, NumberStyles.Float, CultureInfo.InvariantCulture, out double litres))
+            TryNumber(concentrate, out double litres))
         {
             state.ConcentrateLiters = litres;
         }
 
         bool sizeMatches = parts.TryGetValue("n", out string? size) &&
             int.TryParse(size, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) &&
-            count == catalogue.Count;
+            count == positions.Count;
 
         if (!sizeMatches)
         {
-            state.Salts = [.. catalogue];
+            state.Salts = positions;
             return (state, false);
         }
 
@@ -388,7 +399,7 @@ public sealed class CalculatorState
             }
         }
 
-        state.Salts = [.. catalogue.Where((_, index) => !excluded.Contains(index))];
+        state.Salts = [.. positions.Where((_, index) => !excluded.Contains(index))];
         return (state, true);
     }
 
@@ -411,9 +422,13 @@ public sealed class CalculatorState
         }
     }
 
+    // "1e999" parses, as infinity, and JSON has no way to write that: the page would throw on the next save.
+    private static bool TryNumber(string raw, out double value) =>
+        double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+
     private static double? Number(Dictionary<string, string> parts, string key) =>
         parts.TryGetValue(key, out string? raw) &&
-        double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+        TryNumber(raw, out double value)
             ? value
             : null;
 }

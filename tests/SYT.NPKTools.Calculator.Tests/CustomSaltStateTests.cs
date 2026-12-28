@@ -67,11 +67,13 @@ public class CustomSaltStateTests
             new CustomSalt { Name = "Shop KNO3", Formula = "KNO3", Tank = ConcentrateType.A },
             out _).Should().BeTrue();
 
-        string fragment = written.Capture().ToFragment(Catalogue);
-        (CalculatorState? carried, _) = CalculatorState.FromFragment(fragment, Catalogue);
-
         CalculatorModel read = new();
+        string fragment = written.Capture().ToFragment(written.BuiltInNames);
+        (CalculatorState? carried, bool saltsUsable) =
+            CalculatorState.FromFragment(fragment, read.BuiltInNames);
         read.Apply(carried!);
+
+        saltsUsable.Should().BeTrue("a salt of one's own is not a different catalogue");
 
         read.CustomSalts.Should().ContainSingle();
         read.CustomSalts[0].Name.Should().Be("Shop KNO3");
@@ -91,11 +93,13 @@ public class CustomSaltStateTests
         written.TryAddCustomSalt(
             new CustomSalt { Name = "Three", Percentages = { ["FeEdta"] = 6 } }, out _).Should().BeTrue();
 
-        string fragment = written.Capture().ToFragment(Catalogue);
-        (CalculatorState? carried, _) = CalculatorState.FromFragment(fragment, Catalogue);
-
         CalculatorModel read = new();
+        string fragment = written.Capture().ToFragment(written.BuiltInNames);
+        (CalculatorState? carried, bool saltsUsable) =
+            CalculatorState.FromFragment(fragment, read.BuiltInNames);
         read.Apply(carried!);
+
+        saltsUsable.Should().BeTrue("a salt of one's own is not a different catalogue");
 
         read.CustomSalts.Select(s => s.Name).Should().Equal("One", "Two", "Three");
     }

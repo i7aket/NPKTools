@@ -639,13 +639,16 @@ Three mechanisms, and they are not alternatives — each answers a question the 
 | **The file** | keep several of these, and edit them | yes | yes |
 
 Local storage is written on every edit, so closing the tab costs nothing. It is bound to one browser
-profile on one origin — that is how browser storage works, not a shortcoming of the app.
+profile on one origin — that is how browser storage works, not a shortcoming of the app. The exception
+is a setup opened from a link while this browser remembers a different one: that is shown under a notice
+and is not saved until you press **Keep this one**, and **Back to mine** returns to your own.
 
 The link carries the whole setup in the fragment, so copying the address *is* the transfer. It stays
 short by storing salts as positions in the catalogue and recording only the ones you unticked: a target,
 a water analysis, a concentrate volume and one excluded salt come to about 140 characters. The catalogue
 size travels with the indices, so a link written against a different version of the library reports that
-its salt selection was dropped instead of silently selecting the wrong salts. Pasting a link into an
+its salt selection was dropped instead of silently selecting the wrong salts. Your own salts travel in
+the link and take the positions after the built-in ones. Pasting a link into an
 already-open tab applies it, which is the way a shared link actually gets used.
 
 The file is the indented JSON behind **Download file**, spelling out salt names rather than positions
