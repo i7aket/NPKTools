@@ -220,7 +220,7 @@ public class RecipeFinderEquivalenceTests
 
         // The first recipe only: the alternatives have a salt fewer. Which salts the first one uses can differ
         // between two equally good mixes, and that decides which alternatives are tried after it. In front of its
-        // steps come the problems that ask what is out of reach.
+        // steps come the problems that dose the micronutrients and ask what is out of reach.
         List<double> optima = simplex.OfFirstRecipe();
         List<double> expectedOptima = orTools.OfFirstRecipe();
         Assert.True(expectedOptima.Count == optima.Count, $"{name}: OR-Tools solved {expectedOptima.Count} problems, simplex {optima.Count}");
@@ -254,8 +254,9 @@ public class RecipeFinderEquivalenceTests
     {
         private readonly List<(double Optimum, int Salts)> _solved = [];
 
+        // The doses of micronutrients are worked out from their own salts only, everything else from the whole shelf.
         public List<double> OfFirstRecipe() =>
-            [.. _solved.TakeWhile(problem => problem.Salts == _solved[0].Salts).Select(problem => problem.Optimum)];
+            [.. _solved.Take(_solved.FindLastIndex(problem => problem.Salts == _solved.Max(p => p.Salts)) + 1).Select(problem => problem.Optimum)];
 
         public Dictionary<string, double>? Solve(OptimizationProblem problem)
         {

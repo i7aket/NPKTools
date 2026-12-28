@@ -24,6 +24,12 @@ namespace SYT.NPKTools.Recipes;
 /// </remarks>
 public sealed record RecipeLimits
 {
+    /// <summary>
+    /// The ammonium and amide nitrogen, in ppm, up to which their share is not worth a warning. A guideline without a
+    /// source: a share needs some nitrogen to be a share of, and clean tap water has almost none.
+    /// </summary>
+    private const double AmmoniumTrace = 1;
+
     /// <summary>Gets the limits used unless a request brings its own.</summary>
     public static RecipeLimits Default { get; } = new();
 
@@ -34,7 +40,8 @@ public sealed record RecipeLimits
     /// The middle of the range in the Eurofins <i>Manual Nutrient Solutions</i>: "the proportion of ammonium cations
     /// should be limited to 5-15% of the total nitrogen in the solution"
     /// (https://cdnmedia.eurofins.com/european-west/media/953249/160825_manual_nutrient_solutions_digital_en.pdf).
-    /// Counting urea along with ammonium is a guideline of this library, without a source.
+    /// Counting urea along with ammonium is a guideline of this library, without a source, and so is not warning about
+    /// 1 ppm of the two or less.
     /// </remarks>
     public double AmmoniumShare { get; init; } = 0.10;
 
@@ -105,9 +112,10 @@ public sealed record RecipeLimits
     {
         ArgumentNullException.ThrowIfNull(solution);
 
+        double reduced = solution.Nitrogen.Ammonium + solution.Nitrogen.Amine;
         IEnumerable<LimitWarning> all =
         [
-            new(Names.N, solution.Nitrogen.Ammonium + solution.Nitrogen.Amine, AmmoniumShare * solution.Nitrogen.Value),
+            .. reduced > AmmoniumTrace ? [new LimitWarning(Names.N, reduced, AmmoniumShare * solution.Nitrogen.Value)] : Array.Empty<LimitWarning>(),
             new(Names.Cl, solution.Chlorine.Value, Chloride),
             .. Micronutrients.Select(micro => new LimitWarning(micro.Element, RecipeFinder.PpmOf(solution, micro.Element), micro.Limit)),
         ];

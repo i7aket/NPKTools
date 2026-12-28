@@ -447,4 +447,177 @@ public class RecipeLimitsTests
         recipe.InTank.Copper.Value.Should().BeApproximately(0.05, 0.0001);
         recipe.InTank.Iron.Value.Should().BeApproximately(0.7, 0.001);
     }
+
+    // A chelated mix of trace elements. Made up, in the proportions such mixes have; the calcium comes with the chelates.
+    private static FertilizerBuilder TraceMix(string name) => new FertilizerBuilder().AddName(name)
+        .AddFeEdta(3.84).AddMnEdta(2.57).AddZnEdta(0.53).AddCuEdta(0.53).AddB(0.52).AddMo(0.13);
+
+    private const string Traces = " Fe=2 Mn=0.5 Zn=0.3 B=0.3 Cu=0.05 Mo=0.05";
+
+    /// <summary>
+    /// The calcium or potassium in the mix must not decide its dose. Where the bags left a little of it missing, the mix
+    /// went in until the iron was met, with 0.28 ppm of copper for 0.05; where they did not, it was left out.
+    /// </summary>
+    [Theory]
+    [InlineData(Start, "Ca")]
+    [InlineData(Readme, "Ca")]
+    [InlineData("N=168 P=31 K=273 Ca=180 Mg=48 L=100", "Ca")]    // Steiner
+    [InlineData("N=210 P=31 K=234 Ca=200 Mg=48 L=100", "Ca")]    // Hoagland
+    [InlineData("N=190 P=45 K=310 Ca=150 Mg=45 L=100", "Ca")]    // tomato
+    [InlineData(Start, "K")]
+    [InlineData(Readme, "K")]
+    [InlineData(Start, "Mg")]
+    [InlineData(Readme, "Mg")]
+    [Trait("Category", "Unit")]
+    public void Find_AMixOfTraceElements_IsDosedForThemAndNotForItsMacronutrient(string target, string macro)
+    {
+        FertilizerBuilder builder = TraceMix("Trace mix");
+        Fertilizer mix = (macro switch
+        {
+            "Ca" => builder.AddCaNonChelated(2.57),
+            "K" => builder.AddK(8),
+            _ => builder.AddMgNonChelated(2),
+        }).Build();
+
+        Recipe recipe = Find(target + Traces, [.. FourBags, mix]).Recipes[0];
+
+        // The dose with the smallest sum of relative misses: the manganese is met, the copper twice over.
+        Actual(recipe, "Mn").Should().BeApproximately(0.5, 0.001);
+        Actual(recipe, "Cu").Should().BeApproximately(0.5 * 0.53 / 2.57, 0.001);
+        Actual(recipe, "Fe").Should().BeApproximately(0.5 * 3.84 / 2.57, 0.001);
+        recipe.Warnings.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// What the mix leaves short comes from the salt of that element, and only that much of it.
+    /// </summary>
+    [Theory]
+    [InlineData(Start)]
+    [InlineData(Readme)]
+    [Trait("Category", "Unit")]
+    public void Find_AMixOfTraceElementsAndASaltOfOne_AddUpToTheTarget(string target)
+    {
+        Fertilizer mix = TraceMix("Trace mix").AddCaNonChelated(2.57).Build();
+
+        Recipe recipe = Find(target + Traces, [.. FourBags, mix, .. new FertilizerCollectionBuilder().IronNitrate().Build()]).Recipes[0];
+
+        recipe.Mix.Should().Contain(salt => salt.Name.Value == "Trace mix");
+        Actual(recipe, "Fe").Should().BeApproximately(2, 0.002);
+        Actual(recipe, "Mn").Should().BeApproximately(0.5, 0.001);
+        recipe.Warnings.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A feed that covers the manganese and copper leaves nothing for the mix to do about them.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_AMixOfTraceElementsNextToAFeed_CountsWhatTheFeedBrings()
+    {
+        Fertilizer mix = TraceMix("Trace mix").AddCaNonChelated(2.57).Build();
+        IReadOnlyList<Fertilizer> bags = [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().Mgs().Build()];
+
+        Recipe without = Find(Start + Traces, bags).Recipes[0];
+        Recipe with = Find(Start + Traces, [.. bags, mix]).Recipes[0];
+
+        Actual(without, "Mn").Should().BeGreaterThan(0.5);
+        Actual(with, "Mn").Should().BeApproximately(Actual(without, "Mn"), 0.01);
+        Actual(with, "Cu").Should().BeApproximately(Actual(without, "Cu"), 0.01);
+    }
+
+    /// <summary>
+    /// The mix leaves iron short, and the feed holds some. That is no reason to pour in the feed before N, P, K, Ca and Mg.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_IronTheMixLeavesShort_IsNotChasedWithAFeed()
+    {
+        static double WorstMacro(Recipe recipe) => recipe.Elements
+            .Where(element => element.Element is "N" or "P" or "K" or "Ca" or "Mg").Max(element => Math.Abs(element.Deviation!.Value));
+        Fertilizer mix = TraceMix("Trace mix").AddCaNonChelated(2.57).Build();
+
+        Recipe without = Find(Start + Traces, [.. FourBags, CompleteFeed]).Recipes[0];
+        Recipe with = Find(Start + Traces, [.. FourBags, CompleteFeed, mix]).Recipes[0];
+
+        WorstMacro(with).Should().BeLessThanOrEqualTo(WorstMacro(without) + 0.005);
+    }
+
+    /// <summary>
+    /// Copper is not asked for, and the only iron brings two parts of it to seven. The mix stops at the limit for copper.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_AMixWithAMicronutrientNobodyAskedFor_StopsAtItsLimit()
+    {
+        Fertilizer mix = new FertilizerBuilder().AddName("Iron and copper").AddFeEdta(7).AddCuEdta(2).Build();
+
+        Recipe recipe = Find("Fe=2 L=100", [mix]).Recipes[0];
+
+        recipe.InTank.Copper.Value.Should().BeApproximately(0.2, 0.0001);
+        recipe.Warnings.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Where there is nitrate to dilute it with, the ammonium of an iron salt takes up part of the room like any other.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_AmmoniumInAnIronSalt_CountsTowardsTheTenth()
+    {
+        Fertilizer iron = new FertilizerBuilder().AddName("Ammonium iron salt").AddFeNonChelated(18).AddNh4(7).Build();
+
+        Recipe recipe = Find(Readme + " Fe=4", [.. ReducedNitrogen, iron]).Recipes[0];
+
+        Actual(recipe, "Fe").Should().BeApproximately(4, 0.004);
+        AmmoniumShare(recipe).Should().BeApproximately(0.10, 0.0001);
+    }
+
+    /// <summary>
+    /// With less iron and zinc to come from the salts there is more of the feed in the second recipe, and so more zinc,
+    /// which had been met by its nitrate: 0.455 ppm for 0.249.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_WhenTheSecondRecipeTakesMoreOfTheFeed_TheDosesFollow()
+    {
+        IReadOnlyList<Fertilizer> shelf =
+            [CompleteFeed, .. new FertilizerCollectionBuilder().IronNitrate().Map().ZincNitrate().Build()];
+
+        Recipe recipe = Find("N=186 P=37 K=130 Ca=63 Mg=25 S=70 Fe=3.633 Mn=0.431 Zn=0.249 Mo=0.074 L=100", shelf).Recipes[0];
+
+        Actual(recipe, "Zn").Should().BeApproximately(0.249, 0.001);
+        Actual(recipe, "Fe").Should().BeApproximately(3.633, 0.004);
+    }
+
+    private static readonly Fertilizer Molybdate =
+        new FertilizerBuilder().AddName("Ammonium molybdate").AddMo(54.3).AddNh4(6.8).Build();
+
+    /// <summary>
+    /// Nitrogen is asked for and nothing on the shelf has nitrate to dilute the 0.006 ppm of ammonium with. That is no
+    /// reason to leave the molybdenum out, nor to warn.
+    /// </summary>
+    [Theory]
+    [InlineData("P=50 K=200 Mo=0.05 L=100")]
+    [InlineData("N=150 P=50 K=200 Mo=0.05 L=100")]
+    [Trait("Category", "Unit")]
+    public void Find_MolybdenumFromAnAmmoniumSaltWithoutNitrate_IsStillDosed(string target)
+    {
+        Recipe recipe = Find(target, [Molybdate, .. new FertilizerCollectionBuilder().Mkp().Sop().Build()]).Recipes[0];
+
+        Actual(recipe, "Mo").Should().BeApproximately(0.05, 0.0001);
+        recipe.Warnings.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A tenth of next to nothing is no measure: without other nitrogen, clean water would be over it.
+    /// </summary>
+    [Theory]
+    [InlineData(0.05, 0)]
+    [InlineData(0.99, 0)]
+    [InlineData(1.01, 1)]
+    [Trait("Category", "Unit")]
+    public void Check_ATraceOfAmmonium_IsNotWarnedAbout(double ammonium, int warnings)
+    {
+        RecipeLimits.Default.Check(new WaterProfileBuilder().AddAmmonium(ammonium).Build().AsPpm()).Should().HaveCount(warnings);
+    }
 }

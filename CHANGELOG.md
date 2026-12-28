@@ -19,7 +19,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the nitrogen and chloride within 35 ppm, water and acid included. The salt of a micronutrient takes part only if that
   micronutrient is in the target, and gives what the target asks: iron sulfate is not a source of sulfur, which could
   bring 113 ppm of iron, nor copper nitrate of nitrogen, which could bring 44 ppm of copper for a target of 0.05,
-  or none. Above 5 ppm of iron, 2 of manganese, 2 of zinc, 0.2 of copper, 1 of boron or 0.15 of molybdenum there is a
+  or none. A mix of trace elements cannot meet each of them, so it is dosed for the smallest sum of their misses, and
+  can bring more of one than asked, but not for the calcium or potassium in it. Above 5 ppm of iron, 2 of manganese, 2 of zinc, 0.2 of copper, 1 of boron or 0.15 of molybdenum there is a
   line in `Recipe.Warnings`, and in `RecipeResult.WaterWarnings` for the water alone. The sources are in
   `docs/api-reference.md`; those for manganese and molybdenum, and counting urea with ammonium, are guidelines.
 - `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder

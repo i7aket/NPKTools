@@ -112,10 +112,12 @@ something to get close to rather than a set of equalities, so a short shelf give
 ones before it achieved: the largest miss among N, P, K, Ca and Mg; the sum of the misses; sulfur; the weight.
 
 `RecipeLimits` are in front of those. The shares of ammonium and chloride are constraints in every one of the programs, so
-no step can trade them away. The salts of single micronutrients are capped at what the target needs of them, and one more
+no step can trade them away. The salts of micronutrients, mixes included, are dosed by a program of their own, which
+sees no other salt and nothing but the misses of micronutrients. What it arrives at is their ceiling, and one more
 program sees that it is met before N, P, K, Ca and Mg are looked at: the nitrogen in copper nitrate used to
 decide its dose, which came out as 44 ppm of copper or none at all, depending on whether nitrogen was short or
-over. What a complete feed turns out to bring of the same micronutrient is taken off in a second run. A
+over, and the calcium in a mix of trace elements did the same. What a complete feed turns out to bring of the same
+micronutrients is taken off, and all of it is run again until that no longer changes, five times at most. A
 micronutrient that nobody asked for counts in the sum of misses by what it is over its limit.
 
 The largest miss comes first because the sum alone is happy to put all of it on one element: with four bags, 22 %

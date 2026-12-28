@@ -177,7 +177,8 @@ solution: salts, water and acid together.
 **`Recipe.Warnings`** has a `LimitWarning(string Element, double Actual, double Limit)` for everything the tank is over
 on, asked for or not. For `N` the figures are of the ammonium and amide nitrogen. Show them even for an `Exact`
 recipe: ask for 5 ppm of boron and that is what you get, exactly. `RecipeLimits.Check(ppm)` does the same for any
-`Ppm`. Water that is over by itself cannot be mended: the salts then add no chloride, and keep their own nitrogen to the
+`Ppm`. There is no line for 1 ppm of ammonium and amide nitrogen or less: a tenth of next to nothing is no measure (a
+guideline as well). Water that is over by itself cannot be mended: the salts then add no chloride, and keep their own nitrogen to the
 share.
 
 **A micronutrient's own salt is dosed for that micronutrient only.** Iron sulfate stays out unless iron is in the target,
@@ -186,6 +187,12 @@ manganese and not a source of nitrogen. A salt counts as such when it holds more
 of N, P, K, Ca, Mg and other micronutrients together. That is a guideline: the metal salts and chelates in the catalogue
 hold more than ten, 4-18-38 and calcium nitrate with 0.3 % of boron about a tenth of one. It goes for silicon and selenium too, so potassium
 silicate needs a silicon target.
+
+**A mix of trace elements is dosed for those elements, not for the calcium, potassium or magnesium in it**, but it cannot
+meet each of them. The finder takes the dose with the smallest sum of relative misses, so there can be more of one and
+less of another than the target asks. With 3.84 % Fe, 2.57 % Mn, 0.53 % Zn, 0.53 % Cu, 0.52 % B and 0.13 % Mo for
+`Fe=2 Mn=0.5 Zn=0.3 B=0.3 Cu=0.05 Mo=0.05`, manganese is met, copper comes to 0.10 ppm and iron to 0.75. Salts of single
+elements next to it make up what is short. Read `Elements`: `Warnings` speaks only of the limits.
 
 **A bag with micronutrients in it takes part whole**, whatever it brings: 4-18-38 at the rate a tomato target needs holds
 1.3 ppm of boron and 0.33 of copper, and both are in `Warnings`. If another mix comes equally close to N, P, K, Ca
