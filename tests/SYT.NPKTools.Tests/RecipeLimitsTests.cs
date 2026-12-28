@@ -394,7 +394,14 @@ public class RecipeLimitsTests
     {
         RecipeLimits.Default.Should().Be(new RecipeLimits
         {
-            AmmoniumShare = 0.10, Chloride = 35, Iron = 5, Manganese = 2, Zinc = 2, Copper = 0.2, Boron = 1, Molybdenum = 0.15,
+            AmmoniumShare = 0.10,
+            Chloride = 35,
+            Iron = 5,
+            Manganese = 2,
+            Zinc = 2,
+            Copper = 0.2,
+            Boron = 1,
+            Molybdenum = 0.15,
         });
     }
 
