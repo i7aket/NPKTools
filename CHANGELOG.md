@@ -7,6 +7,37 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `RecipeFinder` in `SYT.NPKTools.Recipes`: one search for macro and micro together, over the whole shelf and with
+  the source water and the acid included. When the target is out of reach it returns the closest mix instead of
+  nothing, and says how far off every element is, so a bag of complete feed counts with everything that is in it.
+  It first makes the largest miss among N, P, K, Ca and Mg as small as it can, then the sum of the misses, then
+  the distance to the sulfur target if there is one, then the weight. Every step is checked against OR-Tools.
+  An element the shelf carries only as a trace, such as the 0.3 % of magnesium in a complete feed, does not steer
+  that first step: chasing it would double the feed. It is named in `RecipeResult.OutOfReach` instead.
+  **It has no safety limits yet**: ammonium, urea, chloride and elements the target leaves out are reported but not
+  capped. The calculator still uses the previous search.
+- `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
+  and `AdjustFor` keep it. The existing search reads both as zero, as before.
+
+## [1.0.0-preview.4] - 2026-12-27
+
+**Safer answers.** Ordinary input no longer throws, a concentrate tank that would set as gypsum is caught, and
+the calculator speaks eight languages. Coming from preview.3, read the entries marked **Breaking** first:
+`FormulaProblem` replaces the `string` error, and `Optimize` returns an empty `Solution` when nothing is needed.
+
+### Known issues
+
+Each of these is planned before 1.0.0.
+
+- **Urea can carry nitrogen without saying so.** The search minimises weight, and urea holds the most nitrogen
+  per gram, so it is often picked. Plants in hydroponics take it up unreliably. Leave urea out of the
+  collection you pass to the finder unless you want it.
+- **Sulfur may miss its target.** The second pass of the search ignores sulfur, so some recipes are far from the
+  sulfur you asked for. Compare the recipe's sulfur with the target before you use it.
+- **The EC estimate reads high**, by about 12 % for a typical nutrient solution. Do not add salt to reach it.
+
+### Added
+
 - Source water can be described by a meter reading and an optional hardness drop test, not only by a
   full laboratory analysis. A preset supplies the proportions between ions and the estimator scales
   them until the computed conductivity matches the meter, so the figures are consistent with the
@@ -28,17 +59,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `ChemicalFormula` and `FormulaComposition` in `SYT.NPKTools`.
 - `Solution.Substitutes`: salts left out of a recipe because one in it has exactly the same composition and
   price, each with the weight that would replace it. The calculator names them beside the salt it used.
-- `RecipeFinder` in `SYT.NPKTools.Recipes`: one search for macro and micro together, over the whole shelf and with
-  the source water and the acid included. When the target is out of reach it returns the closest mix instead of
-  nothing, and says how far off every element is, so a bag of complete feed counts with everything that is in it.
-  It first makes the largest miss among N, P, K, Ca and Mg as small as it can, then the sum of the misses, then
-  the distance to the sulfur target if there is one, then the weight. Every step is checked against OR-Tools.
-  An element the shelf carries only as a trace, such as the 0.3 % of magnesium in a complete feed, does not steer
-  that first step: chasing it would double the feed. It is named in `RecipeResult.OutOfReach` instead.
-  **It has no safety limits yet**: ammonium, urea, chloride and elements the target leaves out are reported but not
-  capped. The calculator still uses the previous search.
-- `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
-  and `AdjustFor` keep it. The existing search reads both as zero, as before.
 - `Solutions.NothingToAdd` tells "the water already covers this target" from "no mix reaches it". Both used to
   be an empty set, and the calculator answered the first by suggesting more salts. It speaks only for the
   elements that search covers, so when micronutrients are still short the calculator names them instead.
