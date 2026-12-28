@@ -22,13 +22,29 @@
         {
             <div class="field" style="margin-top:var(--grid-gap)">
                 <label for="acid">@T["acid.acid"]</label>
-                <select id="acid" value="@Model.AcidId" @onchange="OnAcidChanged">
+                <select id="acid" value="@(Model.AcidId ?? string.Empty)" @onchange="OnAcidChanged">
+                    <option value="">@T["acid.choose"]</option>
                     @foreach (Acid acid in Acid.All)
                     {
                         <option value="@acid.Id">@Name(acid)</option>
                     }
                 </select>
             </div>
+
+            @if (Model.ChosenAcid is not { } chosen)
+            {
+                <div class="notice info" role="status">
+                    <Icon Kind="IconKind.Info" />
+                    <span>@T["acid.unchosen"]</span>
+                </div>
+            }
+            else if (CalculatorModel.EuLimitPercent(chosen) is { } limit)
+            {
+                <div class="notice warn" role="status">
+                    <Icon Kind="IconKind.Warning" />
+                    <span>@T.Format("acid.euLimit", limit.ToString("0"))</span>
+                </div>
+            }
 
             <div class="field-grid" style="margin-top:var(--grid-gap)">
                 <div class="field">
@@ -58,6 +74,11 @@
                         <div class="label">@T.Format("acid.metric.adds", plan.NutrientSymbol)</div>
                         <div class="value">@plan.NutrientPpm.ToString("F0") <span class="unit">ppm</span></div>
                     </div>
+                </div>
+
+                <div class="notice warn">
+                    <Icon Kind="IconKind.Warning" />
+                    <span>@T["acid.safety"]</span>
                 </div>
 
                 @if (Overshoots(plan))
@@ -144,7 +165,7 @@
 
     private Task OnAcidChanged(ChangeEventArgs e)
     {
-        Model.AcidId = e.Value?.ToString() ?? Model.AcidId;
+        Model.AcidId = e.Value?.ToString() is { Length: > 0 } id ? id : null;
         return Changed.InvokeAsync();
     }
 

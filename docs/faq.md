@@ -23,6 +23,23 @@ the mix is over-constrained: every non-zero element is solved as an exact equali
 short shelf has too few degrees of freedom to hit six numbers at once. A longer shelf is the practical
 answer; a library caller can loosen `RangeFactor` instead.
 
+## Why are only some salts ticked?
+
+The page opens with calcium nitrate, potassium nitrate, MKP, magnesium sulfate, potassium sulfate and
+magnesium nitrate, and one source of each micronutrient. The search looks for the lightest mix, so with
+everything ticked it reaches for urea, which plants in hydroponics take up unreliably, and it is free to use
+potassium chloride, which is nearly half chloride. Both are in the list: tick what you own.
+
+Six salts leave less room than thirty-four. If the page says the selected salts cannot reach the target,
+hard water is the usual reason: switch acidification on, or tick another salt.
+
+A setup you changed and saved before this keeps its ticks. If urea is among them, untick it unless you want it.
+
+## The recipe has none of the iron I asked for
+
+The micronutrient fields are not worked out yet, and the page says so above them. The recipe holds
+macronutrients only, whatever you type there. Add micronutrients separately.
+
 ## The tank has more calcium (or nitrogen) than I asked for
 
 Your water already supplied it. **Fertilizer only adds** — there is no salt that removes calcium from
@@ -38,6 +55,9 @@ usually phosphoric or sulfuric depending on which element you have room for.
 
 Several honest reasons, in the order they are likely:
 
+- **The prediction reads high.** On a finished nutrient solution it comes out about 10% above the published
+  EC; [the README](../README.md#predict-what-the-ec-meter-will-say) has the three solutions behind that
+  figure. Do not add salt to reach the predicted number.
 - **A TDS meter is not an EC meter.** It measures conductivity and multiplies by a factor its
   manufacturer chose — 500 or 700 are the common ones, and Turkish irrigation literature uses 640.
   Two meters can disagree by 40% with both being right. The app shows `TDS ×500` so you know which
@@ -119,6 +139,24 @@ Tank A by default. [Eurofins' manual](https://cdnmedia.eurofins.com/european-wes
 allows either tank but fills A with the chelates, because they break down in strong acid and most of the acid
 belongs in B. Micronutrients in sulfate form stay in B, away from the calcium.
 
+## Why do I have to choose the acid, and what is the EU limit?
+
+The dose is a volume of one particular bottle. The same volume of a stronger one takes the water far below
+the pH you asked for, so the app does not guess: no acid chosen, no dose.
+
+[Regulation (EU) 2019/1148](http://data.europa.eu/eli/reg/2019/1148/oj), Annex I, keeps nitric acid above 3%
+and sulfuric acid above 15% by weight from private persons: they may not buy, keep or use it. A member state may
+license private persons up to 10% nitric and 40% sulfuric, and not above. Anybody who needs the acid for a trade,
+business or profession, farming included, is a professional user and is not covered by the ban. Phosphoric acid
+is not in that annex. This is a pointer to the rule, not legal advice.
+
+Whichever acid it is, pour it slowly into the water and never the other way round, with eye protection and
+gloves on. The International Chemical Safety Cards for
+[nitric](https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=0183&p_version=2&p_lang=en),
+[sulfuric](https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=0362&p_version=2&p_lang=en) and
+[phosphoric](https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=1008&p_version=2&p_lang=en)
+acid all say the same.
+
 ## The acid dose is less than my alkalinity. Is that a rounding error?
 
 No, it is the carbonate equilibrium. Neutralising the *whole* alkalinity would take the water to a pH
@@ -156,8 +194,8 @@ redrawn. Fixed.)
 ## Does any of this leave my browser?
 
 No. There is no server, no account and no telemetry; the whole calculation runs in the page. That is
-also why the app can be used offline once loaded, and why "sync" is a link you copy rather than a service
-you log into.
+also why "sync" is a link you copy rather than a service you log into. Opening the page still needs a
+connection: the app does not install itself for offline use.
 
 ## Why is the link so long?
 

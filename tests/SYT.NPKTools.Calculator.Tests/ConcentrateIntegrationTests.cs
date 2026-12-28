@@ -29,14 +29,15 @@ public class ConcentrateIntegrationTests
     }
 
     /// <summary>
-    /// The start screen as it opens: recipe 1 puts monocalcium phosphate beside two sulfates and dipotassium
-    /// phosphate, and 1 L of that sets as gypsum. It used to say nothing.
+    /// The whole catalogue ticked, which is how the page used to open: recipe 1 puts monocalcium phosphate
+    /// beside two sulfates and dipotassium phosphate, and 1 L of that sets as gypsum. It used to say nothing.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void Recalculate_OnTheStartScreen_WarnsAboutGypsumInTankBOfTheFirstRecipe()
+    public void Recalculate_WithEverySaltTicked_WarnsAboutGypsumInTankBOfTheFirstRecipe()
     {
-        CalculatorModel model = new();
+        CalculatorModel model = new() { TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100" };
+        model.Selected.UnionWith(model.BuiltInNames);
 
         model.Recalculate();
 

@@ -307,8 +307,20 @@ water, and increasingly high above it because ions interfere with each other as 
 quantity that decides it. Nothing is hidden behind a magic number: the one coefficient in the model comes
 from those certified standards, not from fitting to fertilizer recipes.
 
-Expect a few percent, not a meter replacement. The remaining error is not all the model's — meter
-calibration drifts and temperature compensation is itself approximate.
+**On a finished nutrient solution it reads about 10% high.** The standards above are a single salt. A feed
+also holds calcium, magnesium and sulfate, and the likely reason is that these pair up and carry less
+current than the model assumes.
+Against the greenhouse solutions in table 1.4 of a [Wageningen thesis](https://edepot.wur.nl/121235):
+
+| solution | EC in the source, mS/cm | estimate | error |
+| --- | --- | --- | --- |
+| peaty substrates, mean of analyses | 2.3 | 2.56 | +11% |
+| rock wool, tomato, recommended values | 4.0 | 4.38 | +10% |
+| rock wool, rose, recommended values | 2.2 | 2.46 | +12% |
+
+Three rows, only the first of them measured, so take it as a direction rather than a correction factor. The
+source gives ammonium for the other two as "below 0.5 mmol/L"; 0.5 was used. Do not add salt to reach the
+estimate.
 
 **Check `IsWithinValidatedRange` if you might be measuring a concentrate.** The correction is anchored on
 reference solutions up to an ionic strength of 0.1 M; a working feed sits near 0.025, but the same feed in a
@@ -605,8 +617,12 @@ app with UI assets is naturally larger than that.
 ## The calculator app
 
 `web/SYT.NPKTools.Calculator` is a Blazor WebAssembly app that puts the whole chain on one page: source
-water in, deducted from the target, the salts you actually own, every recipe that hits the target, and
-each recipe's ppm-against-target, mM, meq/L, ratios, EC, TDS and A/B concentrate with solubility checked.
+water in, deducted from the target, the salts you actually own, the recipes they make, and each recipe's
+ppm-against-target, mM, meq/L, ratios, EC, TDS and A/B concentrate with solubility checked.
+
+It opens with six ordinary macronutrient salts and one source of each micronutrient ticked. The rest of the
+catalogue, urea and potassium chloride included, is there to tick. Micronutrient targets do not change the
+recipe yet, and the page says so beside the fields.
 
 ```bash
 dotnet run --project web/SYT.NPKTools.Calculator
@@ -644,8 +660,7 @@ is a setup opened from a link while this browser remembers a different one: that
 and is not saved until you press **Keep this one**, and **Back to mine** returns to your own.
 
 The link carries the whole setup in the fragment, so copying the address *is* the transfer. It stays
-short by storing salts as positions in the catalogue and recording only the ones you unticked: a target,
-a water analysis, a concentrate volume and one excluded salt come to about 140 characters. The catalogue
+short by storing salts as positions in the catalogue and recording only the unticked ones. The catalogue
 size travels with the indices, so a link written against a different version of the library reports that
 its salt selection was dropped instead of silently selecting the wrong salts. Your own salts travel in
 the link and take the positions after the built-in ones. Pasting a link into an

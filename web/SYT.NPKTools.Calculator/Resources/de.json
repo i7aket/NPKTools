@@ -84,6 +84,10 @@
   "acid.kind.Sulfuric": "Schwefelsäure {0}%",
   "acid.enable": "Alkalinität neutralisieren — {0} meq/L",
   "acid.acid": "Säure",
+  "acid.choose": "Wählen Sie Ihre Säure",
+  "acid.unchosen": "Noch keine Säure gewählt. Es gibt keine Dosis, und die Rezepte gelten für Wasser ohne Säure.",
+  "acid.euLimit": "EU-Vorschrift: Privatpersonen dürfen diese Säure über {0}% nicht kaufen, besitzen oder verwenden (Verordnung (EU) 2019/1148, Anhang I). Wer sie für seinen Betrieb braucht, darf es.",
+  "acid.safety": "Gießen Sie die Säure ins Wasser, nie Wasser in die Säure. Tragen Sie Schutzbrille und Handschuhe.",
   "acid.waterPh": "Wasser-pH",
   "acid.targetPh": "Ziel-pH",
   "acid.metric.volume": "Säure",
@@ -104,6 +108,7 @@
   "page.title": "NPKTools — Düngerrechner",
   "target.macro.title": "Zielwert — Makro",
   "target.micro.title": "Zielwert — Mikro",
+  "target.micro.note": "Wird noch nicht berechnet. Diese Zahlen ändern das Rezept nicht, es enthält keine Mikronährstoffe: Geben Sie sie gesondert zu.",
   "target.litres": "Behälter, Liter",
   "target.asString": "Als Text",
   "target.asString.aria": "Ziel-Nährstoffprofil in ppm",
@@ -150,7 +155,7 @@
   "recipe.th.target": "Ziel",
   "recipe.th.inTank": "Im Behälter",
   "recipe.th.offBy": "Abweichung",
-  "recipe.metric.acidAdded": "Säurezugabe",
+  "recipe.metric.chargeBalance": "Ladungsbilanz",
   "recipe.metric.ions": "Ionen",
   "recipe.ecRange.lead": "EC außerhalb des Bereichs.",
   "recipe.ecRange.body": "Diese Lösung ist stärker als die Referenzlösungen, gegen die das EC-Modell geprüft wurde. Nehmen Sie den Wert daher als Rangfolge und nicht als Messung.",
@@ -175,6 +180,6 @@
     "one": "{0} Rezept — {1} L",
     "other": "{0} Rezepte — {1} L"
   },
-  "recipes.note": "Jedes davon erreicht den Zielwert. Sie unterscheiden sich in den verwendeten Salzen — wählen Sie also danach, was Sie eher ausgeben möchten, oder danach, welche Werte unten Ihnen besser gefallen.",
+  "recipes.note": "Jedes Rezept verwendet andere Salze. Alle sind auf den Zielwert für N, P, K, Ca und Mg ausgelegt. Schwefel (S) kann ihn weit verfehlen, und Mikronährstoffe sind nicht enthalten: Öffnen Sie „Im Behälter“ und prüfen Sie das vor dem Mischen. Die angezeigte EC liegt etwa 10% zu hoch, geben Sie also kein Salz zu, um sie zu erreichen.",
   "target.counterIons": "Gegenionen"
 }

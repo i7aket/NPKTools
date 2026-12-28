@@ -82,7 +82,7 @@ public sealed class CalculatorState
     [JsonPropertyName("acidEnabled")]
     public bool? AcidEnabled { get; set; }
 
-    /// <summary>The chosen acid.</summary>
+    /// <summary>The chosen acid, or null when none is.</summary>
     [JsonPropertyName("acidId")]
     public string? AcidId { get; set; }
 
@@ -176,8 +176,8 @@ public sealed class CalculatorState
             builder.Append("&w=").Append(Uri.EscapeDataString(waterPart));
         }
 
-        // The shelf is stored as what is *missing*, because a first-time visitor has everything ticked
-        // and the common case should add nothing to the link at all.
+        // The shelf is stored as what is *missing*. Links already sent are written that way, so it stays,
+        // although a first-time visitor no longer has everything ticked.
         List<string> positions = [.. catalogue, .. CustomSalts.Select(salt => salt.Name)];
         List<int> excluded = [];
         for (int index = 0; index < positions.Count; index++)
