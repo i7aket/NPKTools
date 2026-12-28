@@ -302,6 +302,19 @@ Chloride and sodium in this app.
 | pl | przeciwjon |
 | tr | ⚠ unattested in agronomy — name the ions, or `yük dengeleyici iyon` |
 
+**charge balance** — anions minus cations of the finished recipe, in meq/L. Zero for a mix of neutral salts;
+it is not an amount of acid added. None of these has been checked against a source yet.
+
+| | |
+|---|---|
+| ru | баланс зарядов |
+| uk | баланс зарядів |
+| de | Ladungsbilanz |
+| nl | ladingsbalans ⚠ |
+| es | balance de cargas ⚠ |
+| pl | bilans ładunków ⚠ |
+| tr | yük dengesi ⚠ — not `katyon-anyon dengesi`, which is the laboratory's check of an analysis |
+
 **nitrate nitrogen / ammonium nitrogen / amide nitrogen** — the three forms nitrogen arrives in. They
 behave differently at the root: ammonium acidifies, nitrate alkalises, and urea's amide nitrogen
 carries no charge at all. Never collapse them into one word.

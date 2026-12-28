@@ -84,6 +84,10 @@
   "acid.kind.Sulfuric": "Sulfuric acid {0}%",
   "acid.enable": "Neutralise the alkalinity — {0} meq/L",
   "acid.acid": "Acid",
+  "acid.choose": "Choose the bottle you have",
+  "acid.unchosen": "No acid chosen yet. There is no dose, and the recipes are for water without acid.",
+  "acid.euLimit": "EU rule: private persons may not buy, keep or use this acid above {0}% (Regulation (EU) 2019/1148, Annex I). Growers who need it for their business may.",
+  "acid.safety": "Pour the acid into the water, never water into the acid. Wear goggles and gloves.",
   "acid.waterPh": "Water pH",
   "acid.targetPh": "Target pH",
   "acid.metric.volume": "Acid",
@@ -104,6 +108,7 @@
   "page.title": "NPKTools — fertilizer calculator",
   "target.macro.title": "Target — macro",
   "target.micro.title": "Target — micro",
+  "target.micro.note": "Not worked out yet. These numbers do not change the recipe and it contains no micronutrients: add them separately.",
   "target.litres": "Reservoir, litres",
   "target.asString": "As a string",
   "target.asString.aria": "Target nutrient profile in ppm",
@@ -150,7 +155,7 @@
   "recipe.th.target": "Target",
   "recipe.th.inTank": "In tank",
   "recipe.th.offBy": "Off by",
-  "recipe.metric.acidAdded": "Acid added",
+  "recipe.metric.chargeBalance": "Charge balance",
   "recipe.metric.ions": "Ions",
   "recipe.ecRange.lead": "EC out of range.",
   "recipe.ecRange.body": "This solution is stronger than the reference solutions the EC model was checked against, so treat the figure as an ordering rather than a measurement.",
@@ -175,6 +180,6 @@
     "one": "{0} recipe — {1} L",
     "other": "{0} recipes — {1} L"
   },
-  "recipes.note": "Every one of these hits the target. They differ in which salts they use, so pick by what you would rather spend, or by which figures below you prefer.",
+  "recipes.note": "Each recipe uses different salts. All aim at the target for N, P, K, Ca and Mg. Sulfur (S) can miss it by a lot, and micronutrients are not included: open “In the reservoir” and check before you mix. The EC shown reads about 10% too high, so do not add salt to reach it.",
   "target.counterIons": "Counter-ions"
 }

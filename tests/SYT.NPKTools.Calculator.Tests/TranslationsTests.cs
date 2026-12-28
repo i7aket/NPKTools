@@ -317,4 +317,38 @@ public class TranslationsTests
                 because: language.Tag);
         }
     }
+
+    /// <summary>
+    /// The EU limit is a number that comes from the model, so a translation that wrote its own, or lost the
+    /// regulation it can be looked up under, would say something nobody checked.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EuLimit_InEveryLanguage_TakesTheLimitAndNamesTheRegulation()
+    {
+        Translations t = new();
+
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            t["acid.euLimit"].Should().Contain("{0}", because: language.Tag).And.Contain("2019/1148", because: language.Tag);
+        }
+    }
+
+    /// <summary>
+    /// The note above the recipes used to promise that every one of them hits the target. It says what to
+    /// check instead, and that the EC beside them reads high.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RecipesNote_InEveryLanguage_WarnsAboutSulfurAndEc()
+    {
+        Translations t = new();
+
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            t["recipes.note"].Should().Contain("(S)", because: language.Tag).And.Contain("EC", because: language.Tag);
+        }
+    }
 }

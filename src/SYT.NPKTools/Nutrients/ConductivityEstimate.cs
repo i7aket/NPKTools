@@ -21,9 +21,10 @@ namespace SYT.NPKTools.Nutrients;
 /// and 0.01 M, which bracket the ionic strength of a real feed.
 /// </para>
 /// <para>
-/// Expect to be within a few percent of a meter, not to replace it. The remaining error is not the model's
-/// alone: the source water's bicarbonate conducts and is not modelled here, meter calibration drifts, and
-/// temperature compensation is itself approximate.
+/// A finished nutrient solution is another matter: there the figure reads about 10% high, probably because calcium,
+/// magnesium and sulfate pair up and carry less current than their separate ions. That is from three
+/// greenhouse solutions in table 1.4 of Wageningen thesis 121235, only one of them measured, so it is a
+/// direction rather than a correction factor. Do not add salt to reach this figure.
 /// </para>
 /// <para>
 /// <b>What is left out.</b> The same ions <see cref="IonBalance"/> excludes, for the same reasons.

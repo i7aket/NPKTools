@@ -33,17 +33,37 @@ public sealed class CalculatorModel
                 .OrderBy(f => f.Name.Value, StringComparer.Ordinal)
         ];
 
-        // A shelf nobody has edited yet is the whole catalogue: the calculator should produce an
-        // answer on first load rather than an empty state that has to be configured first.
-        foreach (Fertilizer salt in _builtIns)
-        {
-            Selected.Add(salt.Name.Value);
-        }
-
         // Seeded through the setter so the starter target is written once, in the format the parser
-        // and the transport share, rather than duplicated as a field initialiser.
-        TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100";
+        // and the transport share, rather than duplicated as a field initialiser. No sulfur in it: the
+        // search cannot take sulfur as "whatever comes" yet, and asking for a figure the usual salts miss
+        // would open the page on a deviation.
+        TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 L=100";
     }
+
+    /// <summary>
+    /// What is ticked before anybody has chosen: the six ordinary macronutrient salts and one ordinary
+    /// source of each micronutrient. Everything else is on offer, unticked.
+    /// </summary>
+    /// <remarks>
+    /// The search minimises weight, so with the whole catalogue ticked it reaches for urea, which plants in
+    /// hydroponics take up unreliably, and is free to use potassium chloride, which is nearly half chloride.
+    /// Those are the grower's to add rather than ours.
+    /// </remarks>
+    private static readonly string[] UsualSalts =
+    [
+        "Calcium Nitrate Tetrahydrate",
+        "Potassium Nitrate",
+        "Potassium Dihydrogen Phosphate (MKP)",
+        "Magnesium Sulfate Heptahydrate (MGS)",
+        "Potassium Sulfate (SOP)",
+        "Magnesium Nitrate Hexahydrate (MAG)",
+        "EDTA Fe13%",
+        "Manganese Sulfate Monohydrate",
+        "Zinc Sulfate Monohydrate",
+        "Copper Sulfate Pentahydrate",
+        "Boric Acid",
+        "Sodium Molybdate Dihydrate",
+    ];
 
     private readonly IReadOnlyList<Fertilizer> _builtIns;
     private readonly List<CustomSalt> _customSalts = [];
@@ -109,7 +129,7 @@ public sealed class CalculatorModel
     }
 
     /// <summary>Names of the salts the grower says they have.</summary>
-    public HashSet<string> Selected { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Selected { get; } = new(UsualSalts, StringComparer.Ordinal);
 
     /// <summary>The target, element by element, in ppm. Keyed by symbol.</summary>
     /// <remarks>
@@ -246,8 +266,37 @@ public sealed class CalculatorModel
     /// <summary>Whether the water is being acidified.</summary>
     public bool AcidEnabled { get; set; }
 
-    /// <summary>The chosen acid, by <see cref="Nutrients.Acid.Id"/>.</summary>
-    public string AcidId { get; set; } = Nutrients.Acid.Nitric60.Id;
+    /// <summary>The chosen acid, by <see cref="Nutrients.Acid.Id"/>, or null until the grower picks one.</summary>
+    public string? AcidId { get; set; }
+
+    /// <summary>
+    /// The acid behind <see cref="AcidId"/>, or null when none is chosen or this version does not know it.
+    /// </summary>
+    /// <remarks>
+    /// Never a stand-in. The dose is a volume of one particular bottle, and a guessed strength is a wrong dose.
+    /// </remarks>
+    public Acid? ChosenAcid => Nutrients.Acid.All.FirstOrDefault(a => a.Id == AcidId);
+
+    /// <summary>
+    /// The strength above which the EU keeps an acid from private persons, when this one is over it.
+    /// </summary>
+    /// <param name="acid">The acid.</param>
+    /// <returns>The limit in percent by weight, or null when the acid is not restricted.</returns>
+    /// <remarks>
+    /// Regulation (EU) 2019/1148, Annex I, column 2: nitric acid 3% w/w, sulfuric acid 15% w/w. Read in the
+    /// consolidated text of 11.07.2019. Phosphoric acid is not in the annex.
+    /// </remarks>
+    public static double? EuLimitPercent(Acid acid)
+    {
+        ArgumentNullException.ThrowIfNull(acid);
+
+        return acid.Kind switch
+        {
+            AcidKind.Nitric when acid.PercentByWeight > 3 => 3,
+            AcidKind.Sulfuric when acid.PercentByWeight > 15 => 15,
+            _ => null,
+        };
+    }
 
     /// <summary>The pH to bring the solution to.</summary>
     public double TargetPh { get; set; } = 5.8;
@@ -453,11 +502,8 @@ public sealed class CalculatorModel
             return;
         }
 
-        if (AcidEnabled && Alkalinity > 0)
+        if (AcidEnabled && Alkalinity > 0 && ChosenAcid is { } acid)
         {
-            Nutrients.Acid acid = Nutrients.Acid.All.FirstOrDefault(a => a.Id == AcidId)
-                ?? Nutrients.Acid.Nitric60;
-
             Acid = AcidDose.Calculate(Alkalinity, WaterPh, TargetPh, acid, Liters);
             _effectiveWater = WithNutrient(WaterProfile, Acid.NutrientSymbol, Acid.NutrientPpm);
         }
@@ -536,6 +582,12 @@ public sealed class CalculatorModel
     /// </remarks>
     public bool IsSharedLink { get; set; }
 
+    // What versions before the short shelf stored on a first visit, the whole catalogue ticked, with
+    // nothing touched by anybody.
+    private const string OldStartScreen =
+        "v=2&t=N%3D150%20P%3D50%20K%3D210%20Ca%3D160%20Mg%3D50%20S%3D65%20L%3D100&n=34&c=1"
+        + "&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6";
+
     /// <summary>
     /// Opens what the address and this browser carry, and works out whose setup it is.
     /// </summary>
@@ -549,9 +601,17 @@ public sealed class CalculatorModel
     public bool Open(string? fragment, CalculatorState? saved)
     {
         (CalculatorState? link, bool saltsUsable) = CalculatorState.FromFragment(fragment, BuiltInNames);
+        string? opened = link?.ToFragment(BuiltInNames);
+        string? draft = saved?.ToFragment(BuiltInNames);
 
-        IsSharedLink = link is not null && saved is not null
-            && link.ToFragment(BuiltInNames) != saved.ToFragment(BuiltInNames);
+        // Nobody chose that shelf, so there is no draft in it to keep. A tab reloaded on it says the same.
+        if (draft == OldStartScreen)
+        {
+            saved = null;
+            link = opened == draft ? null : link;
+        }
+
+        IsSharedLink = link is not null && saved is not null && opened != draft;
 
         if ((IsSharedLink ? link : saved ?? link) is { } state)
         {
@@ -637,8 +697,8 @@ public sealed class CalculatorModel
             ? mode
             : Water.Values.Any(value => value > 0) ? WaterInputMode.Analysis : WaterInputMode.Osmosis;
 
-        // An unknown preset or acid is dropped rather than accepted, the same way an unknown salt name
-        // is: a stale file must not introduce something this version does not have.
+        // An unknown preset is dropped rather than accepted, the same way an unknown salt name is: a stale
+        // file must not introduce something this version does not have.
         if (state.WaterPresetId is not null && WaterPreset.All.Any(p => p.Id == state.WaterPresetId))
         {
             WaterPresetId = state.WaterPresetId;
@@ -650,10 +710,11 @@ public sealed class CalculatorModel
         WaterKh = state.WaterKh;
 
         AcidEnabled = state.AcidEnabled ?? false;
-        if (state.AcidId is not null && Nutrients.Acid.All.Any(a => a.Id == state.AcidId))
-        {
-            AcidId = state.AcidId;
-        }
+
+        // An acid that is not in use is not a choice: every link and file written before this version names
+        // nitric 60%, picked or not. An unknown one is no acid at all, never the one that was here before.
+        AcidId = AcidEnabled ? state.AcidId : null;
+        AcidId = ChosenAcid?.Id;
 
         TargetPh = state.TargetPh ?? 5.8;
         WaterPh = state.WaterPh ?? 7.6;

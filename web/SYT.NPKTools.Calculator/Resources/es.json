@@ -84,6 +84,10 @@
   "acid.kind.Sulfuric": "Ácido sulfúrico al {0}%",
   "acid.enable": "Neutralizar los bicarbonatos — {0} meq/L",
   "acid.acid": "Ácido",
+  "acid.choose": "Elija el ácido que tiene",
+  "acid.unchosen": "Aún no ha elegido ningún ácido. No hay dosis y las recetas son para agua sin ácido.",
+  "acid.euLimit": "Norma de la UE: los particulares no pueden comprar, poseer ni utilizar este ácido por encima del {0}% (Reglamento (UE) 2019/1148, anexo I). Quien lo necesita para su explotación sí puede.",
+  "acid.safety": "Vierta el ácido en el agua, nunca el agua en el ácido. Use gafas de protección y guantes.",
   "acid.waterPh": "pH del agua",
   "acid.targetPh": "pH objetivo",
   "acid.metric.volume": "Ácido",
@@ -104,6 +108,7 @@
   "page.title": "NPKTools — calculadora de fertilizantes",
   "target.macro.title": "Perfil objetivo — macro",
   "target.micro.title": "Perfil objetivo — micro",
+  "target.micro.note": "Todavía no se calcula. Estos números no cambian la receta, que no contiene micronutrientes: añádalos aparte.",
   "target.litres": "Depósito, litros",
   "target.asString": "Como texto",
   "target.asString.aria": "Perfil objetivo de nutrientes en ppm",
@@ -150,7 +155,7 @@
   "recipe.th.target": "Objetivo",
   "recipe.th.inTank": "En depósito",
   "recipe.th.offBy": "Desvío",
-  "recipe.metric.acidAdded": "Ácido añadido",
+  "recipe.metric.chargeBalance": "Balance de cargas",
   "recipe.metric.ions": "Iones",
   "recipe.ecRange.lead": "EC fuera de rango.",
   "recipe.ecRange.body": "Esta solución está más concentrada que las soluciones de referencia con las que se comprobó el modelo de EC, así que tome la cifra como una ordenación y no como una medida.",
@@ -175,6 +180,6 @@
     "one": "{0} receta — {1} L",
     "other": "{0} recetas — {1} L"
   },
-  "recipes.note": "Todas alcanzan el objetivo. Se diferencian en las sales que emplean, así que elija por lo que prefiera gastar, o por las cifras de abajo que le convengan más.",
+  "recipes.note": "Cada receta emplea sales distintas. Todas buscan el objetivo de N, P, K, Ca y Mg. El azufre (S) puede desviarse mucho y no se incluyen micronutrientes: abra «En el depósito» y compruébelo antes de mezclar. La EC que se muestra sale alrededor de un 10% alta, así que no añada sales para alcanzarla.",
   "target.counterIons": "Contraiones"
 }
