@@ -238,6 +238,7 @@ public class TranslationsTests
         Translations t = new();
         IReadOnlyList<Fertilizer> salts = new CalculatorModel().Catalogue;
 
+        t.KeysFor(Language.Default).Should().Contain(salts.Select(salt => $"salt.name.{salt.CatalogueId}"));
         salts.Should().OnlyContain(salt => t.Salt(salt) == salt.Name.Value);
 
         foreach (Language language in Language.All)

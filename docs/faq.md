@@ -10,18 +10,49 @@ address bar**: it carries the whole setup, so the problem is reproducible exactl
 
 Two different failures wear the same words, and the message tells you which one you have.
 
-**"Nothing on the shelf supplies X."** Nothing you ticked contains that element, so a target asking for
-it cannot be met. Tick a source. Worth knowing how literal this is not: the element is *reported*, not
-enforced — a shelf with no magnesium will still solve a target whose magnesium is zero — so the message
-appears when the search found nothing and there is also a gap worth naming.
+**"Nothing on the shelf supplies X."** Nothing you ticked contains what is still missing, so there is nothing to
+weigh. Tick a source.
 
-**"The selected salts cannot reach this target."** Everything asked for is available somewhere on the
-shelf, but no mix lands inside tolerance. Two causes, in order of likelihood. The target may be
-internally impossible with those salts: potassium nitrate carries nitrogen with its potassium, so high
-potassium with low nitrogen needs a potassium source that is not a nitrate — add potassium sulfate. Or
-the mix is over-constrained: every non-zero element is solved as an exact equality by default, and a
-short shelf has too few degrees of freedom to hit six numbers at once. A longer shelf is the practical
-answer; a library caller can loosen `RangeFactor` instead.
+**"The selected salts cannot reach this target."** They carry what is missing, but any amount of them would take the
+solution further from the target than leaving them out.
+
+Both are rare. A shelf that comes near gives a recipe marked **Approximate** instead.
+
+## What does "Approximate: largest miss 8.8%" mean?
+
+Your salts cannot hit every number at once, so this is the closest they come, and 8.8% is how far the worst of
+nitrogen, phosphorus, potassium, calcium and magnesium is from what you asked. The table beside the weights shows
+every element. Potassium nitrate, for one, carries nitrogen with its potassium: a target high in potassium and low
+in nitrogen needs a potassium source that is not a nitrate.
+
+If one more bag would help, the page names it. It tries the usual salts you have not ticked, one at a time, and says
+whether that bag makes the recipe exact or only closer. Urea and potassium chloride are never suggested.
+
+"Exact" means every element within half a percent.
+
+## What is the difference between an empty field and a zero?
+
+Empty is "auto": nothing is weighed for the sake of that element, and the recipe shows how much of it comes along.
+Sulfur is the usual case. Zero keeps out every salt that contains the element, so with a zero for sulfur there is no
+magnesium sulfate in the recipe.
+
+## Why does it want me to make a stock bottle?
+
+Because 10 L of solution with 0.05 ppm of copper take 2 mg of copper sulfate, and kitchen scales cannot show that. A portion is
+sent to a bottle when it is under ten steps of your scales, where rounding to a step could be more than 5% off. Set the
+step of your scales beside the reservoir volume. Ten steps is our guideline, not a published rule.
+
+You make a litre of stock and add 1 mL of it per litre of solution. That is the recipe of Hoagland and Arnon,
+[*The Water-Culture Method for Growing Plants without Soil*](https://archive.org/details/watercultureme3450hoag),
+1950, page 31: boric acid, manganese chloride, zinc sulfate, copper sulfate and molybdic acid together in a litre,
+and "add 1 cc of this solution for each liter of nutrient solution". Iron is a separate solution there, and has its
+own bottle here: the [Eurofins manual](https://cdnmedia.eurofins.com/european-west/media/953249/160825_manual_nutrient_solutions_digital_en.pdf)
+says an iron chelate stands a narrower range of pH beside unchelated manganese, zinc and copper.
+
+What is ours and has no source: manganese as sulfate instead of chloride and molybdenum as sodium molybdate instead
+of the acid in that one bottle, and at most 50 g of a salt in a litre. Nobody here has mixed and stored these bottles,
+so the page does not say how long they keep. Do not use one that is cloudy, has sediment or did not dissolve. Any other
+salt, borax included, gets a bottle to itself. A bottle fits one target, one water and one set of salts.
 
 ## Why are only some salts ticked?
 
@@ -30,8 +61,8 @@ magnesium nitrate, and one source of each micronutrient. The search looks for th
 everything ticked it reaches for urea, which plants in hydroponics take up unreliably, and it is free to use
 potassium chloride, which is nearly half chloride. Both are in the list: tick what you own.
 
-Six salts leave less room than the whole list. If the page says the selected salts cannot reach the target,
-hard water is the usual reason: switch acidification on, or tick another salt.
+Six salts leave less room than the whole list. If the recipe turns approximate, hard water is the usual reason: switch
+acidification on, or tick the salt the page suggests.
 
 A setup you changed and saved before this keeps its ticks. If urea is among them, untick it unless you want it.
 
@@ -46,10 +77,18 @@ The figures in a salt's name are the ones to compare with your label, for phosph
 too. When yours differs, add it as your own salt. Fe-DTPA and Fe-EDDHA products may bring some sodium that the
 page does not count, because the source for them gives no figure.
 
-## The recipe has none of the iron I asked for
+## "Not in this solution at all: Fe, Mn, Zn, Cu, B, Mo"
 
-The micronutrient fields are not worked out yet, and the page says so above them. The recipe holds
-macronutrients only, whatever you type there. Add micronutrients separately.
+The starting target names the macronutrients only, and the recipe weighs what the target names. Plants need these six
+as well. Open **Micronutrients** under the target and type what your crop needs, or feed them separately. Chlorine and
+nickel are essential too, in amounts we expect the water and the impurities of the salts to bring. That is a guideline
+of ours without a source, and the page does not list them.
+
+## "B: 10 ppm, more than the 1 ppm advised"
+
+The recipe gives what you asked for and says when that can harm plants. The limits, and where each comes from, are in
+[the API reference](api-reference.md#safety-limits). Ammonium with urea, and chloride, are held under their limits
+by the search itself, unless the water is over them already.
 
 ## The tank has more calcium (or nitrogen) than I asked for
 

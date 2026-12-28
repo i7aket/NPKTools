@@ -21,8 +21,21 @@ public class RecipeModelTests
     }
 
     /// <summary>
-    /// The bag that supplies what is missing altogether comes before one that only trims the largest miss.
+    /// With two elements nothing supplies, either bag leaves the largest miss at 100 %. It is worth buying all the same.
     /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Advice_ForTwoElementsNothingSupplies_StillNamesOneBag()
+    {
+        CalculatorModel model = With(
+            "N=150 P=50 K=210 Ca=160 Mg=50 Fe=2 Mo=0.05 L=100",
+            "calcium-nitrate-greenhouse", "potassium-nitrate", "monopotassium-phosphate", "magnesium-sulfate", "potassium-sulfate", "magnesium-nitrate");
+
+        model.Advice!.Salt.CatalogueId.Should().BeOneOf("iron-edta", "sodium-molybdate");
+        model.Advice.MakesExact.Should().BeFalse();
+    }
+
+    /// <summary>The one bag that completes the shelf is said to do so.</summary>
     [Fact]
     [Trait("Category", "Unit")]
     public void Advice_ForAnElementNothingSupplies_NamesItsSource()
@@ -41,6 +54,7 @@ public class RecipeModelTests
     public void Advice_WhereNoSaltHelps_IsNone()
     {
         CalculatorModel model = new() { TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 Se=0.01 L=100" };
+        model.Selected.Remove("Copper Sulfate Pentahydrate").Should().BeTrue();
         model.Recalculate();
 
         model.UncoveredElements.Should().Equal("Se");
