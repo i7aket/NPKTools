@@ -186,6 +186,38 @@ public class FertilizerOptimizationServiceTests
     }
 
     /// <summary>
+    /// A recipe that misses the sulfur it was asked for is not a solution. The search used to add some that ignored
+    /// it: here 7 of 11, down to 4.5 ppm for a target of 60.
+    /// </summary>
+    /// <param name="sulfur">The sulfur asked for, in ppm. Zero is a target too.</param>
+    [Theory]
+    [InlineData(60)]
+    [InlineData(0)]
+    [Trait("Category", "Integration")]
+    public void FindMacroSolutions_WithASulfurTarget_MeetsItInEverySolution(double sulfur)
+    {
+        Solutions found = FertilizerOptimizationService.FindMacroSolutions(new PpmTargetParser().Parse(
+            FormattableString.Invariant($"N=150 P=50 K=200 Ca=100 Mg=50 S={sulfur} L=100")));
+
+        Assert.True(sulfur == 0 || found.Count > 0);
+        Assert.All(found, solution => Assert.Equal(sulfur, Calc.CalculatePpm(solution, solution.WaterLiters).Sulfur.Value, 0.01));
+    }
+
+    /// <summary>
+    /// A target that says nothing about sulfur takes what comes with the magnesium and the potassium.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void FindMacroSolutions_WithoutASulfurTarget_LeavesSulfurOpen()
+    {
+        Solutions found = FertilizerOptimizationService.FindMacroSolutions(
+            new PpmTargetParser().Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100"));
+
+        Assert.NotEmpty(found);
+        Assert.Contains(found, solution => Calc.CalculatePpm(solution, solution.WaterLiters).Sulfur.Value > 50);
+    }
+
+    /// <summary>
     /// An EDTA chelate brings sodium with its metal, and the tank reports it: 5.46 parts for 13.262 of iron.
     /// </summary>
     [Fact]

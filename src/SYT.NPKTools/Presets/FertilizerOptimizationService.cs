@@ -1,5 +1,6 @@
 using System.Text;
 using SYT.NPKTools.Fertilizers;
+using SYT.NPKTools.Internal;
 using SYT.NPKTools.Nutrients;
 using SYT.NPKTools.Optimization;
 
@@ -16,16 +17,16 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
     private readonly IFertilizerBundleRepository _fertilizerBundleRepository;
 
     /// <summary>
-    /// Precision settings for the macronutrient search, honouring the sulfur target.
+    /// Precision settings for the macronutrient search, when the target names sulfur.
     /// </summary>
     private static readonly SolutionFinderSettings MacroSettings = new SolutionFinderSettingsBuilder()
         .AddN(1).AddP(1).AddK(1).AddCa(1).AddMg(1).AddS(1).AddCl(1)
         .Build();
 
     /// <summary>
-    /// The same search with sulfur left unconstrained, which widens the set of feasible mixes.
+    /// The same with sulfur left to come along, for a target that says nothing about it.
     /// </summary>
-    private static readonly SolutionFinderSettings MacroSettingsWithoutSulfur = new SolutionFinderSettingsBuilder()
+    private static readonly SolutionFinderSettings MacroSettingsSulfurOpen = new SolutionFinderSettingsBuilder()
         .AddN(1).AddP(1).AddK(1).AddCa(1).AddMg(1).AddCl(1)
         .Build();
 
@@ -56,8 +57,7 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
 
     /// <summary>
     /// Finds optimization solutions for macro nutrients based on the given target ppm values.
-    /// The search runs twice — once honouring the sulfur target and once ignoring it — and the
-    /// combined results are de-duplicated.
+    /// Every solution meets the sulfur target. Without one, in <see cref="PpmTarget.Unset"/>, sulfur is left open.
     /// </summary>
     /// <param name="target">The target ppm values for macro nutrients.</param>
     /// <param name="cancellationToken">Token used to cancel the search.</param>
@@ -73,18 +73,10 @@ public sealed class FertilizerOptimizationService : IFertilizerOptimizationServi
 
         IReadOnlyList<IReadOnlyList<Fertilizer>> bundle = _fertilizerBundleRepository.Macro();
 
-        // "Nothing to add" is only ever read from the pass that honours sulfur. The other one ignores it, so it
-        // would call a target of sulfur alone already met.
-        List<Solution> found = Solve(bundle, MacroSettings, target, cancellationToken);
-        if (NeedsNothing(found))
-        {
-            return NothingToAdd;
-        }
+        SolutionFinderSettings settings = target.Unset.Contains(Names.S) ? MacroSettingsSulfurOpen : MacroSettings;
+        List<Solution> found = Solve(bundle, settings, target, cancellationToken);
 
-        found.AddRange(Solve(bundle, MacroSettingsWithoutSulfur, target, cancellationToken)
-            .Where(solution => solution.Count > 0));
-
-        return Distinct(found);
+        return NeedsNothing(found) ? NothingToAdd : Distinct(found);
     }
 
     /// <summary>

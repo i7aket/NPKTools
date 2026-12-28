@@ -52,8 +52,8 @@ public class NpkToolsFactoryTests
 
         NpkTools.CreateOptimizationService(custom).FindMacroSolutions(Target());
 
-        // 18 macro bundles, solved once honouring the sulfur target and once ignoring it.
-        Assert.Equal(36, custom.CallCount);
+        // 18 macro bundles, each solved once.
+        Assert.Equal(18, custom.CallCount);
     }
 
     [Fact]

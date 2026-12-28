@@ -42,6 +42,94 @@ public class DocumentedExamplesTests
         Solution recipe = recipes[0];
         recipe.WaterLiters.Should().Be(100);
         recipe.Should().OnlyContain(salt => salt.Weight.Value > 0);
+
+        IPpmCalculationService calculator = NpkTools.CreatePpmCalculator();
+        recipes.Should().OnlyContain(
+            each => Math.Abs(calculator.CalculatePpm(each, each.WaterLiters).Sulfur.Value - 65) < 0.1,
+            because: "every recipe hits the target, sulfur included");
+    }
+
+    // The shelf of the README and of the ready-made targets, which is what the calculator opens with.
+    private static IReadOnlyList<Fertilizer> UsualShelf() => new FertilizerCollectionBuilder()
+        .CalciumNitrateGreenhouse().PotassiumNitrate().Mkp().MagnesiumSulfate().Sop().Mag()
+        .IronEdta().ManganeseSulfate().ZincSulfate().CopperSulfate().BoricAcid().SodiumMolybdate()
+        .Build();
+
+    /// <summary>
+    /// The quick start in the README, with the weights printed there.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheReadmeQuickStart()
+    {
+        RecipeResult result = RecipeFinder.Find(new RecipeRequest
+        {
+            Target = NpkTools.CreateTargetParser().Parse(
+                "N=150 P=50 K=210 Ca=160 Mg=50 Fe=1.4 Mn=0.55 Zn=0.33 B=0.33 Cu=0.05 Mo=0.05 L=100"),
+            Fertilizers = UsualShelf(),
+        });
+
+        Recipe recipe = result.Recipes[0];
+        recipe.Status.Should().Be(RecipeStatus.Exact);
+        recipe.Warnings.Should().BeEmpty();
+        recipe.InTank.Sulfur.Value.Should().BeApproximately(104.4, 0.05);
+        recipe.InTank.EstimateConductivity().MilliSiemensPerCm.Should().BeApproximately(1.97, 0.005);
+
+        recipe.Mix.ToDictionary(salt => salt.CatalogueId!, salt => Math.Round(salt.Weight.Value, 3)).Should().Equal(
+            new Dictionary<string, double>
+            {
+                ["calcium-nitrate-greenhouse"] = 84.210,
+                ["magnesium-sulfate"] = 33.572,
+                ["monopotassium-phosphate"] = 21.967,
+                ["potassium-sulfate"] = 32.732,
+                ["magnesium-nitrate"] = 17.823,
+                ["iron-edta"] = 1.056,
+                ["manganese-sulfate"] = 0.169,
+                ["zinc-sulfate"] = 0.091,
+                ["copper-sulfate"] = 0.020,
+                ["boric-acid"] = 0.189,
+                ["sodium-molybdate"] = 0.013,
+            });
+    }
+
+    /// <summary>
+    /// Every ready-made target comes out exactly, from ordinary bags in pure water.
+    /// </summary>
+    /// <remarks>
+    /// Checked on what the weights give rather than on the status alone, within a tenth of a percent.
+    /// </remarks>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_AReadyMadeTarget()
+    {
+        foreach (TargetPreset preset in TargetPreset.All)
+        {
+            RecipeResult result = RecipeFinder.Find(new RecipeRequest
+            {
+                Target = NpkTools.CreateTargetParser().Parse($"{preset.Elements} L=100"),
+                Fertilizers = UsualShelf(),
+            });
+
+            Recipe recipe = result.Recipes[0];
+            recipe.Status.Should().Be(RecipeStatus.Exact, because: preset.Id);
+            recipe.Warnings.Should().BeEmpty(because: preset.Id);
+
+            Ppm inTank = NpkTools.CreatePpmCalculator().CalculatePpm(recipe.Mix, recipe.Mix.WaterLiters);
+            PpmTarget target = NpkTools.CreateTargetParser().Parse(preset.Elements);
+            foreach ((double actual, double asked) in new[]
+                     {
+                         (inTank.Nitrogen.Value, target.N.Value), (inTank.Phosphorus.Value, target.P.Value),
+                         (inTank.Potassium.Value, target.K.Value), (inTank.Calcium.Value, target.Ca.Value),
+                         (inTank.Magnesium.Value, target.Mg.Value), (inTank.Iron.Value, target.Fe.Value),
+                         (inTank.Manganese.Value, target.Mn.Value), (inTank.Zinc.Value, target.Zn.Value),
+                         (inTank.Boron.Value, target.B.Value), (inTank.Copper.Value, target.Cu.Value),
+                         (inTank.Molybdenum.Value, target.Mo.Value),
+                     })
+            {
+                asked.Should().BePositive(because: $"{preset.Id} names every nutrient a plant dies without, but sulfur");
+                actual.Should().BeApproximately(asked, asked * 0.001, because: preset.Id);
+            }
+        }
     }
 
     /// <summary>
@@ -153,13 +241,18 @@ public class DocumentedExamplesTests
                 .AddNo3(17.5).AddNh4(17.5).Build(),
         ];
 
-        IFertilizerOptimizationService optimizer = NpkTools.CreateOptimizationService(shelf);
-        PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100");
+        PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 L=100");
 
-        Solutions recipes = optimizer.FindMacroSolutions(target);
+        Solutions Recipes(int salts, PpmTarget wanted) =>
+            NpkTools.CreateOptimizationService(shelf[..salts]).FindMacroSolutions(wanted);
 
-        recipes.Should().NotBeEmpty();
-        recipes[0].Select(salt => salt.Name.Value).Should().BeSubsetOf(shelf.Select(s => s.Name.Value));
+        Recipes(4, target).Should().BeEmpty();
+        Recipes(5, target).Should().HaveCount(1);
+        Recipes(6, target).Should().HaveCount(2);
+        Recipes(6, target)[0].Select(salt => salt.Name.Value).Should().BeSubsetOf(shelf.Select(s => s.Name.Value));
+
+        Recipes(6, NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100"))
+            .Should().BeEmpty(because: "the sixth figure asks for more than six bags can balance");
     }
 
     /// <summary>

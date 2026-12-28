@@ -54,7 +54,8 @@ public class StartScreenTests
 
     /// <summary>
     /// No recipe on the start screen brings urea or chloride, every one lands on the five elements the
-    /// target names, and none leaves the plant without sulfur although the target does not mention it.
+    /// target names, and none leaves the plant without sulfur although the target does not mention it. Nor without
+    /// iron or any other micronutrient: the first recipe somebody sees has to be one they can grow with.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
@@ -64,7 +65,7 @@ public class StartScreenTests
 
         model.Recalculate();
 
-        model.TargetText.Should().Be("N=150 P=50 K=210 Ca=160 Mg=50 L=100");
+        model.TargetText.Should().Be("N=150 P=50 K=210 Ca=160 Mg=50 Fe=1.4 Cu=0.05 Mn=0.55 Zn=0.33 B=0.33 Mo=0.05 L=100");
         model.Recipes.Should().NotBeEmpty(because: model.Error);
         foreach (RecipeView recipe in model.Recipes)
         {
@@ -77,6 +78,7 @@ public class StartScreenTests
             recipe.InTank.Calcium.Value.Should().BeApproximately(160, 1.6);
             recipe.InTank.Magnesium.Value.Should().BeApproximately(50, 0.5);
             recipe.InTank.Sulfur.Value.Should().BeGreaterThan(20);
+            recipe.Absent.Should().BeEmpty();
             recipe.Concentrate!.HasWarnings.Should().BeFalse();
         }
     }

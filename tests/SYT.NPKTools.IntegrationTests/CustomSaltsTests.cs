@@ -36,8 +36,9 @@ public class CustomSaltsTests
             .AddNo3(10.93).AddMgNonChelated(9.48).Build(),
     ];
 
+    // No sulfur in it: naming all six leaves these six salts no exact mix at all.
     private static PpmTarget Target() => new PpmTargetBuilder()
-        .AddN(150).AddP(50).AddK(210).AddCa(160).AddMg(50).AddS(65).AddLiters(100)
+        .AddN(150).AddP(50).AddK(210).AddCa(160).AddMg(50).AddLiters(100)
         .Build();
 
     /// <summary>
@@ -227,8 +228,8 @@ public class CustomSaltsTests
     }
 
     /// <summary>
-    /// A target of sulfur alone, with no salt that brings only sulfur, is out of reach. The search also runs
-    /// with sulfur ignored, and that pass sees nothing left to supply — which must not read as "covered".
+    /// A target of sulfur alone, with no salt that brings only sulfur, is out of reach. That must not read as
+    /// "covered" because nothing else is asked for.
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]

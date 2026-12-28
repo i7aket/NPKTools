@@ -27,10 +27,7 @@ public sealed class CalculatorModel
         Selected =
             [.. _builtIns.Where(f => UsualSalts.Contains(f.CatalogueId)).Select(f => f.Name.Value)];
 
-        // Seeded through the setter so the starter target is written once, in the format the parser
-        // and the transport share, rather than duplicated as a field initialiser. No sulfur in it: it comes
-        // along with the magnesium and the potassium, and the recipe shows how much.
-        TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 L=100";
+        ChoosePreset(TargetPreset.Starter.Id);
     }
 
     /// <summary>
@@ -211,6 +208,25 @@ public sealed class CalculatorModel
 
     private static string Format(double value) =>
         value.ToString("0.####", CultureInfo.InvariantCulture);
+
+    /// <summary>The ready-made target the fields hold, or null when they hold anything else.</summary>
+    /// <remarks>Read off the fields, so a link needs nothing new and an edited preset stops passing for one.</remarks>
+    public TargetPreset? ChosenPreset => TargetPreset.All.FirstOrDefault(preset =>
+    {
+        PpmTarget target = _parser.Parse(preset.Elements);
+        return ElementGroups.All.All(symbol =>
+            TargetFields[symbol] == (target.Unset.Contains(symbol) ? null : ValueOf(target, symbol)));
+    });
+
+    /// <summary>Puts a ready-made target in the fields. The reservoir stays as it is.</summary>
+    /// <param name="id">The preset's <see cref="TargetPreset.Id"/>. Unknown ones are ignored.</param>
+    public void ChoosePreset(string? id)
+    {
+        if (TargetPreset.All.FirstOrDefault(preset => preset.Id == id) is { } chosen)
+        {
+            TargetText = $"{chosen.Elements} L={Format(Liters)}";
+        }
+    }
 
     // PpmTarget names its properties by symbol, so the symbol is the property name. WaterProfile is
     // the opposite — it spells the elements out — so the two are not interchangeable.

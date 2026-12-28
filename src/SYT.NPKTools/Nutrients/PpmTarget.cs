@@ -100,7 +100,7 @@ public sealed class PpmTarget
     /// <remarks>
     /// <see cref="PpmTargetParser"/> and <see cref="PpmTargetBuilder"/> fill this in; a target constructed directly
     /// sets every element. <see cref="Recipes.RecipeFinder"/> tells the two apart. The older
-    /// <see cref="IFertilizerOptimizationService"/> does not: it reads both as zero.
+    /// <see cref="IFertilizerOptimizationService"/> does so for sulfur only, and reads any other element as zero.
     /// </remarks>
     public IReadOnlySet<string> Unset { get; init; } = new HashSet<string>();
 
