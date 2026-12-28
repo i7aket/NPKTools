@@ -29,12 +29,12 @@
             .OrderBy(g => g.Key))
         {
             <div class="salt-group">@(group.Key ? T["salts.group.micro"] : T["salts.group.macro"])</div>
-            @foreach (Fertilizer salt in group)
+            @foreach (Fertilizer salt in group.OrderBy(T.Salt, StringComparer.OrdinalIgnoreCase))
             {
                 <label class="salt-row">
                     <input type="checkbox" checked="@Model.Selected.Contains(salt.Name.Value)"
                            @onchange="e => OnToggled(salt.Name.Value, e)" />
-                    <span>@salt.Name.Value</span>
+                    <span>@T.Salt(salt)</span>
                     @if (IsCustom(salt))
                     {
                         <button class="secondary tiny" title="@T["salts.remove"]"

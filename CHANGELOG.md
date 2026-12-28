@@ -18,7 +18,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   the distance to the sulfur target if there is one, then the weight. Every step is checked against OR-Tools.
   An element the shelf carries only as a trace, such as the 0.3 % of magnesium in a complete feed, does not steer
   that first step: chasing it would double the feed. It is named in `RecipeResult.OutOfReach` instead.
-  The calculator still uses the previous search.
 - `RecipeLimits`: what `RecipeFinder` does not do for a closer recipe. Ammonium and urea together stay within 10 % of
   the nitrogen and chloride within 35 ppm, water and acid included. The salt of a micronutrient takes part only if that
   micronutrient is in the target, and gives what the target asks: iron sulfate is not a source of sulfur, which could
@@ -31,12 +30,31 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   an acidified reservoir.
 - `ConductivityEstimate.FinishedSolutionFactor`, see below.
 - `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
-  and `AdjustFor` keep it. The existing search reads both as zero, as before.
+  and `AdjustFor` keep it. The previous search, `FindMacroSolutions`, reads both as zero, as before.
+
+- The calculator has a new recipe card, and the answer comes first: one recipe, "Exact" or "Approximate: largest miss
+  8.8%", and the others behind a button. On a phone the recipe stands above the list of salts.
+  - It uses `RecipeFinder`, so micronutrients are in the recipe, a complete feed counts with everything in it, and a
+    shelf that cannot meet the target gives the closest mix instead of "no recipe".
+  - When the recipe is not exact, the page names the one bag that would help most: "Add one bag: Potassium Sulfate".
+  - Every element of the solution is in the table, micronutrients included, with what came along marked "auto". Nitrogen
+    is split into nitrate, ammonium and amide. The EC has its margin of 10% beside it.
+  - Weights under a gram are in milligrams, and none that is there reads as zero. What your scales cannot show goes
+    into stock bottles, a litre dosed at 1 mL per litre, with iron in a bottle of its own. Say how fine your scales are
+    beside the volume; it is 0.1 g until then. From 1000 L there are no bottles, only a warning about what is too little
+    to weigh. The concentrate says that it replaces the bottles, so nothing is dosed twice. The sources and the
+    guidelines are in `docs/faq.md`.
+  - A warning when an essential nutrient is missing altogether, and when there is more of one than plants stand.
+  - An empty target field is "auto" and a zero keeps the element out. Links and files keep the difference; the ones
+    written before never carried a zero and open as they did.
+  - Salts have names in all eight languages, with the formula beside them.
+  - **Print** prints the recipe without the fields.
+- The page has a new look after mixsystems.net, with larger type, a colour for each element and a dark theme.
 
 ### Changed
 
 - The calculator's interface moved from `web/` to a Razor class library, `src/SYT.NPKTools.Blazor`, and the site is a
-  shell around it. Nothing changes on the page, and saved setups and links open as before. The library is not
+  shell around it. Saved setups and links open as before. The library is not
   published yet.
 - **Breaking:** `K()`, `Mgs()` and `Calc()` on `FertilizerCollectionBuilder` are `PotassiumNitrate()`,
   `MagnesiumSulfate()` and `CalciumChloride()`. `CalciumNitrate()` is `CalciumNitrateTetrahydrate()`, so that code
@@ -69,10 +87,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - No acid is chosen for you. Until you pick the bottle you have, there is no dose. Nitric acid above 3% and
   sulfuric acid above 15% carry a note about the EU ban for private persons, and every dose says to pour the
   acid into the water, with goggles and gloves.
-- The micronutrient fields say that they are not worked out yet. The recipe never contained micronutrients;
-  nothing on the page said so.
-- The note above the recipes no longer promises that every one hits the target. It says that sulfur can miss,
-  that micronutrients are not included and that the EC is an estimate, about 10% either way.
 - "Acid added" on a recipe is called "Charge balance", which is what the figure is.
 - The documentation no longer promises offline use, or an EC within a few percent of a meter.
 - Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became
@@ -96,7 +110,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Clearing the reservoir volume asks for one. With acidification on it used to stop the app, and a reload
   in that state lost the whole target.
 - A link carrying a number too large to hold (`1e999`) opens without that number. It was read as infinity, which
-  cannot be saved, and the page stopped.
+  cannot be saved, and the page stopped. Typed into a field or into the target it is refused as well.
 
 ## [1.0.0-preview.4] - 2026-12-27
 

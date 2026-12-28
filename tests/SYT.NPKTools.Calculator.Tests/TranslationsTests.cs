@@ -72,8 +72,8 @@ public class TranslationsTests
     {
         Translations t = new();
 
-        t.Plural("recipes.count", 1).Should().Be("1 recipe");
-        t.Plural("recipes.count", 8).Should().Be("8 recipes");
+        t.Plural("recipes.other", 1).Should().Be("Show 1 more recipe");
+        t.Plural("recipes.other", 8).Should().Be("Show 8 more recipes");
     }
 
     /// <summary>Switching language raises the event the interface redraws on.</summary>
@@ -228,20 +228,47 @@ public class TranslationsTests
     }
 
     /// <summary>
-    /// A recipe of one salt says "1 salt", which the markup it replaced could not.
+    /// Every salt the library offers has a name in every language, and the English one is the library's own, so
+    /// that the page and the package never call one bag two things.
     /// </summary>
-    /// <remarks>
-    /// The count was interpolated into a fixed plural before — "1 salts" — so this is a small fix
-    /// rather than only a move behind a key.
-    /// </remarks>
     [Fact]
     [Trait("Category", "Unit")]
-    public void Plural_CountsSalts()
+    public void EveryBuiltInSalt_HasANameInEveryLanguage()
     {
         Translations t = new();
+        IReadOnlyList<Fertilizer> salts = new CalculatorModel().Catalogue;
 
-        t.Plural("recipe.salts", 1).Should().Be("1 salt");
-        t.Plural("recipe.salts", 6).Should().Be("6 salts");
+        t.KeysFor(Language.Default).Should().Contain(salts.Select(salt => $"salt.name.{salt.CatalogueId}"));
+        salts.Should().OnlyContain(salt => t.Salt(salt) == salt.Name.Value);
+
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            salts.Select(t.Salt).Should().OnlyHaveUniqueItems(because: language.Tag)
+                .And.NotContain(name => name.StartsWith("salt.name", StringComparison.Ordinal), because: language.Tag);
+        }
+    }
+
+    /// <summary>
+    /// A translated sentence takes every value the English one does: a lost number is a warning about nothing.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryLanguage_KeepsThePlaceholders()
+    {
+        Translations t = new();
+        static string Holes(string text) =>
+            string.Join(' ', Enumerable.Range(0, 5).Where(i => text.Contains($"{{{i}}}", StringComparison.Ordinal)));
+
+        string[] keys = [.. t.KeysFor(Language.Default)];
+        string[] english = [.. keys.Select(key => Holes(t[key]))];
+
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            keys.Select(key => $"{key} {Holes(t[key])}").Should().Equal(
+                keys.Zip(english, (key, holes) => $"{key} {holes}"), because: language.Tag);
+        }
     }
 
     /// <summary>
@@ -337,19 +364,19 @@ public class TranslationsTests
     }
 
     /// <summary>
-    /// The note above the recipes used to promise that every one of them hits the target. It says what to
-    /// check instead, and that the EC beside them reads high.
+    /// The EC is an estimate, and every language has to give the margin the card draws its range from.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void RecipesNote_InEveryLanguage_WarnsAboutSulfurAndEc()
+    public void EcNote_InEveryLanguage_NamesTheMarginOfTheRange()
     {
         Translations t = new();
 
         foreach (Language language in Language.All)
         {
             t.Use(language);
-            t["recipes.note"].Should().Contain("(S)", because: language.Tag).And.Contain("EC", because: language.Tag);
+            t["recipe.ec.note"].Should().Contain(
+                (RecipeView.EcMargin * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture), because: language.Tag);
         }
     }
 }

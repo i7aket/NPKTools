@@ -39,12 +39,12 @@ public class ErrorMessageTests
         model.ErrorKey.Should().Be("error.shelf.empty");
     }
 
-    /// <summary>A target the shelf cannot reach is a third, different failure.</summary>
+    /// <summary>A target the shelf cannot reach at all is a third, different failure.</summary>
     [Fact]
     [Trait("Category", "Unit")]
     public void Recalculate_WhenNothingSuppliesAnElement_SetsTheUncoveredKey()
     {
-        CalculatorModel model = new();
+        CalculatorModel model = new() { TargetText = "Fe=2 L=100" };
         model.Selected.Clear();
         model.Selected.Add("Potassium Nitrate");
 
@@ -108,22 +108,21 @@ public class ErrorMessageTests
     }
 
     /// <summary>
-    /// The recipe search covers macronutrients only, so "no salts needed" from it says nothing about iron. A
-    /// grower with hard water who asked for iron must not be told there is nothing to weigh out: the elements
-    /// still short are named instead.
+    /// A grower with hard water who asked for iron must not be told there is nothing to weigh out: what is ticked
+    /// is weighed, and what no ticked salt supplies is named.
     /// </summary>
     /// <param name="target">The target.</param>
     /// <param name="iron">Iron in the water, which also carries Ca 60 and Mg 20.</param>
+    /// <param name="weighed">The elements the recipe brings up to the target.</param>
     /// <param name="missing">The elements to name.</param>
     [Theory]
-    [InlineData("Ca=50 Mg=15 Fe=2 L=100", 0, "Fe")]
-    [InlineData("Ca=50 Mg=15 Fe=2 L=100", 0.5, "Fe")]
-    [InlineData("Fe=2 Mn=1 L=100", 0, "Fe, Mn")]
-    [InlineData("Cu=1 Zn=1 B=1 Mo=1 Si=1 Se=1 L=100", 0, "Cu, Zn, B, Mo, Si, Se")]
-    [InlineData("Na=20 L=100", 0, "Na")]
+    [InlineData("Ca=50 Mg=15 Fe=2 L=100", 0, "Fe", "")]
+    [InlineData("Ca=50 Mg=15 Fe=2 L=100", 0.5, "Fe", "")]
+    [InlineData("Fe=2 Mn=1 L=100", 0, "Fe Mn", "")]
+    [InlineData("Cu=0.1 Zn=0.5 B=0.5 Mo=0.05 Si=1 Se=0.01 L=100", 0, "Cu Zn B Mo", "Si, Se")]
     [Trait("Category", "Unit")]
-    public void Recalculate_WhenOnlyMicronutrientsAreShort_NamesThemInsteadOfNothingToAdd(
-        string target, double iron, string missing)
+    public void Recalculate_WhenOnlyMicronutrientsAreShort_WeighsThemInsteadOfNothingToAdd(
+        string target, double iron, string weighed, string missing)
     {
         CalculatorModel model = new() { TargetText = target, Mode = WaterInputMode.Analysis };
         model.Water["Ca"] = 60;
@@ -133,12 +132,16 @@ public class ErrorMessageTests
         model.Recalculate();
 
         model.NothingToAdd.Should().BeFalse();
-        string.Join(", ", model.MissingElements).Should().Be(missing);
+        string.Join(", ", model.UncoveredElements).Should().Be(missing);
+        foreach (string element in weighed.Split(' '))
+        {
+            model.Recipes[0].Found.Elements.Single(e => e.Element == element).Deviation.Should().BeApproximately(0, 0.005);
+        }
 
         model.TargetText = "Ca=50 Mg=15 L=100";
         model.Recalculate();
 
-        model.MissingElements.Should().BeEmpty(because: "they must not outlive the target they were about");
+        model.UncoveredElements.Should().BeEmpty(because: "they must not outlive the target they were about");
         model.NothingToAdd.Should().BeTrue();
     }
 
@@ -154,7 +157,7 @@ public class ErrorMessageTests
         model.Recalculate();
 
         model.NothingToAdd.Should().BeTrue();
-        model.MissingElements.Should().BeEmpty();
+        model.UncoveredElements.Should().BeEmpty();
     }
 
     /// <summary>A target that asks for nothing is not one the water covers: the page asks for a target.</summary>

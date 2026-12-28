@@ -65,6 +65,9 @@ target before the optimizer ever sees it, and anything the water oversupplies is
 `Excess` rather than silently ignored — fertilizer only adds, so no recipe can bring calcium down once
 the water has 160 ppm of it. Saying so is the useful behaviour.
 
+The calculator takes a shorter road through the middle: it hands the target, the water, the acid and the shelf to
+[`RecipeFinder`](#the-closest-recipe), which does steps 2 and 5 at once.
+
 **Step 3 folds into step 2 on purpose.** An acid's nitrogen, phosphorus or sulfur is in the reservoir
 exactly as the water's is, so the acid is added to the water profile the recipe is solved against and
 reported in the tank contents. Getting this wrong understates the tank by the whole dose, which is how
@@ -107,8 +110,7 @@ Three consequences worth knowing before changing anything here:
 
 ## The closest recipe
 
-`RecipeFinder` is the search that replaces the one above; the calculator has not moved to it yet. It differs in
-three ways. Macro and micro are one problem, so a complete feed takes part with everything in it. The target is
+`RecipeFinder` is the search that replaces the one above, and the one the calculator uses. It differs in three ways. Macro and micro are one problem, so a complete feed takes part with everything in it. The target is
 something to get close to rather than a set of equalities, so a short shelf gives an approximate recipe and not
 "no recipe". And it solves four linear programs in a row, not one per bundle, each constrained to keep what the
 ones before it achieved: the largest miss among N, P, K, Ca and Mg; the sum of the misses; sulfur; the weight.
@@ -195,6 +197,10 @@ flowchart TD
     model -. Changed .-> panels
     t -. Changed .-> panels
 ```
+
+The model adds three things to what the search returns. It tries every usual salt that is not ticked, one at a time,
+to name the bag worth buying, which is why an approximate recipe costs up to a dozen searches. `StockBottle` sorts
+out what is too little to weigh. And `RecipeView` names the nutrients the solution has none of.
 
 The two dotted edges are not decoration. **Blazor does not re-render a child component whose parameters
 have not changed**, and every panel takes one parameter — a callback to the same method on the page,

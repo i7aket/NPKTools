@@ -1,5 +1,6 @@
 @inject CalculatorModel Model
 @inject Translations T
+@inject IJSRuntime Js
 @implements IDisposable
 
 @* Above everything rather than in the storage card: on a phone that card is several screens down, and
@@ -18,63 +19,127 @@
     </div>
 }
 
-<div class="grid">
+@* Three blocks rather than two columns, so that on a phone the recipe comes straight after the target instead of
+   below the water, the salts and everything else. The stylesheet puts the first and the last side by side with it
+   where there is room. *@
+<div class="calculator">
 
-    @* ------------------------------------------------------------------ inputs *@
-    <div class="col-4 stack">
-
-        <section class="card">
-            <h2>@T["target.macro.title"]</h2>
-            <div class="field" style="margin-bottom:var(--grid-gap)">
+    <section class="card calc-target">
+        <h2>@T["target.title"]</h2>
+        <div class="field-grid" style="--cols:2; margin-bottom:var(--grid-gap)">
+            <div class="field">
                 <label for="liters">@T["target.litres"]</label>
                 <input id="liters" type="number" min="0" step="1" value="@Model.Liters"
                        @onchange="OnLitersChanged" />
             </div>
-            <ElementGrid Elements="ElementGroups.Macro" Values="Model.TargetFields"
-                         Prefix="t" Step="1" Columns="3" Changed="_ => Edited()" />
+            <div class="field">
+                <label for="scales">@T["target.scales"]</label>
+                <select id="scales" value="@Number(Model.ScaleGrams)" @onchange="OnScalesChanged">
+                    @foreach (double step in CalculatorModel.ScaleSteps)
+                    {
+                        <option value="@Number(step)">@Number(step) g</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <ElementGrid Elements="ElementGroups.Macro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
+                     Prefix="t" Step="1" Columns="3" Changed="OnElementChanged" />
 
-            <details class="extra">
-                <summary>@T["target.asString"]</summary>
-                <input class="target-input" type="text" value="@Model.TargetText"
-                       @onchange="OnTargetChanged" aria-label="@T["target.asString.aria"]" />
-                @* One key, not three fragments around a <code> element: word order differs across
-                   the eight languages, and the code styling is not worth making a sentence
-                   untranslatable. *@
-                <p class="card-note">@T["target.asString.note"]</p>
-            </details>
-
-            @if (Model.ErrorKey is { } errorKey)
-            {
-                <div class="notice error" role="alert">
-                    <Icon Kind="IconKind.Error" />
-                    <span>
-                        <strong>@T["target.cannotSolve"]</strong>
-                        @T[errorKey].Replace("{0}", string.Join(", ", Model.UncoveredElements), StringComparison.Ordinal)
-                    </span>
-                </div>
-            }
-        </section>
-
-        <section class="card">
-            <h2>@T["target.micro.title"]</h2>
-            <ElementGrid Elements="ElementGroups.Micro" Values="Model.TargetFields"
-                         Prefix="t" Step="0.01" Columns="4" Note="@T["target.micro.note"]"
-                         Changed="_ => Edited()" />
+        <details class="extra" open="@AnyMicro">
+            <summary>@T["target.micro.title"]</summary>
+            <ElementGrid Elements="ElementGroups.Micro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
+                         Prefix="t" Step="0.01" Columns="4" Changed="OnElementChanged" />
             <div class="group-divider">@T["target.counterIons"]</div>
             <p class="card-note" style="margin-top:0">
                 @T["target.counterIons.note"]
             </p>
-            <ElementGrid Elements="ElementGroups.CounterIons" Values="Model.TargetFields"
-                         Prefix="t" Step="0.1" Columns="2" Changed="_ => Edited()" />
-        </section>
+            <ElementGrid Elements="ElementGroups.CounterIons" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
+                         Prefix="t" Step="0.1" Columns="2" Changed="OnElementChanged" />
+        </details>
+        <p class="card-note">@T["target.blank.note"]</p>
+
+        <details class="extra">
+            <summary>@T["target.asString"]</summary>
+            <input class="target-input" type="text" value="@Model.TargetText"
+                   @onchange="OnTargetChanged" aria-label="@T["target.asString.aria"]" />
+            @* One key, not three fragments around a <code> element: word order differs across
+               the eight languages, and the code styling is not worth making a sentence
+               untranslatable. *@
+            <p class="card-note">@T["target.asString.note"]</p>
+        </details>
+    </section>
+
+    @* ------------------------------------------------------------------ results *@
+    <div class="calc-results">
+        @if (Model.ErrorKey is { } errorKey)
+        {
+            <div class="notice error" role="alert">
+                <Icon Kind="IconKind.Error" />
+                <span>
+                    <strong>@T["target.cannotSolve"]</strong>
+                    @T.Format(errorKey, string.Join(", ", Model.UncoveredElements))
+                </span>
+            </div>
+            @AdviceNotice
+            <LimitNotices Warnings="Model.WaterWarnings" />
+        }
+        else if (Model.NothingToAdd)
+        {
+            <div class="card empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
+            <LimitNotices Warnings="Model.WaterWarnings" />
+        }
+        else if (Model.Recipes.Count == 0)
+        {
+            <div class="card empty">@T["recipes.empty.noRun"]</div>
+        }
+        else
+        {
+            <RecipeCard Recipe="Model.Recipes[0]"
+                        Title="@T.Format("recipe.title", Numbers.Show(Model.Recipes[0].Mix.WaterLiters))">
+                @if (Model.UncoveredElements.Count > 0)
+                {
+                    <div class="notice warn" role="status">
+                        <Icon Kind="IconKind.Warning" />
+                        <span>@T.Format("recipe.unsupplied", string.Join(", ", Model.UncoveredElements))</span>
+                    </div>
+                }
+                @if (Model.OutOfReach.Count > 0)
+                {
+                    <div class="notice warn" role="status">
+                        <Icon Kind="IconKind.Warning" />
+                        <span>@T.Format("recipe.outOfReach", string.Join(", ", Model.OutOfReach))</span>
+                    </div>
+                }
+                @AdviceNotice
+            </RecipeCard>
+
+            <div class="button-row results-actions">
+                <button class="secondary" @onclick="Print">@T["recipe.print"]</button>
+                @if (Model.Recipes.Count > 1)
+                {
+                    <button class="secondary" aria-expanded="@(_others ? "true" : "false")" @onclick="() => _others = !_others">
+                        @(_others ? T["recipes.other.hide"] : T.Plural("recipes.other", Model.Recipes.Count - 1))
+                    </button>
+                }
+            </div>
+
+            @if (_others)
+            {
+                @foreach (RecipeView other in Model.Recipes.Skip(1))
+                {
+                    <RecipeCard Recipe="other" Title="@T.Format("recipe.without", Missing(other))" />
+                }
+            }
+        }
+    </div>
+
+    <div class="calc-rest stack">
 
         <WaterPanel Changed="Edited" />
 
         <AcidPanel Changed="Edited" />
 
         <SaltPicker Changed="Edited" />
-
-        <StoragePanel @ref="_storage" Changed="StateHasChanged" />
 
         <section class="card">
             <h2>@T["concentrate.title"]</h2>
@@ -93,51 +158,16 @@
                     <span>
                         @T.Format(
                             "concentrate.tooLarge",
-                            Litres(Model.ConcentrateLiters!.Value),
-                            Litres(Model.Liters),
-                            Litres(Model.Liters / 2))
+                            Number(Model.ConcentrateLiters!.Value),
+                            Number(Model.Liters),
+                            Number(Model.Liters / 2))
                     </span>
                 </div>
             }
         </section>
 
-    </div>
+        <StoragePanel @ref="_storage" Changed="StateHasChanged" />
 
-    @* ------------------------------------------------------------------ results *@
-    <div class="col-8">
-        @if (!Model.HasRun || Model.TargetIsEmpty)
-        {
-            <div class="card empty">@T["recipes.empty.noRun"]</div>
-        }
-        else if (Model.MissingElements.Count > 0)
-        {
-            <div class="notice warn" role="status">
-                <Icon Kind="IconKind.Warning" />
-                <span>@T.Format("recipes.empty.missing", string.Join(", ", Model.MissingElements))</span>
-            </div>
-        }
-        else if (Model.NothingToAdd)
-        {
-            <div class="card empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
-        }
-        else if (Model.Recipes.Count == 0)
-        {
-            <div class="card empty">@T["recipes.empty.none"]</div>
-        }
-        else
-        {
-            <div class="card" style="margin-bottom:var(--grid-gap)">
-                <h2>@RecipesTitle</h2>
-                <p class="card-note" style="margin-top:0">
-                    @T["recipes.note"]
-                </p>
-            </div>
-
-            @foreach ((RecipeView recipe, int index) in Model.Recipes.Select((r, i) => (r, i)))
-            {
-                <RecipeCard Recipe="recipe" Number="index + 1" Target="Model.Target!" />
-            }
-        }
     </div>
 
 </div>
@@ -145,16 +175,28 @@
 @code {
     private StoragePanel? _storage;
 
-    // Plural form and litres in one key: a translator cannot reorder a heading assembled in markup,
-    // and not every language puts the volume where English does.
-    private string RecipesTitle =>
-        T.Plural("recipes.title", Model.Recipes.Count)
-            .Replace(
-                "{1}",
-                Model.Target!.Liters.Value.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
-                StringComparison.Ordinal);
+    // Whether the recipes after the first are open. They are all exact, so the first, which weighs least, is the one
+    // to mix unless a salt runs out.
+    private bool _others;
 
-    private static string Litres(double value) =>
+    private bool AnyMicro => ElementGroups.Micro.Concat(ElementGroups.CounterIons).Any(e => Model.TargetFields[e] is not null);
+
+    // Named by what it does without, because that is the reason to want another recipe.
+    private string Missing(RecipeView other) => string.Join(
+        ", ",
+        Model.Recipes[0].Mix.Where(salt => other.Mix.All(used => used.RefId != salt.RefId)).Select(T.Salt));
+
+    private RenderFragment AdviceNotice => @<text>
+        @if (Model.Advice is { } advice)
+        {
+            <div class="notice advice" role="status">
+                <Icon Kind="IconKind.Info" />
+                <span>@T.Format(advice.MakesExact ? "recipe.advice.exact" : "recipe.advice.closer", T.Salt(advice.Salt))</span>
+            </div>
+        }
+    </text>;
+
+    private static string Number(double value) =>
         value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     protected override void OnInitialized()
@@ -192,6 +234,20 @@
         Model.Liters = Numbers.ParseOrZero(e.Value);
         return Edited();
     }
+
+    private Task OnElementChanged((string Element, double? Ppm) entered)
+    {
+        Model.TargetFields[entered.Element] = entered.Ppm;
+        return Edited();
+    }
+
+    private Task OnScalesChanged(ChangeEventArgs e)
+    {
+        Model.ScaleGrams = Numbers.ParseOrNull(e.Value) ?? Model.ScaleGrams;
+        return Edited();
+    }
+
+    private async Task Print() => await Js.InvokeVoidAsync("print");
 
     private Task OnConcentrateChanged(ChangeEventArgs e)
     {

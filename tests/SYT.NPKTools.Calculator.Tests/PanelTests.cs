@@ -86,24 +86,25 @@ public class PanelTests
     }
 
     /// <summary>
-    /// The recipe has no micronutrients in it whatever is typed, so the fields say so, to a screen reader too.
+    /// Empty and zero are two answers, and the field shows which one it holds.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public async Task ElementGrid_WithANote_TiesItToEveryField()
+    public async Task ElementGrid_ShowsAnOpenFieldAsAutoAndAZeroAsZero()
     {
-        CalculatorModel model = new();
+        CalculatorModel model = new() { TargetText = "Fe=0 L=10" };
 
         string html = await Render<ElementGrid>(model, new()
         {
             ["Elements"] = ElementGroups.Micro,
-            ["Values"] = model.TargetFields,
+            ["Value"] = (string element) => model.TargetFields[element],
             ["Prefix"] = "t",
-            ["Note"] = _t["target.micro.note"],
+            ["Placeholder"] = _t["recipe.auto"],
         });
 
-        html.Should().Contain("id=\"t-note\"").And.Contain(_t["target.micro.note"]);
-        html.Split("aria-describedby=\"t-note\"").Should().HaveCount(ElementGroups.Micro.Count + 1);
+        html.Split("placeholder=\"auto\"").Should().HaveCount(ElementGroups.Micro.Count + 1);
+        html.Split("value=\"").Should().HaveCount(2);
+        html.Should().MatchRegex("id=\"t-Fe\"[^>]*value=\"0\"");
     }
 
     /// <summary>
@@ -119,8 +120,7 @@ public class PanelTests
         string html = await Render<RecipeCard>(model, new()
         {
             ["Recipe"] = model.Recipes[0],
-            ["Number"] = 1,
-            ["Target"] = model.Target,
+            ["Title"] = "Recipe",
         });
 
         html.Should().Contain("Charge balance").And.NotContain("Acid added");

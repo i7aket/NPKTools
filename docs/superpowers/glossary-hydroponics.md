@@ -500,6 +500,36 @@ robocza` for the diluted feed, from a nursery fertigation article that also give
 same terms this app uses: nitrates and iron chelate in `zbiornik A`, sulfates and phosphates in
 `zbiornik B`.
 
+**stock bottle** — a litre of one salt, or of the trace elements, made up because a single portion is too small
+to weigh; a millilitre of it goes into each litre. Not the A/B concentrate, though most languages use one word for both.
+
+| | |
+|---|---|
+| ru | запас (в бутылке) ⚠ — plain word on purpose; the trade says `маточный раствор` |
+| uk | запас (у пляшці) ⚠ — the trade says `маточний розчин` |
+| de | Stammlösung |
+| nl | stockoplossing |
+| es | solución madre |
+| pl | koncentrat (w butelce) ⚠ |
+| tr | ana çözelti ⚠ |
+
+**approximate / largest miss** — the recipe comes as near the target as the salts allow, and this is the element
+furthest from it. Written without a source in any of the languages.
+
+| | |
+|---|---|
+| ru | приближение / худший промах ⚠ |
+| uk | наближення / найбільше відхилення ⚠ |
+| de | Näherung / größte Abweichung ⚠ |
+| nl | benadering / grootste afwijking ⚠ |
+| es | aproximada / mayor desviación ⚠ |
+| pl | przybliżenie / największe odchylenie ⚠ |
+| tr | yaklaşık / en büyük sapma ⚠ |
+
+**salt names** — `salt.name.*` in the resource files. The names above for the common bags are sourced where this
+file says so; the rest are the ordinary chemical names and were not checked against a label ⚠. The formula stands
+beside every one of them on the page.
+
 **solubility** — how much of a salt dissolves in a litre before it stops dissolving.
 
 | | |

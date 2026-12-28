@@ -1,75 +1,88 @@
 /*
   Design system for the NPKTools calculator.
 
-  The shape comes from the "Data-Dense Dashboard" pattern: a 12-column grid, 8px gaps, 12px card
-  padding, 36px table rows, sticky headers, 12-14px type. A nutrient recipe is a column of numbers
-  that has to be scanned and compared, so density is the point — a spacious marketing layout would
-  push the interesting comparison off the screen.
+  Black on white, square corners, ruled lines, heavy headings and one orange: the look of Mixsystems,
+  https://mixsystems.net. A nutrient recipe is a column of numbers that has to be read at a bench, so the
+  figures are large and everything around them is quiet.
 
-  The palette is blue for data with a single amber accent, and the accent is #D97706 rather than a
-  brighter amber so it clears 3:1 against the light background.
+  Orange is a fill and never small text on white, where it is only 3:1; whatever stands on it is ink.
+  Links are the blue. The elements have colours of their own, picked to clear 4.5:1 on both themes and
+  always beside the symbol, so that nothing depends on telling them apart.
 
-  One deliberate deviation: the recommendation called for Fira Code / Fira Sans from Google Fonts. The
-  reason to want a monospace face here is digit alignment, and `font-variant-numeric: tabular-nums`
-  achieves that with the system stack — so the app makes no network request for fonts, has no flash of
-  unstyled text, and still lines its columns up.
+  The type is the system's: `font-variant-numeric: tabular-nums` lines the digits up, and the page makes no
+  request for fonts, has no flash of unstyled text and has Cyrillic in every weight.
 */
 
 :root {
-  /* Density — Data-Dense Dashboard */
-  --grid-gap: 8px;
-  --card-padding: 12px;
-  --row-height: 36px;
-  --header-height: 56px;
-  --radius: 6px;
+  --grid-gap: 12px;
+  --card-padding: 16px;
+  --row-height: 40px;
+  --header-height: 60px;
 
   /* Type */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-data: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-base: 14px;
-  --text-lg: 16px;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
 
   /* Colour — light */
-  --primary: #1E40AF;
-  --on-primary: #FFFFFF;
-  --secondary: #3B82F6;
-  --accent: #D97706;
-  --background: #F8FAFC;
+  --primary: #FD630B;
+  --on-primary: #0E1017;
+  --link: #4F669A;
+  --background: #FFFFFF;
   --surface: #FFFFFF;
-  --foreground: #1E3A8A;
-  --text: #1F2937;
-  --text-muted: #5B6478;
-  --muted: #E9EEF6;
-  --border: #CBD9EE;
-  --destructive: #DC2626;
-  --warning: #B45309;
-  --success: #15803D;
-  --ring: #1E40AF;
+  --text: #0E1017;
+  --text-muted: #5A5D66;
+  --muted: #F1F3F6;
+  --border: #D9DBE0;
+  --rule: #0E1017;
+  --field: #7D818C;
+  --destructive: #B3261E;
+  --destructive-soft: #FDEBEA;
+  --warning: #FFB609;
+  --warning-text: #8A4700;
+  --warning-soft: #FFF5DB;
+  --advice-soft: #E4E9F1;
+  --ring: #4F669A;
 
-  --shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 1px 3px rgb(15 23 42 / 8%);
+  --e-N: #2563C9;
+  --e-P: #B8500F;
+  --e-K: #7443C4;
+  --e-Ca: #566676;
+  --e-Mg: #177A4C;
+  --e-S: #806500;
+  --e-micro: #A92C68;
+
   --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
+/* Not on paper: a printed recipe is black on white whatever the screen is. */
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --primary: #60A5FA;
-    --on-primary: #0B1220;
-    --secondary: #93C5FD;
-    --accent: #FBBF24;
-    --background: #0B1220;
-    --surface: #151E31;
-    --foreground: #DBEAFE;
-    --text: #E5EAF3;
-    --text-muted: #A2AEC4;
-    --muted: #1D2740;
-    --border: #2B3856;
-    --destructive: #F87171;
-    --warning: #FBBF24;
-    --success: #4ADE80;
-    --ring: #60A5FA;
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --link: #9DB2E3;
+    --background: #0E1017;
+    --surface: #0E1017;
+    --text: #F3F4F7;
+    --text-muted: #AAB0BD;
+    --muted: #1C202B;
+    --border: #333948;
+    --rule: #F3F4F7;
+    --field: #7F8798;
+    --destructive: #FF9C94;
+    --destructive-soft: #3A1917;
+    --warning-text: #FFC772;
+    --warning-soft: #33260F;
+    --advice-soft: #1D2740;
+    --ring: #9DB2E3;
+
+    --e-N: #6FA0F5;
+    --e-P: #F0935A;
+    --e-K: #B492F2;
+    --e-Ca: #9DB0C2;
+    --e-Mg: #54C08A;
+    --e-S: #D9B93B;
+    --e-micro: #EE7FB1;
   }
 }
 
@@ -102,14 +115,13 @@ body {
   min-height: var(--header-height);
   padding: 8px 16px;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid var(--rule);
 }
 
 .app-header .brand-mark {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
   /* The mosaic runs to its own edge, so it needs a rule of its own to sit on a dark surface
      rather than bleed into it. */
   box-shadow: 0 0 0 1px var(--border);
@@ -119,7 +131,7 @@ body {
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--foreground);
+  color: var(--text);
 }
 
 /* The product name follows the brand, divided rather than merely spaced, so the two read as two
@@ -127,10 +139,11 @@ body {
 .app-header h1 {
   margin: 0;
   padding-left: 12px;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--foreground);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
   border-left: 1px solid var(--border);
 }
 
@@ -151,22 +164,26 @@ body {
   padding: var(--grid-gap);
 }
 
-.grid {
+/*
+  In the order they are read: the target, the recipe, and then the water, the acid and the salts, which are filled in
+  once and left. A phone shows them like that; a wide screen puts the recipe beside the other two.
+*/
+.calculator {
   display: grid;
-  /* minmax(0,1fr) rather than 1fr: a bare fr floors at min-content, so one wide recipe table was
-     stretching all twelve tracks and pushing the whole page — input cards included — past the edge
-     of a phone screen. */
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* minmax(0,1fr) rather than 1fr: a bare fr floors at min-content, so one wide recipe table would push the
+     whole page past the edge of a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--grid-gap);
 }
 
-.col-4,
-.col-8,
-.col-12 { grid-column: span 12; }
-
 @media (min-width: 1024px) {
-  .col-4 { grid-column: span 4; }
-  .col-8 { grid-column: span 8; }
+  .calculator {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px;
+  }
+
+  .calc-results { grid-column: 2; grid-row: 1 / span 2; }
 }
 
 .stack { display: flex; flex-direction: column; gap: var(--grid-gap); }
@@ -177,18 +194,19 @@ body {
   padding: var(--card-padding);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border-top: 2px solid var(--rule);
 }
 
-.card > h2 {
-  margin: 0 0 8px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+.card > h2,
+.recipe h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
+
+.recipe h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 900; line-height: 1.2; }
 
 .card-note {
   margin: 8px 0 0;
@@ -212,34 +230,37 @@ body {
 
 .field label {
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
 input[type="text"],
 input[type="number"] {
   width: 100%;
-  min-height: 32px;
-  padding: 4px 6px;
-  font-family: var(--font-data);
-  font-size: var(--text-sm);
+  min-height: 40px;
+  padding: 4px 8px;
+  font-family: var(--font-ui);
+  /* 16px: iOS zooms the page into any field that is smaller. */
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 1px solid var(--field);
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 
+input::placeholder { color: var(--text-muted); opacity: 1; }
+
 input:focus-visible,
+select:focus-visible,
 button:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 3px solid var(--ring);
   outline-offset: 1px;
 }
 
 input[type="text"]:hover,
-input[type="number"]:hover { border-color: var(--secondary); }
+input[type="number"]:hover { border-color: var(--text); }
 
 .target-input { font-size: var(--text-base); min-height: 40px; }
 
@@ -248,11 +269,10 @@ button {
   padding: 0 14px;
   font-family: inherit;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 700;
   color: var(--on-primary);
   background: var(--primary);
-  border: 1px solid transparent;
-  border-radius: 4px;
+  border: 2px solid var(--primary);
   cursor: pointer;
   transition: background var(--transition), opacity var(--transition);
 }
@@ -261,9 +281,9 @@ button:hover:not(:disabled) { opacity: 0.88; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 button.secondary {
-  color: var(--primary);
+  color: var(--text);
   background: transparent;
-  border-color: var(--border);
+  border-color: var(--rule);
 }
 
 /* A real anchor, so the browser handles the download without any script. */
@@ -273,12 +293,11 @@ button.secondary {
   min-height: 36px;
   padding: 0 14px;
   font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--primary);
+  font-weight: 700;
+  color: var(--text);
   text-decoration: none;
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 2px solid var(--rule);
   cursor: pointer;
   transition: opacity var(--transition);
 }
@@ -303,15 +322,14 @@ button.secondary {
   max-height: 340px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 4px;
 }
 
 .salt-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
-  padding: 2px 8px;
+  min-height: 40px;
+  padding: 4px 8px;
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background var(--transition);
@@ -320,15 +338,16 @@ button.secondary {
 .salt-row:hover { background: var(--muted); }
 
 .salt-row input {
-  width: 16px;
-  height: 16px;
+  flex: none;
+  width: 20px;
+  height: 20px;
   accent-color: var(--primary);
   cursor: pointer;
 }
 
 .salt-row .formula {
   margin-left: auto;
-  font-family: var(--font-data);
+  font-family: var(--font-ui);
   font-size: var(--text-xs);
   color: var(--text-muted);
 
@@ -354,63 +373,38 @@ button.secondary {
 
 table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 
+caption { padding: 0 0 4px; font-weight: 700; text-align: left; }
+
 thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 4px 8px;
+  padding: 4px 0 4px 10px;
   font-size: var(--text-xs);
   font-weight: 600;
   text-align: right;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  vertical-align: bottom;
   color: var(--text-muted);
-  background: var(--surface);
+  border-bottom: 2px solid var(--rule);
+}
+
+thead th:first-child { padding-left: 0; text-align: left; }
+
+tbody td {
+  height: var(--row-height);
+  padding: 6px 0 6px 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
-thead th:first-child { text-align: left; }
-
-tbody td {
-  height: var(--row-height);
-  padding: 0 8px;
-  text-align: right;
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
-  border-bottom: 1px solid var(--muted);
-  white-space: nowrap;
-}
-
-tbody td:first-child { text-align: left; font-family: var(--font-ui); white-space: normal; }
-
-tbody tr { transition: background var(--transition); }
-tbody tr:hover { background: var(--muted); }
-tbody tr:last-child td { border-bottom: 0; }
-
-tfoot td {
-  height: var(--row-height);
-  padding: 0 8px;
-  text-align: right;
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  border-top: 1px solid var(--border);
-}
-
-tfoot td:first-child { text-align: left; font-family: var(--font-ui); }
+tbody td:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 
 .table-scroll { overflow-x: auto; }
 
 /* ---------------------------------------------------------------- metrics */
 
 /*
-  Four readings go four across or two by two — never three and a stray one below, which is what
-  auto-fit gave on a phone.
-
   Keyed to the card rather than the window, because the two columns of this layout are nothing like
-  each other: at 1440px the left column is about 460px and the right about 940px, and a window-width
-  rule would give both the same answer and be wrong for one of them.
+  each other: a window-width rule would give both the same answer and be wrong for one of them.
 */
 .metrics {
   display: grid;
@@ -419,31 +413,23 @@ tfoot td:first-child { text-align: left; font-family: var(--font-ui); }
 }
 
 @container (min-width: 460px) {
-  .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 }
 
 .metric {
   padding: 8px 10px;
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 4px;
 }
 
-.metric .label { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
-
-/*
-  A concentrate tank's caption is a line of prose — "Tank A — 118 g/L, 14 % saturated" — not a caption
-  like the ones beside it, and at phone widths it was 175px of text in a 133px box, spilling out of the
-  card. Nowrap earns its place on the short ones; here it has to give way.
-*/
-.metric.tank .label { white-space: normal; }
+.metric .label { font-size: var(--text-xs); color: var(--text-muted); }
 
 .metric .value {
-  font-family: var(--font-data);
+  font-family: var(--font-ui);
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text);
 }
 
 .metric .unit { font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
@@ -453,33 +439,89 @@ tfoot td:first-child { text-align: left; font-family: var(--font-ui); }
 .recipe {
   padding: var(--card-padding);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 2px solid var(--rule);
 }
 
-.recipe + .recipe { margin-top: var(--grid-gap); }
+.recipe + .recipe,
+.results-actions + .recipe { margin-top: var(--grid-gap); }
 
-.recipe-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.recipe-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.recipe-head h2 { margin: 0; overflow-wrap: anywhere; }
 
-.recipe-head .n {
-  font-family: var(--font-data);
+.pill { padding: 4px 12px; font-size: var(--text-sm); font-weight: 700; color: #0E1017; }
+.pill.exact { background: #9BE0B6; }
+.pill.approximate { background: var(--warning); }
+
+.recipe-tables { display: grid; gap: 24px; margin-top: 16px; align-items: start; }
+.recipe-tables table { font-size: 15px; }
+
+/* What a person acts on, so the largest figures on the page. */
+.amount { font-size: 19px; font-weight: 800; }
+
+.formula { color: var(--text-muted); font-size: var(--text-xs); }
+.substitute { display: block; font-size: var(--text-xs); color: var(--text-muted); }
+
+.tank-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--primary);
+  font-weight: 800;
+  border: 2px solid var(--rule);
 }
 
-.recipe-head .omits { font-size: var(--text-xs); color: var(--text-muted); }
+.element {
+  display: inline-block;
+  min-width: 34px;
+  padding: 1px 6px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--surface);
+  background: var(--e-micro);
+}
+
+.element.e-N { background: var(--e-N); }
+.element.e-P { background: var(--e-P); }
+.element.e-K { background: var(--e-K); }
+.element.e-Ca { background: var(--e-Ca); }
+.element.e-Mg { background: var(--e-Mg); }
+.element.e-S { background: var(--e-S); }
+
+.deviation { margin-left: 6px; font-weight: 700; color: var(--warning-text); }
+
+.facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 16px; }
+.facts > div { flex: 1 1 240px; }
+.facts strong { display: block; font-size: var(--text-lg); font-weight: 800; }
+.facts span { font-size: var(--text-sm); color: var(--text-muted); }
+
+.stock { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.stock p { margin: 0 0 12px; max-width: 70ch; font-size: var(--text-sm); }
+.stock .card-note { margin: 12px 0 0; }
+.bottles { display: grid; gap: 16px 24px; align-items: start; }
+
+.recipe details { margin-top: 12px; }
+.recipe details > .metrics,
+.recipe details > .bottles { margin-top: 8px; }
+
+/* Side by side where the card, not the window, has room. */
+@container (min-width: 640px) {
+  .recipe-tables { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; }
+  .bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Their own width: two short labels are not worth the whole card. */
+.button-row.results-actions { margin-top: var(--grid-gap); }
+.button-row.results-actions > * { flex: 0 1 auto; padding-inline: 16px; white-space: normal; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
 .chip {
   padding: 1px 7px;
-  font-family: var(--font-data);
+  font-family: var(--font-ui);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
   background: var(--muted);
-  border-radius: 10px;
   white-space: nowrap;
 }
 
@@ -491,16 +533,17 @@ tfoot td:first-child { text-align: left; font-family: var(--font-ui); }
   padding: 8px 10px;
   margin-top: var(--grid-gap);
   font-size: var(--text-sm);
-  border: 1px solid;
-  border-radius: 4px;
+  background: var(--muted);
+  border-left: 6px solid var(--field);
 }
 
 .notice svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
 
-/* Colour is never the only signal: every notice carries an icon and a leading word. */
-.notice.warn { color: var(--warning); border-color: var(--warning); }
-.notice.error { color: var(--destructive); border-color: var(--destructive); }
-.notice.info { color: var(--text-muted); border-color: var(--border); background: var(--background); }
+/* Colour is never the only signal: every notice carries an icon. The words stay in ink, which reads better than a
+   paragraph of amber. */
+.notice.warn { background: var(--warning-soft); border-color: var(--warning); }
+.notice.error { background: var(--destructive-soft); border-color: var(--destructive); }
+.notice.advice { font-size: var(--text-base); font-weight: 600; background: var(--advice-soft); border-color: #576D9D; }
 
 .notice strong { font-weight: 600; }
 
@@ -515,7 +558,7 @@ details > summary {
   cursor: pointer;
   font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--primary);
+  color: var(--link);
   list-style: none;
 }
 
@@ -524,9 +567,6 @@ details > summary::before { content: "\25B8  "; }
 details[open] > summary::before { content: "\25BE  "; }
 
 .empty { padding: 32px 12px; text-align: center; font-size: var(--text-sm); color: var(--text-muted); }
-
-.deviation { color: var(--destructive); }
-.ok { color: var(--success); }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -562,8 +602,8 @@ details[open] > summary::before { content: "\25BE  "; }
   z-index: 1000;
   padding: 10px 16px;
   font-size: var(--text-sm);
-  color: var(--on-primary);
-  background: var(--destructive);
+  color: #FFFFFF;
+  background: #B3261E;
 }
 
 #blazor-error-ui .reload { color: inherit; text-decoration: underline; }
@@ -575,9 +615,9 @@ details[open] > summary::before { content: "\25BE  "; }
 .extra { margin-top: var(--grid-gap); }
 
 .extra > summary {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--link);
   cursor: pointer;
   list-style: none;
 }
@@ -605,49 +645,46 @@ details[open] > summary::before { content: "\25BE  "; }
 .segmented {
   display: flex;
   margin-bottom: var(--grid-gap);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 2px solid var(--rule);
   overflow: hidden;
 }
 
 .segmented > button {
   flex: 1;
-  min-height: 32px;
+  min-height: 40px;
   padding: 0 8px;
   font-size: var(--text-xs);
-  color: var(--text-muted);
+  color: var(--text);
   background: transparent;
   border: 0;
   border-radius: 0;
 }
 
-.segmented > button + button { border-left: 1px solid var(--border); }
+.segmented > button + button { border-left: 1px solid var(--rule); }
 .segmented > button.on { color: var(--on-primary); background: var(--primary); }
 
 /* A figure the calculator worked out, shaped like the field it sits beside but not editable. */
 
 .readout {
-  min-height: 32px;
-  padding: 4px 6px;
-  font-family: var(--font-data);
-  font-size: var(--text-sm);
+  min-height: 40px;
+  padding: 6px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   background: var(--muted);
   border: 1px solid var(--border);
-  border-radius: 4px;
 }
 
 select {
   width: 100%;
-  min-height: 32px;
-  padding: 4px 6px;
+  min-height: 40px;
+  padding: 4px 8px;
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--text);
   background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 1px solid var(--field);
 }
 
 @media (pointer: coarse) {
@@ -679,9 +716,9 @@ select {
 /* A row action, sized so it does not compete with the salt's own name. */
 
 button.tiny {
-  min-height: 22px;
+  min-height: 28px;
   margin-left: auto;
-  padding: 0 6px;
+  padding: 0 8px;
   font-size: var(--text-xs);
   line-height: 1;
 }
@@ -702,8 +739,8 @@ button.tiny {
   /* Four labels do not fit across a phone. Two by two, and each keeps a real touch target. */
   .segmented { flex-wrap: wrap; }
   .segmented > button { flex: 1 1 calc(50% - 1px); }
-  .segmented > button:nth-child(2n) { border-left: 1px solid var(--border); }
-  .segmented > button:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .segmented > button:nth-child(2n + 1) { border-left: 0; }
+  .segmented > button:nth-child(n + 3) { border-top: 1px solid var(--rule); }
 
   .button-row { flex-wrap: wrap; }
   .button-row > * { flex: 1 1 calc(50% - 4px); }
@@ -719,23 +756,11 @@ button.tiny {
 html,
 body { overflow-x: hidden; }
 
-/* A recipe table has a floor below which its columns stop making sense, so it scrolls inside its
-   own card rather than widening the page. Sideways scrolling belongs to the table, never the body. */
-
-.card table { min-width: 320px; }
-
-.table-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 /* A grid item's automatic minimum size is min-content, so a column refuses to be narrower than its
    widest child no matter how small the tracks get. This is the rule that actually stops the page
    scrolling sideways on a phone; minmax(0,1fr) on the tracks alone does not. */
 
-.col-4,
-.col-8,
-.col-12,
+.calculator > *,
 .stack > * { min-width: 0; }
 
 /* ---------------------------------------------------------------- container queries */
@@ -754,8 +779,8 @@ body { overflow-x: hidden; }
 
   .segmented { flex-wrap: wrap; }
   .segmented > button { flex: 1 1 calc(50% - 1px); }
-  .segmented > button:nth-child(2n) { border-left: 1px solid var(--border); }
-  .segmented > button:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .segmented > button:nth-child(2n + 1) { border-left: 0; }
+  .segmented > button:nth-child(n + 3) { border-top: 1px solid var(--rule); }
 
   .button-row { flex-wrap: wrap; }
   .button-row > * { flex: 1 1 calc(50% - 4px); }
@@ -773,4 +798,28 @@ body { overflow-x: hidden; }
 
 @media (max-width: 620px) {
   .app-header .language { margin-left: 0; }
+}
+
+/* ---------------------------------------------------------------- print */
+
+/* The recipes that are on the screen, and nothing to type into. */
+@media print {
+  .app-header,
+  .shared-link,
+  .calc-target,
+  .calc-rest,
+  .results-actions,
+  .recipe details:not([open]) { display: none; }
+
+  .app-main { padding: 0; }
+  .calculator { display: block; }
+  .recipe { border: 0; padding: 0; }
+  .stock,
+  .recipe tr,
+  .recipe .notice,
+  .bottles > table { break-inside: avoid; }
+
+  /* Browsers leave backgrounds out by default, and white on nothing is nothing. */
+  .recipe .element { color: inherit; background: none; border: 1px solid; }
+  .pill { border: 2px solid; }
 }

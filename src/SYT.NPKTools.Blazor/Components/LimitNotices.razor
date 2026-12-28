@@ -1,0 +1,24 @@
+@inject Translations T
+
+@*
+    What the finished solution holds more of than is safe. Its own component because two places say it: a recipe,
+    and the answer that the water already has everything, which has no recipe to carry a warning.
+*@
+
+@foreach (LimitWarning warning in Warnings)
+{
+    <div class="notice warn" role="status">
+        <Icon Kind="IconKind.Warning" />
+        <span>
+            @(warning.Element == "N"
+                ? T.Format("recipe.limit.nitrogen", Numbers.Show(warning.Actual), Numbers.Show(warning.Limit))
+                : T.Format("recipe.limit.element", warning.Element, Numbers.Show(warning.Actual), Numbers.Show(warning.Limit)))
+        </span>
+    </div>
+}
+
+@code {
+    /// <summary>The limits exceeded.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LimitWarning> Warnings { get; set; } = [];
+}

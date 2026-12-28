@@ -632,9 +632,14 @@ app with UI assets is naturally larger than that.
 water in, deducted from the target, the salts you actually own, the recipes they make, and each recipe's
 ppm-against-target, mM, meq/L, ratios, EC, TDS and A/B concentrate with solubility checked.
 
+One recipe comes first, the lightest of the closest, with "Exact" or the largest miss beside it, and the others wait
+behind a button. When the ticked salts cannot meet the target, the page names the one bag that would help most.
+Whatever is too little for your scales goes into a stock bottle; [the questions](docs/faq.md#why-does-it-want-me-to-make-a-stock-bottle)
+say what may share one and where that comes from.
+
 It opens with six ordinary macronutrient salts, the greenhouse bag of calcium nitrate among them, and one
-source of each micronutrient ticked. The rest of the catalogue, urea and potassium chloride included, is there to tick. Micronutrient targets do not change the
-recipe yet, and the page says so beside the fields.
+source of each micronutrient ticked. The rest of the catalogue, urea and potassium chloride included, is there to
+tick. The starting target names no micronutrients, so the recipe says which ones the solution lacks.
 
 ```bash
 dotnet run --project web/SYT.NPKTools.Calculator
