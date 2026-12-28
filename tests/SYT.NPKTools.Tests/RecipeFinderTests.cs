@@ -465,11 +465,13 @@ public class RecipeFinderTests
         Fertilizer twin = new FertilizerBuilder().AddName("Another brand").AddType(ConcentrateType.A)
             .AddNo3(14.4).AddNh4(1.1).AddCaNonChelated(19).Build();
 
-        Recipe recipe = Find(Start, [.. FourBags, twin]).Recipes[0];
+        // Six salts, because only an exact recipe has alternatives, and one made from the twin is not another recipe.
+        IReadOnlyList<Recipe> recipes = Find(Start, [.. SixSalts, twin]).Recipes;
 
-        recipe.Mix.Should().Contain(salt => salt.Name.Value == CalciumNitrateBag.Name.Value);
-        recipe.Mix.Should().NotContain(salt => salt.Name.Value == "Another brand");
-        recipe.Mix.Substitutes.Should().ContainSingle().Which.Name.Value.Should().Be("Another brand");
+        recipes[0].Status.Should().Be(RecipeStatus.Exact);
+        recipes[0].Mix.Should().Contain(salt => salt.Name.Value == CalciumNitrateBag.Name.Value);
+        recipes[0].Mix.Substitutes.Should().ContainSingle().Which.Name.Value.Should().Be("Another brand");
+        recipes.Should().OnlyContain(recipe => recipe.Mix.All(salt => salt.Name.Value != "Another brand"));
     }
 
     /// <summary>

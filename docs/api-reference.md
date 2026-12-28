@@ -154,9 +154,18 @@ such sources together somewhat more, so read `WorstDeviation`.
 
 **It has no safety limits yet.** An element the target leaves out is unconstrained. With potassium chloride on
 the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply a fifth of the nitrogen or more;
-and if iron sulfate is the only sulfur source, asking for sulfur alone brings iron in toxic amounts. All of it is
-in `Elements` and `InTank`. Read them, keep such salts off the shelf, or set the element to zero, which keeps
-every salt that carries it out.
+and if iron sulfate is the only sulfur source, asking for sulfur alone brings iron in toxic amounts. Keep such
+salts off the shelf, or set the element to zero, which keeps every salt that carries it out.
+
+**A micronutrient the target does name is not capped either** when its salt also carries N, P, K, Ca or Mg. Those
+five are settled first, so the salt is used as a source of them. With `N=150 P=50 K=200 Ca=100 Mg=50 Cu=0.05`, pure
+water, and greenhouse calcium nitrate, potassium nitrate, MKP, magnesium sulfate and copper nitrate on the shelf,
+the recipe hits all five and brings **44 ppm of copper instead of 0.05**, which is toxic. Zinc, manganese and iron
+nitrate do the same. On another target the same salt can be left out and its metal with it. Zero is no help for an
+element you want: take a sulfate or a chelate that carries none of the five, or leave that salt off the shelf.
+
+All of this is in `Elements` and `InTank`, and what misses its target is in `WorstDeviation`. Check every element
+before weighing anything out.
 
 ## The target and the water
 

@@ -15,7 +15,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   An element the shelf carries only as a trace, such as the 0.3 % of magnesium in a complete feed, does not steer
   that first step: chasing it would double the feed. It is named in `RecipeResult.OutOfReach` instead.
   **It has no safety limits yet**: ammonium, urea, chloride and elements the target leaves out are reported but not
-  capped. The calculator still uses the previous search.
+  capped. Neither is a micronutrient the target names, if its salt also carries N, P, K, Ca or Mg: copper nitrate,
+  asked for 0.05 ppm of copper, can bring 44 ppm, which is toxic. Use a sulfate or a chelate without those five, or
+  leave that salt off the shelf. The calculator still uses the previous search.
 - `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
   and `AdjustFor` keep it. The existing search reads both as zero, as before.
 

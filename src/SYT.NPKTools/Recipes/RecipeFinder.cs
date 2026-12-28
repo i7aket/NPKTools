@@ -30,8 +30,17 @@ namespace SYT.NPKTools.Recipes;
 /// <b>There are no safety limits yet.</b> An element the target leaves out is unconstrained: with potassium chloride
 /// on the shelf the lightest recipe can hold some 200 ppm of chloride, with ammonium salts or urea a fifth
 /// of the nitrogen or more can be ammonium or amide, and with iron sulfate as the only sulfur source a sulfur
-/// target alone brings iron in toxic amounts. All of it is reported in <see cref="Recipe.Elements"/> and <see cref="Recipe.InTank"/>.
-/// Until limits exist, check those, leave such salts off the shelf, or set the element to zero.
+/// target alone brings iron in toxic amounts. Until limits exist, leave such salts off the shelf, or set the element
+/// to zero.
+/// </para>
+/// <para>
+/// <b>A micronutrient the target does name is not capped either</b> when its salt also carries N, P, K, Ca or Mg.
+/// Those five come first, so the salt is used as a source of them: copper nitrate, asked for 0.05 ppm of copper, can
+/// bring 44 ppm, which is toxic. Zero is no help for an element you want. Take a sulfate or a chelate that carries
+/// none of the five, or leave that salt off the shelf.
+/// </para>
+/// <para>
+/// All of it is reported in <see cref="Recipe.Elements"/> and <see cref="Recipe.InTank"/>: check every element there.
 /// </para>
 /// </remarks>
 public static class RecipeFinder
