@@ -275,20 +275,23 @@ public class RecipeFinderTests
     }
 
     /// <summary>
-    /// A feed with 6 % of magnesium is a real source of it, and magnesium is balanced with the rest.
+    /// A feed with 6 % of magnesium is a real source of it, and magnesium is balanced with the rest. So is one with
+    /// 3 %, though only just: it makes up 55 % of the shortage before phosphorus is as far over.
     /// </summary>
-    [Fact]
+    [Theory]
+    [InlineData(6, 0.1339)]
+    [InlineData(3, 0.4473)]
     [Trait("Category", "Unit")]
-    public void Find_WithARealSourceOfMagnesiumInTheFeed_BalancesIt()
+    public void Find_WithARealSourceOfMagnesiumInTheFeed_BalancesIt(double percent, double miss)
     {
         Fertilizer feed = new FertilizerBuilder().AddName("Feed with magnesium")
-            .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(6).Build();
+            .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(percent).Build();
 
         RecipeResult result = Find(Start, [feed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Build()]);
 
         result.OutOfReach.Should().BeEmpty();
-        Deviation(result.Recipes[0], "P").Should().BeApproximately(0.1339, 0.0001);
-        Deviation(result.Recipes[0], "Mg").Should().BeApproximately(-0.1339, 0.0001);
+        Deviation(result.Recipes[0], "P").Should().BeApproximately(miss, 0.0001);
+        Deviation(result.Recipes[0], "Mg").Should().BeApproximately(-miss, 0.0001);
     }
 
     /// <summary>
@@ -426,6 +429,33 @@ public class RecipeFinderTests
         recipes.Select(recipe => recipe.Mix.Sum(salt => salt.Weight.Value)).Should().BeInAscendingOrder();
         recipes.Select(recipe => string.Join('+', recipe.Mix.Select(salt => salt.Name.Value).Order()))
             .Should().OnlyHaveUniqueItems();
+    }
+
+    /// <summary>
+    /// Topping up one element, or the last one the water leaves short: a single salt does it and the rest of the
+    /// shelf is of no use without it. That leaves no other recipe to offer. It used to throw and lose the one found.
+    /// </summary>
+    [Theory]
+    [InlineData("Fe=2 L=100", 0, false)]
+    [InlineData("Fe=2 L=100", 0, true)]
+    [InlineData("N=0 Fe=2 L=100", 0, true)]
+    [InlineData("Mg=50 L=100", 0, true)]
+    [InlineData("N=150 Mg=50 L=100", 150, true)]
+    [Trait("Category", "Unit")]
+    public void Find_WhenOnlyOneSaltIsOfAnyUse_ReturnsItAlone(string target, double nitrateInWater, bool wholeShelf)
+    {
+        Fertilizer iron = new FertilizerCollectionBuilder().IronEdta().Build().Single();
+        IReadOnlyList<Fertilizer> shelf = wholeShelf ? [.. FourBags, iron] : [iron];
+
+        RecipeResult result = Find(target, shelf, new WaterProfileBuilder().AddNitrate(nitrateInWater).Build());
+
+        Recipe recipe = result.Recipes.Should().ContainSingle().Subject;
+        recipe.Status.Should().Be(RecipeStatus.Exact);
+        Fertilizer salt = recipe.Mix.Should().ContainSingle().Subject;
+
+        // 2 ppm of iron or 50 of magnesium in 100 L is 0.2 g or 5 g of the element.
+        double grams = target.Contains("Fe") ? 0.2 / (iron.Iron.Value / 100) : 5 / (salt.Magnesium.Value / 100);
+        salt.Weight.Value.Should().BeApproximately(grams, grams * Recipe.ExactTolerance);
     }
 
     [Fact]

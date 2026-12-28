@@ -155,12 +155,13 @@ public static class RecipeFinder
         }
 
         // Only an exact recipe has alternatives worth offering: from an approximate one, taking a salt away can only
-        // move it further off. An alternative the solver fails on is left out.
+        // move it further off. Left out: an alternative the solver fails on, and an empty one, where the rest is of no use.
         Recipe best = search.Describe(mix);
         IEnumerable<Recipe> alternatives = best.Status == RecipeStatus.Exact
             ? mix
                 .Select(used => search.Solve([.. salts.Where(salt => salt.RefId != used.RefId)], out _))
                 .OfType<Solution>()
+                .Where(alternative => alternative.Count > 0)
                 .Select(search.Describe)
                 .Where(recipe => recipe.Status == RecipeStatus.Exact)
                 .OrderBy(recipe => recipe.Mix.Sum(salt => salt.Weight.Value))
