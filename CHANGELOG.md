@@ -5,8 +5,28 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Real bags in the catalogue: greenhouse calcium nitrate (14.4% nitrate and 1.1% ammonium nitrogen, 19% Ca),
+  phosphoric acid at 75% and 85%, Fe-DTPA 11.6% and Fe-EDDHA 6%. `FertilizerCollectionBuilder.All()` returns the
+  whole catalogue, 39 salts. The preset bundles still search the same 34.
+- `Fertilizer.CatalogueId`, a permanent id for every built-in salt, to store in a link or a file.
+
 ### Changed
 
+- **Breaking:** `K()`, `Mgs()` and `Calc()` on `FertilizerCollectionBuilder` are `PotassiumNitrate()`,
+  `MagnesiumSulfate()` and `CalciumChloride()`. `CalciumNitrate()` is `CalciumNitrateTetrahydrate()`, so that code
+  meant for a bag stops compiling instead of overdosing nitrogen: the bag is `CalciumNitrateGreenhouse()`.
+- **Breaking:** two salts have new names. "Calcium Nitrate Tetrahydrate" is "Calcium Nitrate, Pure Tetrahydrate
+  (11.9% N, 17% Ca)", and "Phosphoric Acid" is "Phosphoric Acid 100%". The solubility table knows both.
+- The four EDTA chelates carry their sodium, 5.5 to 10.8%, which the formula always had and the recipe did not
+  show: about 0.8 ppm for 2 ppm of iron.
+- The calculator opens with the greenhouse bag of calcium nitrate ticked instead of the pure salt. An untouched
+  start screen is replaced; a setup you changed, and any link, keeps the pure salt.
+- A link names its salts by id instead of by position, so it opens with the same salts whatever joins the
+  catalogue. Links and files from every earlier version still open. A link that was cut short, or names a salt
+  nobody knows, asks you to check the ticks; it used to tick everything, urea included.
+- A salt of your own whose name the catalogue now uses is kept, with "(2)" after its name.
 - The calculator opens with six ordinary salts and one source of each micronutrient ticked, instead of all 34.
   Urea and potassium chloride stay in the list, unticked. The starting target no longer names sulfur. A saved
   start screen nobody had touched is replaced by the new one; a setup you changed, and any link, opens as it was.

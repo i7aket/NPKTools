@@ -1,3 +1,4 @@
+using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
 using SYT.NPKTools.Optimization;
 using Xunit;
@@ -184,5 +185,20 @@ public class FertilizerOptimizationServiceTests
         }
     }
 
+    /// <summary>
+    /// An EDTA chelate brings sodium with its metal, and the tank reports it: 5.46 parts for 13.262 of iron.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void FindMicroSolutions_WithAnEdtaChelate_ReportsItsSodium()
+    {
+        IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder().IronEdta().Build();
+        IFertilizerOptimizationService service = NpkTools.CreateOptimizationService(shelf);
 
+        Solution recipe = Assert.Single(service.FindMicroSolutions(NpkTools.CreateTargetParser().Parse("Fe=2 L=100")));
+
+        Ppm tank = NpkTools.CreatePpmCalculator().CalculatePpm([.. recipe], recipe.WaterLiters);
+        Assert.Equal(2, tank.Iron.Value, 2);
+        Assert.Equal(2 * 5.46 / 13.262, tank.Sodium.Value, 2);
+    }
 }

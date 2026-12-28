@@ -183,7 +183,7 @@ contributes. `AcidEquivalents` is that number, in meq/L of H⁺:
 | dipotassium phosphate | **−5.74** | two K⁺ against HPO₄²⁻, which takes up a proton at working pH |
 
 Positive means the recipe pulls pH down by itself, so less pH-down is needed than the water's alkalinity
-alone suggests. Negative means it pushes pH up. Across the built-in catalogue, fourteen of the seventeen
+alone suggests. Negative means it pushes pH up. Across the preset bundles, fourteen of the seventeen
 macro salts come out at exactly zero; the three that do not are precisely the three with acid-base
 character.
 
@@ -419,7 +419,7 @@ weights are the working recipe's weights, which is why the finished solution sti
 
 ```
 === working mix, 100 L ===
-  Calcium Nitrate Tetrahydrate                  67.76 g  tank A
+  Calcium Nitrate, Pure Tetrahydrate (11.9% N, 17% Ca)  67.76 g  tank A
   Potassium Nitrate                             37.98 g  tank A
   Magnesium Sulfate Heptahydrate (MGS)          36.13 g  tank B
   Ammonium Nitrate                               4.08 g  tank A
@@ -488,7 +488,7 @@ be read together.
 catalogue names it* — water of crystallisation included — per litre of water at 20 °C, and the source
 "g per 100 mL" entry sits in a comment beside every value so it can be re-checked. Handbooks report a
 hydrate two ways, as the hydrate or as the anhydrous salt inside it, and for magnesium sulfate those differ
-by a factor of two. All 21 figures are pinned by test.
+by a factor of two. Every figure is pinned by test.
 
 Three are on a stricter basis, grams per litre of *saturated solution*: magnesium nitrate hexahydrate 1010,
 ferrous sulfate heptahydrate 468 and zinc sulfate monohydrate 545, worked from the mass percentages and
@@ -497,9 +497,9 @@ used to read 420, 256 and 350 and raised false alarms. A tank is measured by the
 the right comparison; the per-litre-of-water entries are too generous for the most soluble salts — ammonium
 nitrate, dipotassium phosphate, urea — so leave headroom there.
 
-**A salt with no published figure is reported, not assumed.** `SolubilityTable.Default` covers 21 of the
-catalogue's 34 salts. The rest — calcium chloride hexahydrate, urea phosphate, the EDTA chelates, sodium
-silicate and selenate, the nitrate micro salts — carry no entry, because the figures in circulation for
+**A salt with no published figure is reported, not assumed.** `SolubilityTable.Default` covers 24 of the
+catalogue's 39 salts. The rest — calcium chloride hexahydrate, urea phosphate, manganese sulfate, the
+chelates, sodium silicate and selenate, the nitrate micro salts — carry no entry, because the figures in circulation for
 them disagree by more than the check would be worth. A chelate's solubility depends on the formulation; a
 deliquescent hydrate's on which hydrate it actually is. Guessing would be worse than declining: a wrong
 limit either blocks a tank that would have mixed or passes one that will not.
@@ -616,8 +616,8 @@ app with UI assets is naturally larger than that.
 water in, deducted from the target, the salts you actually own, the recipes they make, and each recipe's
 ppm-against-target, mM, meq/L, ratios, EC, TDS and A/B concentrate with solubility checked.
 
-It opens with six ordinary macronutrient salts and one source of each micronutrient ticked. The rest of the
-catalogue, urea and potassium chloride included, is there to tick. Micronutrient targets do not change the
+It opens with six ordinary macronutrient salts, the greenhouse bag of calcium nitrate among them, and one
+source of each micronutrient ticked. The rest of the catalogue, urea and potassium chloride included, is there to tick. Micronutrient targets do not change the
 recipe yet, and the page says so beside the fields.
 
 ```bash
@@ -655,15 +655,17 @@ profile on one origin — that is how browser storage works, not a shortcoming o
 is a setup opened from a link while this browser remembers a different one: that is shown under a notice
 and is not saved until you press **Keep this one**, and **Back to mine** returns to your own.
 
-The link carries the whole setup in the fragment, so copying the address *is* the transfer. It stays
-short by storing salts as positions in the catalogue and recording only the unticked ones. The catalogue
-size travels with the indices, so a link written against a different version of the library reports that
-its salt selection was dropped instead of silently selecting the wrong salts. Your own salts travel in
-the link and take the positions after the built-in ones. Pasting a link into an
-already-open tab applies it, which is the way a shared link actually gets used.
+The link carries the whole setup in the fragment, so copying the address *is* the transfer. It names each
+ticked salt by its permanent id, `potassium-nitrate`, so it opens with the same salts whatever joins the
+catalogue later. How many salts there were travels too, and a link cut short in a chat window asks you to
+check the ticks instead of passing off part of a shelf as the whole. Links written before the ids counted
+positions in the catalogue of their day; that list is frozen in `LegacyCatalogue.cs`, and they still open.
+Your own salts travel in the link. Pasting a link into an already-open tab applies it, which is the way a
+shared link actually gets used.
 
-The file is the indented JSON behind **Download file**, spelling out salt names rather than positions
-because someone may open it in a text editor years later. It is the one to use for a recipe you rely on.
+The file is the indented JSON behind **Download file**, with every field spelled out because someone may
+open it in a text editor years later. Files with the salts' old names still load. It is the one to use for a
+recipe you rely on.
 An unreadable file is refused with a message and leaves the setup on screen untouched.
 
 Nothing leaves the device. There is no account to sync to and no request to make.
@@ -733,6 +735,15 @@ of `1`, an element with a precision of `1` becomes an exact equality; an element
   set of feasible mixes, so 18 bundles mean 36 solves. Duplicate results are collapsed.
 
 Bundles are built lazily and cached, so the repository is registered as a singleton.
+
+Five more salts are in the catalogue but not in those bundles, so the presets give the recipes they always
+gave: greenhouse calcium nitrate (15.5% N, 19% Ca), phosphoric acid at 75% and 85%, Fe-DTPA and Fe-EDDHA.
+`new FertilizerCollectionBuilder().All().Build()` returns all 39; pick your shelf from it.
+
+> **Two calcium nitrates.** The bags growers buy are a double salt with 15.5% N and 19% Ca
+> (`CalciumNitrateGreenhouse()`). The pure tetrahydrate has 11.9% N and 17% Ca
+> (`CalciumNitrateTetrahydrate()`), and it is the one the preset bundles use. Weighing the bag out by a recipe
+> for the pure salt puts nearly a third too much of its nitrogen in the tank.
 
 ### Nutrients covered
 
