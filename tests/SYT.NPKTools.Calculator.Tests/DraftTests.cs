@@ -26,7 +26,7 @@ public class DraftTests
             new CustomSalt { Name = "Shop KNO3", Formula = "KNO3", SolubilityGramsPerLitre = 316 },
             out _).Should().BeTrue();
 
-        foreach (string name in model.BuiltInNames.Take(3))
+        foreach (string name in model.BuiltInNames.Where(model.Selected.Contains).Take(3))
         {
             model.Selected.Remove(name).Should().BeTrue();
         }
@@ -112,11 +112,12 @@ public class DraftTests
     [Trait("Category", "Unit")]
     public void Apply_ForAFileWithoutSalts_LeavesTheShelfAlone()
     {
-        CalculatorModel model = new();
+        CalculatorModel model = Edited();
+        string[] before = [.. model.Selected.Except(["Shop KNO3"])];
 
         model.Apply(CalculatorState.FromJson("""{"target":"N=150 L=50"}""")!);
 
-        model.Selected.Should().BeEquivalentTo(model.BuiltInNames);
+        model.Selected.Should().BeEquivalentTo(before);
     }
 
     /// <summary>

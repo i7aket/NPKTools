@@ -84,6 +84,10 @@
   "acid.kind.Sulfuric": "Sülfürik asit %{0}",
   "acid.enable": "Alkaliniteyi nötrleştir — {0} meq/L",
   "acid.acid": "Asit",
+  "acid.choose": "Elinizdeki asidi seçin",
+  "acid.unchosen": "Henüz asit seçilmedi. Doz yok ve reçeteler asitsiz su içindir.",
+  "acid.euLimit": "AB kuralı: özel kişiler %{0} üzerindeki bu asidi satın alamaz, bulunduramaz ve kullanamaz ((AB) 2019/1148 sayılı Tüzük, Ek I). İşletmesi için ihtiyaç duyanlar kullanabilir.",
+  "acid.safety": "Asidi suya dökün, asla suyu aside dökmeyin. Koruyucu gözlük ve eldiven takın.",
   "acid.waterPh": "Su pH",
   "acid.targetPh": "Hedef pH",
   "acid.metric.volume": "Asit",
@@ -104,6 +108,7 @@
   "page.title": "NPKTools — gübre hesaplayıcı",
   "target.macro.title": "Hedef — makro",
   "target.micro.title": "Hedef — mikro",
+  "target.micro.note": "Henüz hesaplanmıyor. Bu sayılar reçeteyi değiştirmez ve reçetede mikro elementler yoktur: onları ayrıca ekleyin.",
   "target.litres": "Depo, litre",
   "target.asString": "Metin olarak",
   "target.asString.aria": "ppm cinsinden hedef besin profili",
@@ -150,7 +155,7 @@
   "recipe.th.target": "Hedef",
   "recipe.th.inTank": "Depoda",
   "recipe.th.offBy": "Sapma",
-  "recipe.metric.acidAdded": "Eklenen asit",
+  "recipe.metric.chargeBalance": "Yük dengesi",
   "recipe.metric.ions": "İyonlar",
   "recipe.ecRange.lead": "EC aralık dışında.",
   "recipe.ecRange.body": "Bu çözelti, EC modelinin doğrulandığı referans çözeltilerden daha derişik; bu yüzden değeri bir ölçüm değil, bir sıralama ölçütü olarak görün.",
@@ -175,6 +180,6 @@
     "one": "{0} reçete — {1} L",
     "other": "{0} reçete — {1} L"
   },
-  "recipes.note": "Bunların hepsi hedefi tutturur. Farkları hangi gübreleri kullandıklarındadır; bu yüzden neye para harcamak istediğinize ya da aşağıdaki değerlerden hangisini yeğlediğinize göre seçin.",
+  "recipes.note": "Her reçete farklı gübreler kullanır. Hepsi N, P, K, Ca ve Mg hedefine göre hesaplanmıştır. Kükürt (S) hedeften çok sapabilir ve reçetede mikro elementler yoktur: karıştırmadan önce “Depoda” bölümünü açıp denetleyin. Gösterilen EC yaklaşık %10 yüksektir; ona ulaşmak için gübre eklemeyin.",
   "target.counterIons": "Klorür ve sodyum"
 }

@@ -84,6 +84,10 @@
   "acid.kind.Sulfuric": "Zwavelzuur {0}%",
   "acid.enable": "Bicarbonaat wegzuren — {0} meq/L",
   "acid.acid": "Zuur",
+  "acid.choose": "Kies het zuur dat u hebt",
+  "acid.unchosen": "Nog geen zuur gekozen. Er is geen dosering en de recepten gelden voor water zonder zuur.",
+  "acid.euLimit": "EU-regel: particulieren mogen dit zuur boven {0}% niet kopen, bezitten of gebruiken (Verordening (EU) 2019/1148, bijlage I). Telers die het voor hun bedrijf nodig hebben, mogen dat wel.",
+  "acid.safety": "Giet het zuur in het water, nooit water in het zuur. Draag een veiligheidsbril en handschoenen.",
   "acid.waterPh": "pH water",
   "acid.targetPh": "Streef-pH",
   "acid.metric.volume": "Zuur",
@@ -104,6 +108,7 @@
   "page.title": "NPKTools — meststofcalculator",
   "target.macro.title": "Streefwaarden — macro",
   "target.micro.title": "Streefwaarden — micro",
+  "target.micro.note": "Wordt nog niet berekend. Deze getallen veranderen het recept niet en er zitten geen micronutriënten in: voeg ze apart toe.",
   "target.litres": "Voorraadvat, liter",
   "target.asString": "Als tekst",
   "target.asString.aria": "Streefwaarden voor nutriënten in ppm",
@@ -150,7 +155,7 @@
   "recipe.th.target": "Streefwaarde",
   "recipe.th.inTank": "In tank",
   "recipe.th.offBy": "Afwijking",
-  "recipe.metric.acidAdded": "Zuur erbij",
+  "recipe.metric.chargeBalance": "Ladingsbalans",
   "recipe.metric.ions": "Ionen",
   "recipe.ecRange.lead": "EC buiten bereik.",
   "recipe.ecRange.body": "Deze oplossing is sterker dan de referentieoplossingen waaraan het EC-model is getoetst, dus gebruik het getal om recepten te rangschikken en niet als meting.",
@@ -175,6 +180,6 @@
     "one": "{0} recept — {1} L",
     "other": "{0} recepten — {1} L"
   },
-  "recipes.note": "Elk van deze recepten haalt de streefwaarden. Ze verschillen in de meststoffen die ze gebruiken, dus kies op wat u liever verbruikt, of op de cijfers hieronder die u het beste bevallen.",
+  "recipes.note": "Elk recept gebruikt andere meststoffen. Alle recepten zijn berekend op de streefwaarden voor N, P, K, Ca en Mg. Zwavel (S) kan er ver naast zitten en micronutriënten zitten er niet in: open “In het voorraadvat” en controleer dit voordat u mengt. De getoonde EC is ongeveer 10% te hoog, dus voeg geen meststof toe om die te halen.",
   "target.counterIons": "Tegenionen"
 }

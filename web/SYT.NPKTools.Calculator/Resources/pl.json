@@ -85,6 +85,10 @@
   "acid.kind.Sulfuric": "Kwas siarkowy {0}%",
   "acid.enable": "Zobojętnij zasadowość — {0} meq/L",
   "acid.acid": "Kwas",
+  "acid.choose": "Wybierz kwas, który masz",
+  "acid.unchosen": "Nie wybrano kwasu. Nie ma dawki, a receptury dotyczą wody bez kwasu.",
+  "acid.euLimit": "Przepis UE: osoby prywatne nie mogą kupować, posiadać ani używać tego kwasu powyżej {0}% (rozporządzenie (UE) 2019/1148, załącznik I). Kto potrzebuje go w gospodarstwie lub firmie, może.",
+  "acid.safety": "Wlewaj kwas do wody, nigdy wodę do kwasu. Załóż okulary ochronne i rękawice.",
   "acid.waterPh": "pH wody",
   "acid.targetPh": "Docelowe pH",
   "acid.metric.volume": "Kwas",
@@ -105,6 +109,7 @@
   "page.title": "NPKTools — kalkulator nawozów",
   "target.macro.title": "Profil docelowy — makro",
   "target.micro.title": "Profil docelowy — mikro",
+  "target.micro.note": "Na razie nie jest wyliczane. Te liczby nie zmieniają receptury i nie ma w niej mikroelementów: dodaj je osobno.",
   "target.litres": "Zbiornik, litry",
   "target.asString": "Jako tekst",
   "target.asString.aria": "Docelowy profil składników pokarmowych w ppm",
@@ -152,7 +157,7 @@
   "recipe.th.target": "Cel",
   "recipe.th.inTank": "W zbiorniku",
   "recipe.th.offBy": "Różnica",
-  "recipe.metric.acidAdded": "Dodany kwas",
+  "recipe.metric.chargeBalance": "Bilans ładunków",
   "recipe.metric.ions": "Jony",
   "recipe.ecRange.lead": "EC poza zakresem.",
   "recipe.ecRange.body": "Ta pożywka jest bardziej stężona niż roztwory odniesienia, na których sprawdzano model EC, więc traktuj tę liczbę jako uszeregowanie, a nie jako pomiar.",
@@ -178,6 +183,6 @@
     "few": "{0} receptury — {1} L",
     "many": "{0} receptur — {1} L"
   },
-  "recipes.note": "Każda z nich trafia w profil docelowy. Różnią się doborem nawozów, więc wybieraj według tego, co wolisz zużyć, albo według liczb poniżej.",
+  "recipes.note": "Każda receptura używa innych nawozów. Wszystkie są dobrane do profilu docelowego dla N, P, K, Ca i Mg. Siarka (S) może znacznie od niego odbiegać, a mikroelementów w recepturze nie ma: otwórz „W zbiorniku” i sprawdź to przed zmieszaniem. Pokazana EC jest zawyżona o około 10%, więc nie dosypuj nawozu, żeby ją osiągnąć.",
   "target.counterIons": "Przeciwjony"
 }

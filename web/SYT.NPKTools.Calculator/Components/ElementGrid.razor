@@ -3,13 +3,21 @@
     because two implementations of the same grid drift apart within a month.
 *@
 
+@if (Note is not null)
+{
+    <div class="notice warn" id="@NoteId" style="margin-bottom:var(--grid-gap)">
+        <Icon Kind="IconKind.Warning" />
+        <span>@Note</span>
+    </div>
+}
+
 <div class="field-grid" style="@(Columns is { } columns ? $"--cols:{columns}" : null)">
     @foreach (string element in Elements)
     {
         <div class="field">
             <label for="@($"{Prefix}-{element}")">@element</label>
             <input id="@($"{Prefix}-{element}")" type="number" min="0" step="@Step"
-                   value="@Values[element]"
+                   value="@Values[element]" aria-describedby="@NoteId"
                    @onchange="e => OnChanged(element, e)" />
         </div>
     }
@@ -42,6 +50,12 @@
     /// </remarks>
     [Parameter]
     public int? Columns { get; set; }
+
+    /// <summary>A warning about every field in the grid, or null for none.</summary>
+    [Parameter]
+    public string? Note { get; set; }
+
+    private string? NoteId => Note is null ? null : $"{Prefix}-note";
 
     /// <summary>Raised with the symbol whose value changed.</summary>
     [Parameter]

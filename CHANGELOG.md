@@ -7,6 +7,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The calculator opens with six ordinary salts and one source of each micronutrient ticked, instead of all 34.
+  Urea and potassium chloride stay in the list, unticked. The starting target no longer names sulfur. A saved
+  start screen nobody had touched is replaced by the new one; a setup you changed, and any link, opens as it was.
+- No acid is chosen for you. Until you pick the bottle you have, there is no dose. Nitric acid above 3% and
+  sulfuric acid above 15% carry a note about the EU ban for private persons, and every dose says to pour the
+  acid into the water, with goggles and gloves.
+- The micronutrient fields say that they are not worked out yet. The recipe never contained micronutrients;
+  nothing on the page said so.
+- The note above the recipes no longer promises that every one hits the target. It says that sulfur can miss,
+  that micronutrients are not included and that the EC reads about 10% high.
+- "Acid added" on a recipe is called "Charge balance", which is what the figure is.
+- The documentation no longer promises offline use, or an EC within a few percent of a meter.
 - Switching the EC meter's scale converts the reading. It used to keep the digits, so 0.45 mS/cm became
   0.45 ppm and the water was read as almost pure. A converted reading is still yours: picking a water type
   does not replace it.
@@ -15,6 +27,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A link or file naming an acid this version does not know no longer turns into nitric acid 60%, or into the
+  acid that was chosen before. The page asks which acid you have.
 - A reload keeps the shelf. With a salt of your own in the setup, the link counted it into the catalogue
   size and then took itself for a link from a different version, so every salt came back ticked. Links
   with custom salts that were already shared open correctly now too.
