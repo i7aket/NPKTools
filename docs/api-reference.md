@@ -15,8 +15,7 @@ way, [architecture](architecture.md).
 
 ## The entry point
 
-`NpkTools` is a static factory in namespace `SYT.NPKTools`, and it is the whole entry point. Nothing else
-needs constructing by hand.
+`NpkTools` is a static factory in namespace `SYT.NPKTools`. Nothing it returns needs constructing by hand.
 
 | Method | Returns | Use it when |
 |---|---|---|
@@ -27,6 +26,9 @@ needs constructing by hand.
 | `CreatePpmCalculator()` | `IPpmCalculationService` | you have weights and want to know what is in the tank |
 | `CreateBundleRepository()` | `IFertilizerBundleRepository` | you want the catalogue's own bundles |
 | `CreateBundleRepository(IEnumerable<Fertilizer> salts, BundleGenerationSettings? settings = null)` | `CustomFertilizerBundleRepository` | you want bundles from your own shelf |
+
+The other door is **`RecipeFinder.Find(request)`** in `SYT.NPKTools.Recipes`: one recipe for macro and micro
+together, and the closest one when the target is out of reach. See [below](#the-closest-recipe).
 
 The `solver` parameter defaults to `SimplexOptimizationSolver`, which is fully managed and therefore works
 everywhere .NET runs, WebAssembly included. That default is why the calculator is a static site.
@@ -118,11 +120,59 @@ would be a lie about the mix.
 `RelativeDifference` and `IsChargeNeutral`. This is what makes a charge imbalance visible, and
 `AcidEquivalents` is how the app reports what the acid contributed.
 
+## The closest recipe
+
+```csharp
+static RecipeResult Find(RecipeRequest request, IOptimizationProblemSolver? solver = null, CancellationToken cancellationToken = default);   // RecipeFinder
+```
+
+**`RecipeRequest`** — `Target` (the whole target, *not* one already passed through `AdjustFor`: the finder
+deducts the water itself), `Fertilizers` (macro and micro together), `Water` and `Acid`, both optional.
+
+**`RecipeResult`** — `Outcome` is `Found`, `NothingToAdd` (the water covers it) or `Impossible` (nothing on the
+shelf brings it closer). In `Recipes` the recipe comes first. When it is exact, the other exact recipes that do
+without one of its salts follow, lightest first. Three lists say what the shelf and the water have to do with it:
+
+- **`Unsupplied`** — elements that are short and that no usable salt carries. There can be a recipe all the same.
+- **`OutOfReach`** — those of N, P, K, Ca and Mg that a salt does carry, but too little of: not even half of what is
+  short can be made up without taking another of the five as far over. With 4-18-38 (0.3 % Mg) and no magnesium
+  sulfate that is magnesium. The half is a guideline.
+- **`InWater`** — what the water and the acid hold against the target before any salt goes in. `NothingToAdd` can
+  also mean far too much: read the deviations here.
+
+**`Recipe(Solution Mix, Ppm InTank, IReadOnlyList<RecipeElement> Elements)`** — `Mix` is what to weigh out,
+`InTank` what the salts, the water and the acid come to together. **`Status`** is `Exact` or `Approximate` and
+**`WorstDeviation`** the largest miss, as a fraction, among every element with a target, sulfur and
+micronutrients included. Each `RecipeElement(string Element, double? Target, double Actual)` has a `Deviation`;
+an element that came uninvited is listed with a null target.
+
+Four linear programs in a row decide it: the largest miss among N, P, K, Ca and Mg, then the sum of all misses
+but sulfur's, then sulfur, then the weight. Each keeps what the ones before it achieved. The first leaves out a
+shortage that is `Unsupplied` or `OutOfReach`, and whatever the water is already over by: the others would be free
+to miss by as much. A source just rich enough to count can still take another element up to half over, and several
+such sources together somewhat more, so read `WorstDeviation`.
+
+**It has no safety limits yet.** An element the target leaves out is unconstrained. With potassium chloride on
+the shelf a recipe can hold some 200 ppm of chloride; ammonium salts and urea can supply a fifth of the nitrogen or more;
+and if iron sulfate is the only sulfur source, asking for sulfur alone brings iron in toxic amounts. Keep such
+salts off the shelf, or set the element to zero, which keeps every salt that carries it out.
+
+**A micronutrient the target does name is not capped either** when its salt also carries N, P, K, Ca or Mg. Those
+five are settled first, so the salt is used as a source of them. With `N=150 P=50 K=200 Ca=100 Mg=50 Cu=0.05`, pure
+water, and greenhouse calcium nitrate, potassium nitrate, MKP, magnesium sulfate and copper nitrate on the shelf,
+the recipe hits all five and brings **44 ppm of copper instead of 0.05**, which is toxic. Zinc, manganese and iron
+nitrate do the same. On another target the same salt can be left out and its metal with it. Zero is no help for an
+element you want: take a sulfate or a chelate that carries none of the five, or leave that salt off the shelf.
+
+All of this is in `Elements` and `InTank`, and what misses its target is in `WorstDeviation`. Check every element
+before weighing anything out.
+
 ## The target and the water
 
 **`PpmTarget`** — one property per element named by symbol (`N`, `P`, `K`, `Ca`, `Mg`, `S`, `Fe`, `Cu`,
 `Mn`, `Zn`, `B`, `Mo`, `Cl`, `Si`, `Se`, `Na`) plus `Liters`. `IPpmTargetParser.Parse` reads
-`"N=150 P=50 K=210 L=100"`; `L` is the reservoir volume.
+`"N=150 P=50 K=210 L=100"`; `L` is the reservoir volume. **`Unset`** lists the elements the string or the builder
+did not mention. Their value reads as 0, but `RecipeFinder` leaves them free, where `S=0` means no sulfur at all.
 
 **`WaterProfile`** — built with `WaterProfileBuilder`, and the piece other calculators do not have:
 

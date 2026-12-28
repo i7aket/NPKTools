@@ -67,6 +67,45 @@ excess.Overshoot;   // 60
 more than the target no recipe can reach it. Saying which element and by how much is the only useful
 answer; silently clamping to zero would produce a recipe that looks fine and is not.
 
+## The closest recipe when the target is out of reach
+
+```csharp
+Fertilizer[] shelf =
+[
+    new FertilizerBuilder().AddName("Calcium nitrate, greenhouse grade").AddType(ConcentrateType.A)
+        .AddNo3(14.4).AddNh4(1.1).AddCaNonChelated(19).Build(),
+    new FertilizerBuilder().AddName("Potassium Nitrate").AddType(ConcentrateType.A)
+        .AddNo3(13.85).AddK(38.67).Build(),
+    new FertilizerBuilder().AddName("Magnesium Sulfate Heptahydrate").AddType(ConcentrateType.B)
+        .AddMgNonChelated(9.86).AddS(13.01).Build(),
+    new FertilizerBuilder().AddName("Monopotassium Phosphate").AddType(ConcentrateType.B)
+        .AddP(22.76).AddK(28.73).Build(),
+    new FertilizerBuilder().AddName("EDTA Fe13%").AddType(ConcentrateType.A)
+        .AddFeEdta(13.26).Build(),
+];
+
+RecipeResult result = RecipeFinder.Find(new RecipeRequest
+{
+    Target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 Fe=2 L=100"),
+    Fertilizers = shelf,
+});
+
+Recipe recipe = result.Recipes[0];
+recipe.Status;             // Approximate
+recipe.WorstDeviation;     // 0.088 — nothing is more than 8.8 % off
+foreach (RecipeElement element in recipe.Elements)
+{
+    Console.WriteLine($"{element.Element}: {element.Actual:F1} ppm, {element.Deviation:P1}");
+}
+```
+
+Four bags and an iron chelate cannot reach this target. Rather than say "no recipe", the finder spreads the miss:
+nitrogen and phosphorus 8.8 % over, potassium and calcium 8.8 % under, magnesium and iron exact. Sulfur is not in
+the target, so it is left free and listed without a deviation; `S=0` would have kept the magnesium sulfate out.
+
+Pass `Water` and `Acid` in the request instead of calling `AdjustFor` first. And read `Elements` before you mix:
+the finder [has no safety limits yet](api-reference.md#the-closest-recipe).
+
 ## Your own shelf instead of the catalogue
 
 ```csharp
