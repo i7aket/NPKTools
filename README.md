@@ -68,8 +68,8 @@ Solutions solutions = optimizer.FindMacroSolutions(target, cts.Token);
 ```
 
 When the salts you have cannot reach the target, `RecipeFinder.Find` returns the closest mix and how far off each
-element is, with macro and micro in one recipe. It has no safety limits yet, so read
-[the notes](docs/api-reference.md#the-closest-recipe) first.
+element is, with macro and micro in one recipe. It keeps ammonium, urea and chloride within
+[limits](docs/api-reference.md#safety-limits) and warns about toxic amounts of micronutrients, in `Recipe.Warnings`.
 
 ## Account for your source water
 

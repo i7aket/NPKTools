@@ -19,6 +19,10 @@ public class RecipeLimitsTests
     private static readonly IReadOnlyList<Fertilizer> FourBags =
         [CalciumNitrateBag, .. new FertilizerCollectionBuilder().K().Mkp().Mgs().Build()];
 
+    private static readonly Fertilizer CompleteFeed = new FertilizerBuilder().AddName("4-18-38")
+        .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(0.3)
+        .AddFeDtpa(0.4).AddMnEdta(0.2).AddZnEdta(0.05).AddCuEdta(0.05).AddB(0.2).AddMo(0.01).Build();
+
     private const string Start = "N=150 P=50 K=210 Ca=160 Mg=50 L=100";
     private const string Readme = "N=150 P=50 K=200 Ca=100 Mg=50 L=100";
 
@@ -86,7 +90,8 @@ public class RecipeLimitsTests
     }
 
     /// <summary>
-    /// More ammonium in the water than the whole recipe may hold. The salts keep to a tenth of what they bring.
+    /// More ammonium in the water than the whole recipe may hold. The salts keep to a tenth of what they bring, but do
+    /// not make up for the rest with nitrate: that would take 400 ppm of nitrogen for 150.
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
@@ -96,6 +101,24 @@ public class RecipeLimitsTests
 
         double reduced = recipe.InTank.Nitrogen.Ammonium + recipe.InTank.Nitrogen.Amine - 40;
         reduced.Should().BeLessThanOrEqualTo(0.1001 * (recipe.InTank.Nitrogen.Value - 40));
+        recipe.InTank.Nitrogen.Value.Should().BeLessThan(200);
+        recipe.Warnings.Should().ContainSingle().Which.Element.Should().Be("N");
+    }
+
+    /// <summary>
+    /// No nitrogen in the target, and calcium nitrate on the shelf, which holds nothing that was asked for. It must not
+    /// be counted on to dilute the ammonium of a phosphate, since it will not be in the recipe.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Find_WithoutNitrogenInTheTarget_StillKeepsAmmoniumToATenth()
+    {
+        IReadOnlyList<Fertilizer> shelf = [CalciumNitrateBag, .. new FertilizerCollectionBuilder().Dkp().Map().Build()];
+
+        Recipe recipe = Find("P=50 K=100 L=100", shelf, new WaterProfileBuilder().AddNitrate(4).Build()).Recipes[0];
+
+        recipe.InTank.Nitrogen.Ammonium.Should().BeGreaterThan(0);
+        AmmoniumShare(recipe).Should().BeLessThanOrEqualTo(0.1001);
     }
 
     private static readonly IReadOnlyList<Fertilizer> ReducedNitrogen =
@@ -137,6 +160,29 @@ public class RecipeLimitsTests
         Recipe recipe = Find(FormattableString.Invariant($"{target} {element}={wanted}"), shelf).Recipes[0];
 
         Actual(recipe, element).Should().BeApproximately(wanted, wanted * Recipe.ExactTolerance);
+    }
+
+    /// <summary>
+    /// The feed brings part of the iron or all of it. The nitrate makes up what is missing, rather than the whole
+    /// target once more on top: 4 ppm for 2.
+    /// </summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [Trait("Category", "Unit")]
+    public void Find_AMicronutrientTheFeedBringsToo_IsNotDosedTwice(double iron)
+    {
+        IReadOnlyList<Fertilizer> shelf =
+        [
+            CalciumNitrateBag, CompleteFeed,
+            .. new FertilizerCollectionBuilder().K().Mgs().AmmoniumNitrate().IronNitrate().Build(),
+        ];
+
+        Recipe recipe = Find(FormattableString.Invariant($"{Readme} Fe={iron}"), shelf).Recipes[0];
+
+        double fromFeed = recipe.Mix.Single(salt => salt.Name.Value == "4-18-38").Weight.Value * 0.4 / 10;
+        fromFeed.Should().BeGreaterThan(1.5);
+        Actual(recipe, "Fe").Should().BeApproximately(Math.Max(iron, fromFeed), 0.01);
     }
 
     /// <summary>
@@ -235,11 +281,7 @@ public class RecipeLimitsTests
     [Trait("Category", "Unit")]
     public void Find_ACompleteFeedOverALimit_IsUsedAndWarnedAbout(string micro)
     {
-        Fertilizer feed = new FertilizerBuilder().AddName("4-18-38")
-            .AddNo3(4).AddP(18 * 0.43642).AddK(38 * 0.83013).AddMgNonChelated(0.3)
-            .AddFeDtpa(0.4).AddMnEdta(0.2).AddZnEdta(0.05).AddCuEdta(0.05).AddB(0.2).AddMo(0.01).Build();
-
-        Recipe recipe = Find(Start + micro, [feed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().Mgs().Build()]).Recipes[0];
+        Recipe recipe = Find(Start + micro, [CompleteFeed, CalciumNitrateBag, .. new FertilizerCollectionBuilder().Mgs().Build()]).Recipes[0];
 
         double grams = recipe.Mix.Single(salt => salt.Name.Value == "4-18-38").Weight.Value;
         recipe.Warnings.Select(warning => (warning.Element, warning.Limit)).Should().Equal(("Cu", 0.2), ("B", 1));
@@ -292,6 +334,18 @@ public class RecipeLimitsTests
         result.WaterWarnings.Select(warning => warning.Element).Should().Equal("N", "Cu");
         result.WaterWarnings[0].Actual.Should().Be(3);
         result.WaterWarnings[0].Limit.Should().BeApproximately(0.6, 1e-9);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Check_Urea_CountsAsAmmonium()
+    {
+        IReadOnlyList<Fertilizer> urea =
+            [new FertilizerBuilder().AddName("Half urea").AddNo3(10).AddNh2(10).Build().With(new FertilizerWeight(1))];
+
+        LimitWarning warning = RecipeLimits.Default.Check(new PpmCalculationService().CalculatePpm(urea)).Should().ContainSingle().Subject;
+
+        (warning.Element, warning.Actual, warning.Limit).Should().Be(("N", 100, 20));
     }
 
     [Theory]

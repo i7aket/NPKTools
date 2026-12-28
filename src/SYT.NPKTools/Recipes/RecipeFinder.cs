@@ -72,8 +72,8 @@ public static class RecipeFinder
 
     /// <summary>
     /// How much of a micronutrient there has to be in a salt, next to its N, P, K, Ca, Mg and other micronutrients
-    /// together, for that micronutrient to be what the salt is for. A guideline without a source: the nitrates,
-    /// sulfates and chelates of metals hold from a half up, complete feeds and calcium nitrate with boron a hundredth.
+    /// together, for that micronutrient to be what the salt is for. A guideline without a source: the metal salts and
+    /// chelates in the catalogue hold more of it than of the rest, 4-18-38 and calcium nitrate with boron a hundredth.
     /// </summary>
     private const double MainPart = 0.1;
 
@@ -162,12 +162,14 @@ public static class RecipeFinder
         }
 
         // Salts never take anything out, so "none of this element" means none of the salts that carry it. And one that
-        // is there for a micronutrient has no business in a recipe that was not asked for it.
+        // is there for a micronutrient has no business in a recipe that was not asked for it, nor has one that holds
+        // nothing that was asked for: it could only be there to dilute the ammonium of the others.
         List<Fertilizer> salts =
         [
             .. request.Fertilizers
                 .Distinct<Fertilizer>(new FertilizerAttributesComparer())
                 .Where(salt => !target.Any(wanted => wanted.Value == 0 && Search.Content(salt, wanted.Key) > 0))
+                .Where(salt => target.Any(wanted => wanted.Value > 0 && Search.Content(salt, wanted.Key) > 0))
                 .Where(salt => Search.MainMicronutrients(salt) is var main && (main.Length == 0 || main.Any(target.ContainsKey))),
         ];
         List<string> unsupplied = [.. missing.Where(element => !Search.IsCarried(salts, element))];
@@ -178,6 +180,13 @@ public static class RecipeFinder
 
         Solution mix = search.Solve(salts, out List<string> hopeless)
                        ?? throw new InvalidOperationException("The solver found no answer to a problem that has one.");
+
+        // A feed in the mix can bring the micronutrient a salt was dosed for. How much is known only now.
+        if (search.DosedTwice(mix) is { Count: > 0 } fromFeeds)
+        {
+            mix = search.Solve(salts, out hopeless, fromFeeds) ?? mix;
+        }
+
         List<string> outOfReach = [.. hopeless.Intersect(missing).Except(unsupplied)];
         if (mix.Count == 0)
         {
@@ -253,7 +262,8 @@ public static class RecipeFinder
         /// </summary>
         /// <param name="salts">The salts to choose from.</param>
         /// <param name="outOfReach">N, P, K, Ca or Mg that is short and that these salts barely carry, or do not.</param>
-        public Solution? Solve(List<Fertilizer> salts, out List<string> outOfReach)
+        /// <param name="fromFeeds">What the salts of a micronutrient need not bring of it, from <see cref="DosedTwice"/>.</param>
+        public Solution? Solve(List<Fertilizer> salts, out List<string> outOfReach, Dictionary<string, double>? fromFeeds = null)
         {
             outOfReach = [];
             if (salts.Count == 0)
@@ -283,7 +293,7 @@ public static class RecipeFinder
                 });
             }
 
-            constraints.AddRange(MicronutrientDoses(salts));
+            constraints.AddRange(MicronutrientDoses(salts, fromFeeds ?? []));
             double chloride = target.GetValueOrDefault(Names.Cl, request.Limits.Chloride);
             if (double.IsFinite(chloride) && IsCarried(salts, Names.Cl))
             {
@@ -423,21 +433,41 @@ public static class RecipeFinder
         };
 
         /// <summary>
-        /// Keeps the salts of a micronutrient to what the target still needs of it, together. A mix of them counts
-        /// towards the one it takes the most of to meet.
+        /// Keeps the salts of a micronutrient to what the target still needs of it, together.
         /// </summary>
-        private IEnumerable<OptimizationProblem.OptimizationConstraint> MicronutrientDoses(List<Fertilizer> salts) =>
+        private IEnumerable<OptimizationProblem.OptimizationConstraint> MicronutrientDoses(
+            List<Fertilizer> salts, Dictionary<string, double> fromFeeds) =>
             from salt in salts
-            let wanted = MainMicronutrients(salt).Where(target.ContainsKey).ToArray()
-            where wanted.Length > 0
-            group salt by wanted.MaxBy(element => StillNeeded(element) * target[element] / Content(salt, element))! into sources
+            let element = DosedFor(salt)
+            where element is not null
+            group salt by element into sources
             select new OptimizationProblem.OptimizationConstraint
             {
                 Name = $"{sources.Key} dose",
                 LowerBound = double.NegativeInfinity,
-                UpperBound = Math.Max(0, StillNeeded(sources.Key)),
+                UpperBound = Math.Max(0, StillNeeded(sources.Key) - fromFeeds.GetValueOrDefault(sources.Key)),
                 Coefficients = sources.ToDictionary(Id, salt => Content(salt, sources.Key) / target[sources.Key]),
             };
+
+        /// <summary>
+        /// The micronutrient in the target that decides how much of a salt may be used, null for a bag of N, P, K, Ca or
+        /// Mg. For a mix it is the one it takes the most of to meet.
+        /// </summary>
+        private string? DosedFor(Fertilizer salt) => MainMicronutrients(salt)
+            .Where(target.ContainsKey)
+            .MaxBy(element => StillNeeded(element) * target[element] / Content(salt, element));
+
+        /// <summary>
+        /// The micronutrients a mix goes over on although it holds a salt dosed for them, each with what the rest of the
+        /// mix brings of it, in thousandths of the target.
+        /// </summary>
+        public Dictionary<string, double> DosedTwice(Solution mix) => mix
+            .Select(DosedFor).OfType<string>().Distinct()
+            .Where(element => mix.Sum(salt => Brings(salt, element)) > StillNeeded(element) + Whole * Recipe.ExactTolerance)
+            .ToDictionary(element => element, element => mix.Where(salt => DosedFor(salt) != element).Sum(salt => Brings(salt, element)));
+
+        private double Brings(Fertilizer salt, string element) =>
+            Whole * Content(salt, element) * salt.Weight.Value / request.Target.Liters.Value / target[element];
 
         /// <summary>
         /// For every micronutrient the target leaves out: salts − over ≤ what the limit leaves after the water, in

@@ -111,6 +111,13 @@ something to get close to rather than a set of equalities, so a short shelf give
 "no recipe". And it solves four linear programs in a row, not one per bundle, each constrained to keep what the
 ones before it achieved: the largest miss among N, P, K, Ca and Mg; the sum of the misses; sulfur; the weight.
 
+`RecipeLimits` are in front of those. The shares of ammonium and chloride are constraints in every one of the programs, so
+no step can trade them away. The salts of single micronutrients are capped at what the target needs of them, and one more
+program sees that it is met before N, P, K, Ca and Mg are looked at: the nitrogen in copper nitrate used to
+decide its dose, which came out as 44 ppm of copper or none at all, depending on whether nitrogen was short or
+over. What a complete feed turns out to bring of the same micronutrient is taken off in a second run. A
+micronutrient that nobody asked for counts in the sum of misses by what it is over its limit.
+
 The largest miss comes first because the sum alone is happy to put all of it on one element: with four bags, 22 %
 too much nitrogen where 8.8 % each on four elements is possible. What the shelf cannot mend is left out of that
 first step, since a large miss there would let every other element miss by as much: an element nothing carries, one
@@ -128,7 +135,7 @@ Misses are solved for in thousandths of a target, because the managed solver's t
 | `SYT.NPKTools` | `NpkTools` — the static factory for everything but `RecipeFinder` — plus `Solution`, `Solutions`, the curated catalogue, the bundle repositories and both service interfaces |
 | `SYT.NPKTools.Nutrients` | the domain: `Ppm`, `PpmTarget`, `WaterProfile`, `Acid`, `AcidDose`, `ElementGroups`, `NutrientRatios`, `IonBalance`, conductivity |
 | `SYT.NPKTools.Fertilizers` | what a salt is: `Fertilizer`, `FertilizerBuilder`, `ChemicalFormula`, `FormulaComposition` |
-| `SYT.NPKTools.Recipes` | `RecipeFinder`, its request and its result |
+| `SYT.NPKTools.Recipes` | `RecipeFinder`, its request, its result and `RecipeLimits` |
 | `SYT.NPKTools.Optimization` | the search: contracts, the simplex solver, the problem mapper, settings |
 | `SYT.NPKTools.Concentrates` | A/B tanks, solubility, saturation, `ConcentratePlan` and its warnings |
 | `SYT.NPKTools.Internal` | not public API; do not reach into it |
