@@ -223,14 +223,16 @@ public class RecipeFinderEquivalenceTests
         // steps come the problems that ask what is out of reach.
         List<double> optima = simplex.OfFirstRecipe();
         List<double> expectedOptima = orTools.OfFirstRecipe();
-        for (int i = 0; i < Math.Min(optima.Count, expectedOptima.Count); i++)
+        Assert.True(expectedOptima.Count == optima.Count, $"{name}: OR-Tools solved {expectedOptima.Count} problems, simplex {optima.Count}");
+        for (int i = 0; i < optima.Count; i++)
         {
             double scale = Math.Max(1, Math.Abs(expectedOptima[i]));
             Assert.True(Math.Abs(expectedOptima[i] - optima[i]) / scale < 1e-6,
                 $"{name}, problem {i + 1}: OR-Tools {expectedOptima[i]}, simplex {optima[i]}");
         }
 
-        Assert.Equal(expected.OutOfReach, result.OutOfReach);
+        Assert.True(expected.OutOfReach.SequenceEqual(result.OutOfReach),
+            $"{name}: OR-Tools {string.Join(',', expected.OutOfReach)}, simplex {string.Join(',', result.OutOfReach)}");
         return (result, optima);
     }
 
@@ -246,21 +248,26 @@ public class RecipeFinderEquivalenceTests
         .Max(element => Math.Abs(element.Deviation ?? 0));
 
     /// <summary>
-    /// Keeps the optimum of every problem that passes through, and how many variables it had.
+    /// Keeps the optimum of every problem that passes through, and how many salts it had to choose from.
     /// </summary>
     private sealed class RecordingSolver(IOptimizationProblemSolver inner) : IOptimizationProblemSolver
     {
-        private readonly List<(double Optimum, int Variables)> _solved = [];
+        private readonly List<(double Optimum, int Salts)> _solved = [];
 
         public List<double> OfFirstRecipe() =>
-            [.. _solved.TakeWhile(problem => problem.Variables == _solved[0].Variables).Select(problem => problem.Optimum)];
+            [.. _solved.TakeWhile(problem => problem.Salts == _solved[0].Salts).Select(problem => problem.Optimum)];
 
         public Dictionary<string, double>? Solve(OptimizationProblem problem)
         {
+            // One the solver gives up on comes back with its columns the other way round.
             Dictionary<string, double>? values = inner.Solve(problem);
-            _solved.Add((
-                values is null ? double.NaN : problem.Objective.Coefficients.Sum(term => term.Value * values[term.Key]),
-                problem.Variables.Count));
+            if (values is not null)
+            {
+                _solved.Add((
+                    problem.Objective.Coefficients.Sum(term => term.Value * values[term.Key]),
+                    problem.Variables.Keys.Count(name => Guid.TryParse(name, out _))));
+            }
+
             return values;
         }
     }

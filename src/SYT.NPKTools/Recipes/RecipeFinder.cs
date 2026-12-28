@@ -27,20 +27,21 @@ namespace SYT.NPKTools.Recipes;
 /// a recipe.
 /// </para>
 /// <para>
-/// <b>There are no safety limits yet.</b> An element the target leaves out is unconstrained: with potassium chloride
-/// on the shelf the lightest recipe can hold some 200 ppm of chloride, with ammonium salts or urea a fifth
-/// of the nitrogen or more can be ammonium or amide, and with iron sulfate as the only sulfur source a sulfur
-/// target alone brings iron in toxic amounts. Until limits exist, leave such salts off the shelf, or set the element
-/// to zero.
+/// <b><see cref="RecipeLimits"/> come before all four.</b> Ammonium and amide nitrogen stay within a tenth of the
+/// nitrogen and chloride within its ceiling, however much closer the target would be without that. Above the limits
+/// for micronutrients there is a warning in <see cref="Recipe.Warnings"/>.
 /// </para>
 /// <para>
-/// <b>A micronutrient the target does name is not capped either</b> when its salt also carries N, P, K, Ca or Mg.
-/// Those five come first, so the salt is used as a source of them: copper nitrate, asked for 0.05 ppm of copper, can
-/// bring 44 ppm, which is toxic. Zero is no help for an element you want. Take a sulfate or a chelate that carries
-/// none of the five, or leave that salt off the shelf.
+/// <b>The salt of a micronutrient is dosed for that micronutrient and nothing else.</b> Iron sulfate is not a source
+/// of sulfur, nor copper nitrate of nitrogen: left to themselves the four steps would pour them in for it, and
+/// bring 113 ppm of iron or 44 of copper. Such a salt stays out unless its element is in the target, and then gives what
+/// the target asks and no more, before the first step, so that the trace of nitrogen in it cannot keep it out either.
+/// A bag of N, P, K, Ca or Mg with micronutrients in it, such as a complete feed or calcium nitrate with
+/// boron, takes part whole, whatever it brings.
 /// </para>
 /// <para>
-/// All of it is reported in <see cref="Recipe.Elements"/> and <see cref="Recipe.InTank"/>: check every element there.
+/// Whatever is in the tank is in <see cref="Recipe.Elements"/> and <see cref="Recipe.InTank"/>. Sodium, silicon and
+/// selenium have no limit, and neither do N, P, K, Ca, Mg and S beyond their targets.
 /// </para>
 /// </remarks>
 public static class RecipeFinder
@@ -69,7 +70,16 @@ public static class RecipeFinder
     /// </summary>
     private const double WorthChasing = 0.5;
 
+    /// <summary>
+    /// How much of a micronutrient there has to be in a salt, next to its N, P, K, Ca, Mg and other micronutrients
+    /// together, for that micronutrient to be what the salt is for. A guideline without a source: the nitrates,
+    /// sulfates and chelates of metals hold from a half up, complete feeds and calcium nitrate with boron a hundredth.
+    /// </summary>
+    private const double MainPart = 0.1;
+
     private const string WorstMiss = "worst";
+
+    private static readonly string[] Balanced = [Names.N, Names.P, Names.K, Names.Ca, Names.Mg];
 
     private static readonly PpmCalculationService Calculator = new();
     private static readonly OptimizationProblemMapper Mapper = new();
@@ -105,7 +115,9 @@ public static class RecipeFinder
     /// <param name="cancellationToken">Token used to cancel the search.</param>
     /// <returns>The recipes, or the reason there are none.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> or a part of it is null.</exception>
-    /// <exception cref="ArgumentException">Thrown when a target is not a finite number.</exception>
+    /// <exception cref="ArgumentException">
+    /// Thrown when a target is not a finite number, or a limit is negative or not a number.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     /// Thrown when two fertilizers share an identifier, or when the solver fails at the first step, which always has an
     /// answer.
@@ -120,6 +132,7 @@ public static class RecipeFinder
         ArgumentNullException.ThrowIfNull(request.Target);
         ArgumentNullException.ThrowIfNull(request.Fertilizers);
         ArgumentNullException.ThrowIfNull(request.Water);
+        ArgumentNullException.ThrowIfNull(request.Limits);
 
         if (request.Fertilizers.DistinctBy(salt => salt.RefId.Value).Count() != request.Fertilizers.Count)
         {
@@ -134,25 +147,33 @@ public static class RecipeFinder
             throw new ArgumentException("Every target must be a finite number.", nameof(request));
         }
 
+        if (!request.Limits.Micronutrients.Select(micro => micro.Limit)
+                .Append(request.Limits.AmmoniumShare).Append(request.Limits.Chloride).All(limit => limit >= 0))
+        {
+            throw new ArgumentException("Every limit must be zero or more.", nameof(request));
+        }
+
         Search search = new(request, target, solver ?? new SimplexOptimizationSolver(), cancellationToken);
 
         List<string> missing = [.. target.Keys.Where(search.IsShort)];
         if (missing.Count == 0)
         {
-            return new RecipeResult(RecipeOutcome.NothingToAdd, [], [], [], search.InWater);
+            return new RecipeResult(RecipeOutcome.NothingToAdd, [], [], [], search.InWater, search.WaterWarnings);
         }
 
-        // Salts never take anything out, so "none of this element" means none of the salts that carry it.
+        // Salts never take anything out, so "none of this element" means none of the salts that carry it. And one that
+        // is there for a micronutrient has no business in a recipe that was not asked for it.
         List<Fertilizer> salts =
         [
             .. request.Fertilizers
                 .Distinct<Fertilizer>(new FertilizerAttributesComparer())
-                .Where(salt => !target.Any(wanted => wanted.Value == 0 && Search.Content(salt, wanted.Key) > 0)),
+                .Where(salt => !target.Any(wanted => wanted.Value == 0 && Search.Content(salt, wanted.Key) > 0))
+                .Where(salt => Search.MainMicronutrients(salt) is var main && (main.Length == 0 || main.Any(target.ContainsKey))),
         ];
         List<string> unsupplied = [.. missing.Where(element => !Search.IsCarried(salts, element))];
         if (unsupplied.Count == missing.Count)
         {
-            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied, [], search.InWater);
+            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied, [], search.InWater, search.WaterWarnings);
         }
 
         Solution mix = search.Solve(salts, out List<string> hopeless)
@@ -160,7 +181,7 @@ public static class RecipeFinder
         List<string> outOfReach = [.. hopeless.Intersect(missing).Except(unsupplied)];
         if (mix.Count == 0)
         {
-            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied, outOfReach, search.InWater);
+            return new RecipeResult(RecipeOutcome.Impossible, [], unsupplied, outOfReach, search.InWater, search.WaterWarnings);
         }
 
         // Only an exact recipe has alternatives worth offering: from an approximate one, taking a salt away can only
@@ -181,8 +202,12 @@ public static class RecipeFinder
             [.. alternatives.Prepend(best).DistinctBy(recipe => string.Join('+', recipe.Mix.Select(salt => salt.RefId.Value).Order()))],
             unsupplied,
             outOfReach,
-            search.InWater);
+            search.InWater,
+            search.WaterWarnings);
     }
+
+    /// <summary>The ppm of an element in a solution.</summary>
+    internal static double PpmOf(Ppm solution, string element) => Values[element].Ppm(solution);
 
     /// <summary>
     /// One request, solved for different sets of salts.
@@ -197,11 +222,24 @@ public static class RecipeFinder
 
         public IReadOnlyList<RecipeElement> InWater => Compare(_water.AsPpm());
 
+        public IReadOnlyList<LimitWarning> WaterWarnings => request.Limits.Check(_water.AsPpm());
+
         /// <summary>
         /// The ppm of an element that one gram of a salt gives in one litre.
         /// </summary>
         public static double Content(Fertilizer salt, string element) =>
             Values[element].Ppm(Calculator.CalculatePpm([salt.With(new FertilizerWeight(1))]));
+
+        /// <summary>
+        /// The micronutrients a salt is there for: none for a bag of N, P, K, Ca or Mg with a trace of them, and several
+        /// for a mix of trace elements.
+        /// </summary>
+        public static string[] MainMicronutrients(Fertilizer salt)
+        {
+            double all = Balanced.Concat(ElementGroups.Micro).Sum(element => Content(salt, element));
+
+            return [.. ElementGroups.Micro.Where(element => Content(salt, element) is > 0 and var ppm && ppm > MainPart * (all - ppm))];
+        }
 
         public static bool IsCarried(IEnumerable<Fertilizer> salts, string element) =>
             salts.Any(salt => Content(salt, element) > 0);
@@ -245,8 +283,44 @@ public static class RecipeFinder
                 });
             }
 
+            constraints.AddRange(MicronutrientDoses(salts));
+            double chloride = target.GetValueOrDefault(Names.Cl, request.Limits.Chloride);
+            if (double.IsFinite(chloride) && IsCarried(salts, Names.Cl))
+            {
+                constraints.Add(ChlorideCeiling(salts, chloride));
+            }
+
+            // Ammonium in the water can be made up for with nitrate, but not by going over on nitrogen. Where that would
+            // take more than the target has room for, the salts keep to the share among themselves.
+            double share = request.Limits.AmmoniumShare;
+            double room = share * _water.Nitrogen.Value - _water.Nitrogen.Ammonium - _water.Nitrogen.Amine;
+            if (room < 0 || salts.Any(salt => salt.Nitrogen.Ammonium + salt.Nitrogen.Amine > share * salt.Nitrogen.Value))
+            {
+                bool reachable = room >= 0
+                    || (dosed.Contains(Names.N)
+                        && Minimize([Over(Names.N)], variables, [.. constraints, AmmoniumCeiling(salts, room)]) is { } diluted
+                        && diluted[Over(Names.N)] <= Math.Max(0, -StillNeeded(Names.N)) + Slack);
+                constraints.Add(AmmoniumCeiling(salts, reachable ? room : 0));
+            }
+
+            // A micronutrient nobody asked for counts as missed by what it goes over its limit.
+            List<string> unasked = AddUnaskedMicronutrients(salts, variables, constraints);
+
+            // A micronutrient with a salt of its own comes before everything else. The little N, P, K, Ca or Mg in that
+            // salt would otherwise decide whether it is used at all. Not one from a mix, which would then be poured in
+            // until the scarcest of its elements is met.
+            string[] ownSalt =
+            [
+                .. salts.Where(salt => ElementGroups.Micro.Count(element => Content(salt, element) > 0) == 1)
+                    .SelectMany(MainMicronutrients).Distinct().Select(Short),
+            ];
+            if (ownSalt.Length > 0 && Minimize(ownSalt, variables, constraints) is { } supplied)
+            {
+                constraints.Add(NoWorse(ownSalt, supplied, constraints.Count));
+            }
+
             // What the water is over by is there whatever is mixed, so only what the salts add to it counts.
-            List<string> macro = [.. dosed.Where(element => element is Names.N or Names.P or Names.K or Names.Ca or Names.Mg)];
+            List<string> macro = [.. dosed.Where(Balanced.Contains)];
             foreach (string element in macro)
             {
                 variables[WorstMiss] = 0;
@@ -271,7 +345,7 @@ public static class RecipeFinder
             string[][] steps =
             [
                 macro.Count > 0 ? [WorstMiss] : [],
-                [.. dosed.Where(element => element != Names.S).SelectMany(Misses)],
+                [.. dosed.Where(element => element != Names.S).SelectMany(Misses), .. unasked],
                 [.. dosed.Where(element => element == Names.S).SelectMany(Misses)],
                 [.. salts.Select(Id)],
             ];
@@ -290,13 +364,7 @@ public static class RecipeFinder
 
                 values = refined;
 
-                constraints.Add(new()
-                {
-                    Name = $"step {constraints.Count}",
-                    LowerBound = double.NegativeInfinity,
-                    UpperBound = step.Sum(name => values[name]) + Slack,
-                    Coefficients = step.ToDictionary(name => name, _ => 1.0),
-                });
+                constraints.Add(NoWorse(step, values, constraints.Count));
             }
 
             if (values is null)
@@ -318,7 +386,91 @@ public static class RecipeFinder
         {
             Ppm inTank = Calculator.CalculatePpm(mix, mix.WaterLiters).Plus(_water);
 
-            return new Recipe(mix, inTank, Compare(inTank));
+            return new Recipe(mix, inTank, Compare(inTank), request.Limits.Check(inTank));
+        }
+
+        /// <summary>
+        /// Chloride from the salts ≤ what the water leaves of the ceiling. A ceiling is in ppm, scaled by a hundred of them
+        /// to the size of the other rows.
+        /// </summary>
+        private OptimizationProblem.OptimizationConstraint ChlorideCeiling(List<Fertilizer> salts, double ceiling) => new()
+        {
+            Name = "chloride ceiling",
+            LowerBound = double.NegativeInfinity,
+            UpperBound = Math.Max(0, ceiling - _water.Chlorine.Value) * Whole / 100,
+            Coefficients = salts.ToDictionary(Id, salt => Content(salt, Names.Cl) / 100),
+        };
+
+        /// <summary>
+        /// Ammonium and amide ≤ share × all the nitrogen, with the water's on the right.
+        /// </summary>
+        /// <param name="salts">The salts to choose from.</param>
+        /// <param name="room">
+        /// How far the water is under the share, in ppm. Negative when it is over: the salts then have to bring enough
+        /// nitrate to make up for it.
+        /// </param>
+        private OptimizationProblem.OptimizationConstraint AmmoniumCeiling(List<Fertilizer> salts, double room) => new()
+        {
+            Name = "ammonium ceiling",
+            LowerBound = double.NegativeInfinity,
+            UpperBound = room * Whole / 100,
+
+            // Without nitrogen in the target the salts of micronutrients do not count: in a mix of trace elements the
+            // drop of ammonium in ammonium molybdate is all the nitrogen there is. 1 % of a salt is 10 ppm.
+            Coefficients = salts
+                .Where(salt => target.ContainsKey(Names.N) || MainMicronutrients(salt).Length == 0)
+                .ToDictionary(Id, salt => (salt.Nitrogen.Ammonium + salt.Nitrogen.Amine - request.Limits.AmmoniumShare * salt.Nitrogen.Value) / 10),
+        };
+
+        /// <summary>
+        /// Keeps the salts of a micronutrient to what the target still needs of it, together. A mix of them counts
+        /// towards the one it takes the most of to meet.
+        /// </summary>
+        private IEnumerable<OptimizationProblem.OptimizationConstraint> MicronutrientDoses(List<Fertilizer> salts) =>
+            from salt in salts
+            let wanted = MainMicronutrients(salt).Where(target.ContainsKey).ToArray()
+            where wanted.Length > 0
+            group salt by wanted.MaxBy(element => StillNeeded(element) * target[element] / Content(salt, element))! into sources
+            select new OptimizationProblem.OptimizationConstraint
+            {
+                Name = $"{sources.Key} dose",
+                LowerBound = double.NegativeInfinity,
+                UpperBound = Math.Max(0, StillNeeded(sources.Key)),
+                Coefficients = sources.ToDictionary(Id, salt => Content(salt, sources.Key) / target[sources.Key]),
+            };
+
+        /// <summary>
+        /// For every micronutrient the target leaves out: salts − over ≤ what the limit leaves after the water, in
+        /// thousandths of the limit.
+        /// </summary>
+        private List<string> AddUnaskedMicronutrients(
+            List<Fertilizer> salts,
+            Dictionary<string, double> variables,
+            List<OptimizationProblem.OptimizationConstraint> constraints)
+        {
+            List<string> added = [];
+            foreach ((string element, double limit) in request.Limits.Micronutrients)
+            {
+                if (target.ContainsKey(element) || limit == 0 || !double.IsFinite(limit) || !IsCarried(salts, element))
+                {
+                    continue;
+                }
+
+                Dictionary<string, double> row = salts.ToDictionary(Id, salt => Content(salt, element) / limit);
+                row[Over(element)] = -1;
+                variables[Over(element)] = 0;
+                constraints.Add(new()
+                {
+                    Name = $"{element} limit",
+                    LowerBound = double.NegativeInfinity,
+                    UpperBound = Math.Max(0, Whole * (1 - Values[element].Ppm(_water.AsPpm()) / limit)),
+                    Coefficients = row,
+                });
+
+                added.Add(Over(element));
+            }
+
+            return added;
         }
 
         private RecipeElement[] Compare(Ppm solution) =>
@@ -344,13 +496,25 @@ public static class RecipeFinder
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            return solver.Solve(new OptimizationProblem
+            OptimizationProblem InOrder(IEnumerable<KeyValuePair<string, double>> columns) => new()
             {
-                Variables = variables,
+                Variables = columns.ToDictionary(),
                 Constraints = constraints,
                 Objective = new() { Coefficients = sum.ToDictionary(name => name, _ => 1.0) },
-            });
+            };
+
+            // When rounding defeats the managed solver, taking the columns the other way round gets it past that.
+            return solver.Solve(InOrder(variables)) ?? solver.Solve(InOrder(variables.Reverse()));
         }
+
+        /// <summary>Holds the next problems to what a step achieved.</summary>
+        private static OptimizationProblem.OptimizationConstraint NoWorse(string[] step, Dictionary<string, double> values, int number) => new()
+        {
+            Name = $"step {number}",
+            LowerBound = double.NegativeInfinity,
+            UpperBound = step.Sum(name => values[name]) + Slack,
+            Coefficients = step.ToDictionary(name => name, _ => 1.0),
+        };
 
         private static OptimizationProblem.OptimizationConstraint AtMostTheWorst(string miss, double allowance) => new()
         {
