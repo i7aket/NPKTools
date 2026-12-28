@@ -1,5 +1,6 @@
 using AwesomeAssertions;
-using SYT.NPKTools.Calculator.Localisation;
+using SYT.NPKTools.Blazor;
+using SYT.NPKTools.Blazor.Localisation;
 using SYT.NPKTools.Nutrients;
 using Xunit;
 

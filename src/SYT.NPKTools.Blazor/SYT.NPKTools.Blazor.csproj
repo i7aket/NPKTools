@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <!--
+      Not a package yet. The state is still one singleton per application and the stylesheet still has
+      rules for the whole page, so it is not ready for somebody else's site.
+    -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SYT.NPKTools\SYT.NPKTools.csproj" />
+  </ItemGroup>
+
+  <!--
+    Translations are embedded rather than served from wwwroot: there is no HttpClient on purpose, and a
+    runtime fetch would add an offline failure mode for text that cannot change while the page is open.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\*.json" />
+  </ItemGroup>
+
+</Project>

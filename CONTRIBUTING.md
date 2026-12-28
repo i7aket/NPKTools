@@ -75,8 +75,8 @@ assuming it is safe is not.
 
 ## The browser app
 
-`web/SYT.NPKTools.Calculator` is Blazor WebAssembly, and two of its constraints are easy to break by
-accident.
+`web/SYT.NPKTools.Calculator` is the Blazor WebAssembly site, and a shell: the panels, the model, the
+translations and the styles are in `src/SYT.NPKTools.Blazor`. Two constraints are easy to break by accident.
 
 **`InvariantGlobalization=true`.** No ICU, no culture-aware formatting. This is not a size
 optimisation: a culture-aware parser can read `1,5` grams as `15`, which is a tenfold weighing error.

@@ -35,6 +35,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The calculator's interface moved from `web/` to a Razor class library, `src/SYT.NPKTools.Blazor`, and the site is a
+  shell around it. Nothing changes on the page, and saved setups and links open as before. The library is not
+  published yet.
 - **Breaking:** `K()`, `Mgs()` and `Calc()` on `FertilizerCollectionBuilder` are `PotassiumNitrate()`,
   `MagnesiumSulfate()` and `CalciumChloride()`. `CalciumNitrate()` is `CalciumNitrateTetrahydrate()`, so that code
   meant for a bag stops compiling instead of overdosing nitrogen: the bag is `CalciumNitrateGreenhouse()`.

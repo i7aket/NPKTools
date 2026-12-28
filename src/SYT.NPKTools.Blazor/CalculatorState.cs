@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using SYT.NPKTools.Fertilizers;
 
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>
 /// Everything a person typed in, in a form that can be stored, linked and filed.

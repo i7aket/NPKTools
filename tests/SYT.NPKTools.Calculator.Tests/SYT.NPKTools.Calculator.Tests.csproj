@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\..\web\SYT.NPKTools.Calculator\SYT.NPKTools.Calculator.csproj" />
+    <ProjectReference Include="..\..\src\SYT.NPKTools.Blazor\SYT.NPKTools.Blazor.csproj" />
   </ItemGroup>
 
 </Project>

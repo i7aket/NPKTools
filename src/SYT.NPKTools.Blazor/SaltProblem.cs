@@ -1,6 +1,6 @@
 using SYT.NPKTools.Fertilizers;
 
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>
 /// Why a salt cannot be used, as something the interface can say in any language.

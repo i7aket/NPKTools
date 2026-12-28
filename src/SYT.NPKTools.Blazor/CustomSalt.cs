@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using SYT.NPKTools.Fertilizers;
 
-namespace SYT.NPKTools.Calculator;
+namespace SYT.NPKTools.Blazor;
 
 /// <summary>
 /// A fertilizer the grower owns and the catalogue does not carry.

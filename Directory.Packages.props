@@ -25,13 +25,14 @@
   -->
 
   <!--
-    The browser calculator under web/. Not shipped as a package: it is the reference application that
-    demonstrates the library runs client-side. Keep both on the same patch.
+    The calculator: its components in src/SYT.NPKTools.Blazor and the site under web/. Neither is shipped
+    as a package. Keep all three on the same patch.
 
     10.0.16 is the first patch whose Microsoft.Extensions.Validation is not affected by CVE-2026-136568
     (https://github.com/advisories/GHSA-rqwp-67g9-2w53).
   -->
   <ItemGroup Label="Web">
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
   </ItemGroup>

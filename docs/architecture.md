@@ -18,11 +18,13 @@ graph LR
         core["SYT.NPKTools<br/><i>no dependencies</i>"]
         di["SYT.NPKTools.DependencyInjection<br/><i>Microsoft.Extensions.DependencyInjection.Abstractions</i>"]
     end
+    ui["src/SYT.NPKTools.Blazor<br/><i>the calculator's components, not a package yet</i>"]
     app["web/SYT.NPKTools.Calculator<br/><i>Blazor WebAssembly</i>"]
     yours["your application"]
 
     di --> core
-    app --> core
+    ui --> core
+    app --> ui
     yours --> core
     yours -.optional.-> di
 ```
@@ -169,9 +171,15 @@ published figure" is different from "fine", and a ceiling computed without it ma
 `web/SYT.NPKTools.Calculator` is a reference application as much as a product: it demonstrates that the
 library runs client-side with no backend at all.
 
+The site itself is a shell: `Program.cs`, the header, the page around the calculator and the 404 page.
+Everything else — the panels, the model, the translations, the stylesheet and `storage.js` — is the Razor
+class library `src/SYT.NPKTools.Blazor`, whose static files are served under `_content/SYT.NPKTools.Blazor/`.
+It is on its way to being a package other people's Blazor apps can use and is not one yet, so it is not
+packed.
+
 ```mermaid
 flowchart TD
-    home["Pages/Home.razor<br/><i>composes, does not calculate</i>"]
+    home["NpkCalculator.razor<br/><i>composes, does not calculate</i>"]
     model["CalculatorModel<br/><i>singleton: the whole state</i>"]
     lib["SYT.NPKTools"]
     panels["WaterPanel, AcidPanel, SaltPicker,<br/>StoragePanel, RecipeCard, CustomSaltForm"]
