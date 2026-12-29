@@ -8,6 +8,17 @@
 <CascadingValue Value="_id" Name="Id" IsFixed="true">
 <div class="@($"npk {Class}".TrimEnd())" lang="@T.Current.Tag">
 
+@* Off until somebody is there to hear of an edit: what is typed into a prerendered page is lost. *@
+<fieldset disabled="@(!RendererInfo.IsInteractive)">
+
+@if (IsStatic)
+{
+    <div class="npk-notice npk-info npk-static">
+        <Icon Kind="IconKind.Info" />
+        <span>@T["static.note"]</span>
+    </div>
+}
+
 @* Above everything rather than in the storage card: on a phone that card is several screens down, and
    somebody editing a link has to know before they start that it is not being saved over their own. *@
 @if (Model.IsSharedLink)
@@ -29,77 +40,80 @@
 @* Three blocks rather than two columns, so that on a phone the recipe comes straight after the target instead of
    below the water, the salts and everything else. The stylesheet puts the first and the last side by side with it
    where there is room. *@
-<div class="npk-calculator">
+<div class="@(IsStatic ? "npk-stack" : "npk-calculator")">
 
-    <section class="npk-card npk-calc-target">
-        <h2>@T["target.title"]</h2>
-        <div class="npk-field">
-            <label for="@_id-preset">@T["target.preset"]</label>
-            <select id="@_id-preset" value="@(preset?.Id ?? "")" @onchange="OnPresetChanged">
-                @* Only there while it is true: choosing it would change nothing. *@
-                @if (preset is null)
-                {
-                    <option value="">@T["target.preset.own"]</option>
-                }
-                @foreach (TargetPreset ready in TargetPreset.All)
-                {
-                    <option value="@ready.Id">@T[$"target.preset.{ready.Id}"]</option>
-                }
-            </select>
-        </div>
-        @if (preset is not null)
-        {
-            <p class="npk-card-note">
-                @T[$"target.preset.{preset.Id}.note"]
-                @if (preset.Source is { } source)
-                {
-                    @(" ")
-                    <a href="@source" target="_blank" rel="noopener">@T["target.preset.source"]</a>
-                }
-            </p>
-        }
-        <div class="npk-field-grid" style="--npk-cols:2; margin:var(--npk-gap) 0">
+    @if (!IsStatic)
+    {
+        <section class="npk-card npk-calc-target">
+            <h2>@T["target.title"]</h2>
             <div class="npk-field">
-                <label for="@_id-liters">@T["target.litres"]</label>
-                <input id="@_id-liters" type="number" min="0" step="1" value="@Numbers.Field(Model.Liters)"
-                       @onchange="OnLitersChanged" />
-            </div>
-            <div class="npk-field">
-                <label for="@_id-scales">@T["target.scales"]</label>
-                <select id="@_id-scales" value="@Number(Model.ScaleGrams)" @onchange="OnScalesChanged">
-                    @foreach (double step in CalculatorModel.ScaleSteps)
+                <label for="@_id-preset">@T["target.preset"]</label>
+                <select id="@_id-preset" value="@(preset?.Id ?? "")" @onchange="OnPresetChanged">
+                    @* Only there while it is true: choosing it would change nothing. *@
+                    @if (preset is null)
                     {
-                        <option value="@Number(step)">@Number(step) g</option>
+                        <option value="">@T["target.preset.own"]</option>
+                    }
+                    @foreach (TargetPreset ready in TargetPreset.All)
+                    {
+                        <option value="@ready.Id">@T[$"target.preset.{ready.Id}"]</option>
                     }
                 </select>
             </div>
-        </div>
-        <ElementGrid Elements="ElementGroups.Macro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
-                     Prefix="@($"{_id}-t")" Step="1" Columns="3" Changed="OnElementChanged" />
+            @if (preset is not null)
+            {
+                <p class="npk-card-note">
+                    @T[$"target.preset.{preset.Id}.note"]
+                    @if (preset.Source is { } source)
+                    {
+                        @(" ")
+                        <a href="@source" target="_blank" rel="noopener">@T["target.preset.source"]</a>
+                    }
+                </p>
+            }
+            <div class="npk-field-grid" style="--npk-cols:2; margin:var(--npk-gap) 0">
+                <div class="npk-field">
+                    <label for="@_id-liters">@T["target.litres"]</label>
+                    <input id="@_id-liters" type="number" min="0" step="1" value="@Numbers.Field(Model.Liters)"
+                           @onchange="OnLitersChanged" />
+                </div>
+                <div class="npk-field">
+                    <label for="@_id-scales">@T["target.scales"]</label>
+                    <select id="@_id-scales" value="@Number(Model.ScaleGrams)" @onchange="OnScalesChanged">
+                        @foreach (double step in CalculatorModel.ScaleSteps)
+                        {
+                            <option value="@Number(step)">@Number(step) g</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <ElementGrid Elements="ElementGroups.Macro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
+                         Prefix="@($"{_id}-t")" Step="1" Columns="3" Changed="OnElementChanged" />
 
-        <details class="npk-extra" open="@AnyMicro">
-            <summary>@T["target.micro.title"]</summary>
-            <ElementGrid Elements="ElementGroups.Micro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
-                         Prefix="@($"{_id}-t")" Step="0.01" Columns="4" Changed="OnElementChanged" />
-            <div class="npk-group-divider">@T["target.counterIons"]</div>
-            <p class="npk-card-note" style="margin-top:0">
-                @T["target.counterIons.note"]
-            </p>
-            <ElementGrid Elements="ElementGroups.CounterIons" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
-                         Prefix="@($"{_id}-t")" Step="0.1" Columns="2" Changed="OnElementChanged" />
-        </details>
-        <p class="npk-card-note">@T["target.blank.note"]</p>
+            <details class="npk-extra" open="@AnyMicro">
+                <summary>@T["target.micro.title"]</summary>
+                <ElementGrid Elements="ElementGroups.Micro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
+                             Prefix="@($"{_id}-t")" Step="0.01" Columns="4" Changed="OnElementChanged" />
+                <div class="npk-group-divider">@T["target.counterIons"]</div>
+                <p class="npk-card-note" style="margin-top:0">
+                    @T["target.counterIons.note"]
+                </p>
+                <ElementGrid Elements="ElementGroups.CounterIons" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
+                             Prefix="@($"{_id}-t")" Step="0.1" Columns="2" Changed="OnElementChanged" />
+            </details>
+            <p class="npk-card-note">@T["target.blank.note"]</p>
 
-        <details class="npk-extra">
-            <summary>@T["target.asString"]</summary>
-            <input class="npk-target-input" type="text" value="@Model.TargetText"
-                   @onchange="OnTargetChanged" aria-label="@T["target.asString.aria"]" />
-            @* One key, not three fragments around a <code> element: word order differs across
-               the eight languages, and the code styling is not worth making a sentence
-               untranslatable. *@
-            <p class="npk-card-note">@T["target.asString.note"]</p>
-        </details>
-    </section>
+            <details class="npk-extra">
+                <summary>@T["target.asString"]</summary>
+                <input class="npk-target-input" type="text" value="@Model.TargetText"
+                       @onchange="OnTargetChanged" aria-label="@T["target.asString.aria"]" />
+                @* One key, not three fragments around a <code> element: word order differs across
+                   the eight languages, and the code styling is not worth making a sentence
+                   untranslatable. *@
+                <p class="npk-card-note">@T["target.asString.note"]</p>
+            </details>
+        </section>
+    }
 
     @* ------------------------------------------------------------------ results *@
     <div class="npk-calc-results">
@@ -126,7 +140,7 @@
         }
         else
         {
-            <RecipeCard Recipe="Model.Recipes[0]" ShowConcentrate="Shows(CalculatorSections.Concentrate)"
+            <RecipeCard Recipe="Model.Recipes[0]" ShowConcentrate="Shows(CalculatorSections.Concentrate)" ShowWater="IsStatic"
                         Title="@T.Format("recipe.title", Numbers.Show(Model.Recipes[0].Mix.WaterLiters))">
                 @if (Model.UncoveredElements.Count > 0)
                 {
@@ -145,15 +159,18 @@
                 @AdviceNotice
             </RecipeCard>
 
-            <div class="npk-button-row npk-results-actions">
-                <button class="npk-secondary" @onclick="Print">@T["recipe.print"]</button>
-                @if (Model.Recipes.Count > 1)
-                {
-                    <button class="npk-secondary" aria-expanded="@(_others ? "true" : "false")" @onclick="() => _others = !_others">
-                        @(_others ? T["recipes.other.hide"] : T.Plural("recipes.other", Model.Recipes.Count - 1))
-                    </button>
-                }
-            </div>
+            @if (!IsStatic)
+            {
+                <div class="npk-button-row npk-results-actions">
+                    <button class="npk-secondary" @onclick="Print">@T["recipe.print"]</button>
+                    @if (Model.Recipes.Count > 1)
+                    {
+                        <button class="npk-secondary" aria-expanded="@(_others ? "true" : "false")" @onclick="() => _others = !_others">
+                            @(_others ? T["recipes.other.hide"] : T.Plural("recipes.other", Model.Recipes.Count - 1))
+                        </button>
+                    }
+                </div>
+            }
 
             @if (_others)
             {
@@ -166,54 +183,63 @@
         }
     </div>
 
-    <div class="npk-calc-rest npk-stack">
+    @if (!IsStatic)
+    {
+        <div class="npk-calc-rest npk-stack">
 
-        @if (Shows(CalculatorSections.Water) || Model.Mode != WaterInputMode.Osmosis)
-        {
-            <WaterPanel Changed="Edited" />
-        }
+            @if (Shows(CalculatorSections.Water) || Model.Mode != WaterInputMode.Osmosis)
+            {
+                <WaterPanel Changed="Edited" />
+            }
 
-        @if (Shows(CalculatorSections.Acid) || Model.AcidEnabled)
-        {
-            <AcidPanel Changed="Edited" />
-        }
+            @if (Shows(CalculatorSections.Acid) || Model.AcidEnabled)
+            {
+                <AcidPanel Changed="Edited" />
+            }
 
-        <SaltPicker Changed="Edited" />
+            <SaltPicker Changed="Edited" />
 
-        @if (Shows(CalculatorSections.Concentrate))
-        {
-            <section class="npk-card">
-                <h2>@T["concentrate.title"]</h2>
-                <div class="npk-field">
-                    <label for="@_id-conc">@T["concentrate.litres"]</label>
-                    <input id="@_id-conc" type="number" min="0" step="0.1" value="@Numbers.Field(Model.ConcentrateLiters)"
-                           @onchange="OnConcentrateChanged" />
-                </div>
-                <p class="npk-card-note">
-                    @T["concentrate.note"]
-                </p>
-                @if (Model.Liters > 0 && Model.ConcentrateTooLarge)
-                {
-                    <div class="npk-notice npk-warn" role="status">
-                        <Icon Kind="IconKind.Warning" />
-                        <span>
-                            @T.Format(
-                                "concentrate.tooLarge",
-                                Number(Model.ConcentrateLiters!.Value),
-                                Number(Model.Liters),
-                                Number(Model.Liters / 2))
-                        </span>
+            @if (Shows(CalculatorSections.Concentrate))
+            {
+                <section class="npk-card">
+                    <h2>@T["concentrate.title"]</h2>
+                    <div class="npk-field">
+                        <label for="@_id-conc">@T["concentrate.litres"]</label>
+                        <input id="@_id-conc" type="number" min="0" step="0.1" value="@Numbers.Field(Model.ConcentrateLiters)"
+                               @onchange="OnConcentrateChanged" />
                     </div>
-                }
-            </section>
-        }
+                    <p class="npk-card-note">
+                        @T["concentrate.note"]
+                    </p>
+                    @if (Model.Liters > 0 && Model.ConcentrateTooLarge)
+                    {
+                        <div class="npk-notice npk-warn" role="status">
+                            <Icon Kind="IconKind.Warning" />
+                            <span>
+                                @T.Format(
+                                    "concentrate.tooLarge",
+                                    Number(Model.ConcentrateLiters!.Value),
+                                    Number(Model.Liters),
+                                    Number(Model.Liters / 2))
+                            </span>
+                        </div>
+                    }
+                </section>
+            }
 
-        <StoragePanel @ref="_storage" StorageKey="@StorageKey" SyncUrl="SyncUrl" StaysOnDevice="StaysOnDevice"
-                      Opened="Calculate" Changed="Edited" />
+            <StoragePanel @ref="_storage" StorageKey="@StorageKey" SyncUrl="SyncUrl" StaysOnDevice="StaysOnDevice"
+                          Opened="Calculate" Changed="Edited" />
 
-    </div>
+        </div>
+    }
+    else if (Model.Acid is not null)
+    {
+        @* The recipe counts on it, so the dose has to be somewhere. *@
+        <AcidPanel />
+    }
 
 </div>
+</fieldset>
 </div>
 </CascadingValue>
 </CascadingValue>
@@ -311,6 +337,9 @@
     private static string Number(double value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture);
 
+    // On a page without a render mode, which stays as it is sent. While an interactive one is prerendered there is a mode.
+    private bool IsStatic => !RendererInfo.IsInteractive && AssignedRenderMode is null;
+
     private bool Shows(CalculatorSections section) => Sections.HasFlag(section);
 
     // On a server the setup has already left the device, and a page that listens may send it anywhere.
@@ -319,7 +348,7 @@
     protected override Task OnInitializedAsync()
     {
         // OnParametersSet waits for all of this, the page's own handler of the first recipe included.
-        UseLanguage();
+        T.Follow(Language);
         if (InitialState is not null)
         {
             Model.Apply(InitialState);
@@ -328,16 +357,7 @@
         return Calculate();
     }
 
-    protected override void OnParametersSet() => UseLanguage();
-
-    private void UseLanguage()
-    {
-        Language language = Localisation.Language.Match(Language ?? CultureInfo.CurrentUICulture.Name);
-        if (language != T.Current)
-        {
-            T.Use(language);
-        }
-    }
+    protected override void OnParametersSet() => T.Follow(Language);
 
     private Task Calculate()
     {

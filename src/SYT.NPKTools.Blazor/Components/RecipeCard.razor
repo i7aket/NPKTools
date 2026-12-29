@@ -25,6 +25,18 @@
 
     @ChildContent
 
+    @if (ShowWater)
+    {
+        <div class="npk-notice npk-info">
+            <Icon Kind="IconKind.Info" />
+            <span>
+                @(Recipe.InWater.ToArray() is { Length: > 0 } water
+                    ? T.Format("recipe.water", string.Join(", ", water.Select(element => $"{element.Element} {Numbers.Show(element.Ppm)}")))
+                    : T["recipe.water.pure"])
+            </span>
+        </div>
+    }
+
     <LimitNotices Warnings="Found.Warnings" />
 
     @if (Recipe.Absent.Any())
@@ -325,6 +337,10 @@
     /// <summary>Whether to show how the recipe splits into concentrate tanks.</summary>
     [Parameter]
     public bool ShowConcentrate { get; set; } = true;
+
+    /// <summary>Whether to say which water the recipe is for, where the page does not show it.</summary>
+    [Parameter]
+    public bool ShowWater { get; set; }
 
     private const double Tolerance = Recipes.Recipe.ExactTolerance;
 

@@ -13,6 +13,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageIcon>package-icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReadmeSource>$(MSBuildThisFileDirectory)../README.md</PackageReadmeSource>
     <PackageTags>fertilizer nutrient npk ppm hydroponics agriculture horticulture optimization linear-programming simplex</PackageTags>
     <PackageReleaseNotes>See https://github.com/i7aket/NPKTools/blob/main/CHANGELOG.md</PackageReleaseNotes>
   </PropertyGroup>
@@ -51,7 +52,7 @@
     relative paths.
   -->
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="\" />
+    <None Include="$(PackageReadmeSource)" Pack="true" PackagePath="\" />
     <None Include="$(MSBuildThisFileDirectory)../assets/icon.png" Pack="true" PackagePath="\package-icon.png" />
     <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>

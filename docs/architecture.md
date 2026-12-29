@@ -10,15 +10,16 @@ authority and ships in the package for IntelliSense; for how to use them, see th
 
 ## The shape of it
 
-Two packages, and one of them exists so the other can have no dependencies at all.
+Three packages. The second exists so the first can have no dependencies at all, and the third is the calculator for
+other people's pages.
 
 ```mermaid
 graph LR
     subgraph shipped["shipped packages"]
         core["SYT.NPKTools<br/><i>no dependencies</i>"]
         di["SYT.NPKTools.DependencyInjection<br/><i>Microsoft.Extensions.DependencyInjection.Abstractions</i>"]
+        ui["SYT.NPKTools.Blazor<br/><i>the calculator's components</i>"]
     end
-    ui["src/SYT.NPKTools.Blazor<br/><i>the calculator's components, not a package yet</i>"]
     app["web/SYT.NPKTools.Calculator<br/><i>Blazor WebAssembly</i>"]
     yours["your application"]
 
@@ -27,6 +28,7 @@ graph LR
     app --> ui
     yours --> core
     yours -.optional.-> di
+    yours -.optional.-> ui
 ```
 
 `SYT.NPKTools` referencing nothing is the constraint that makes everything else possible: it is why the
@@ -176,8 +178,8 @@ library runs client-side with no backend at all.
 The site itself is a shell: `Program.cs`, the header, the page around the calculator and the 404 page.
 Everything else — the panels, the model, the translations, the stylesheet and `storage.js` — is the Razor
 class library `src/SYT.NPKTools.Blazor`, whose static files are served under `_content/SYT.NPKTools.Blazor/`.
-It is on its way to being a package other people's Blazor apps can use and is not one yet, so it is not
-packed.
+That library is also the package `SYT.NPKTools.Blazor`, with a version of its own: a tag `blazor-v…` releases it, and `v…`
+the other two. It stays a preview when they are 1.0.
 
 ```mermaid
 flowchart TD
@@ -219,6 +221,8 @@ survives clearing site data. There is no server, so there is nothing else it cou
 
 ### The calculator on another page
 
+[`samples/`](../samples/README.md) has it in three complete applications.
+
 ```razor
 @using SYT.NPKTools.Blazor
 
@@ -240,6 +244,19 @@ to an interactive component.
 | `SyncUrl` | the address is left alone | Keeps the setup after the `#`. The path and the query stay. For one calculator on a page. Read once. |
 | `Sections` | all | Leaves out the water, the acid or the concentrate. Water or acid that is in use is shown all the same. |
 | `Class` | | CSS classes for the element around it. |
+
+What there is depends on how the page is rendered:
+
+| Render mode | `<NpkCalculator>` | `<NpkRecipe>` |
+|---|---|---|
+| `InteractiveServer`, `InteractiveWebAssembly`, `InteractiveAuto` | Everything | The recipe |
+| The same, prerendered and not connected yet | Everything, with the fields switched off: an edit made then would be lost | The recipe |
+| None: static rendering | The recipe for `InitialState`, the dose of acid if there is one, and a note to add `@rendermode` | The recipe |
+
+`<NpkRecipe Recipe="_recipe" />` is a recipe by itself, for a page that has worked one out with `RecipeFinder` or got it from
+`RecipeChanged`. Null shows nothing. It has `Language` and `Class` as above and needs no JavaScript. Nobody can see there what
+water the recipe is for, so it says so, from what is in the tank and not from the salts. What it cannot know is which acid
+that was: put the dose on the page yourself. It takes the scales to show a tenth of a gram, and leaves out the concentrate.
 
 With `SyncUrl` a link pasted into the open page opens there. A link on the page itself that changes only the `#` does not:
 Blazor follows it and tells nobody. Give it `data-enhance-nav="false"`, or navigate with `forceLoad: true`, and the browser

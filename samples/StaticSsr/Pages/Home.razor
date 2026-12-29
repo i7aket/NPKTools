@@ -1,0 +1,23 @@
+@page "/"
+
+<PageTitle>A recipe on a static page</PageTitle>
+
+<h1>A general-purpose feed</h1>
+<p>Worked out on the server and sent as HTML. There is not a line of JavaScript on this page.</p>
+
+<NpkRecipe Recipe="_recipe" Language="en" />
+
+@code {
+    // Null when the salts cannot make the solution. NpkRecipe then shows nothing.
+    private Recipe? _recipe;
+
+    protected override void OnInitialized() =>
+        _recipe = RecipeFinder.Find(new RecipeRequest
+        {
+            Target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 Fe=1.4 Mn=0.55 Zn=0.33 B=0.33 Cu=0.05 Mo=0.05 L=100"),
+            Fertilizers = new FertilizerCollectionBuilder()
+                .CalciumNitrateGreenhouse().PotassiumNitrate().Mkp().MagnesiumSulfate().Sop().Mag()
+                .IronEdta().ManganeseSulfate().ZincSulfate().CopperSulfate().BoricAcid().SodiumMolybdate()
+                .Build(),
+        }).Recipes.FirstOrDefault();
+}

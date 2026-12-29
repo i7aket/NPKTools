@@ -65,8 +65,9 @@ jobs:
           path: ./TestResults
           if-no-files-found: warn
 
+  # Beside the tests and not after them: it takes nothing from them, and when GitHub has no macOS machine to give,
+  # the samples would go unchecked. A red test still makes the whole run red.
   pack:
-    needs: build-and-test
     runs-on: ubuntu-latest
 
     steps:
@@ -82,7 +83,13 @@ jobs:
       - name: Pack
         run: dotnet pack --configuration Release --output ./nupkgs
 
-      - name: Install the packages into an empty app
+      # For the script that opens the samples in Chrome. Python and Chrome come with the runner.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install the packages into an empty app and into the samples
         run: bash scripts/package-smoke.sh ./nupkgs
 
       - name: Upload packages

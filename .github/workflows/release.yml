@@ -1,15 +1,26 @@
 name: Release
 
-# Publishing is driven by a version tag, not by every push to main. Tag a release with
-# `git tag v2.0.0 && git push origin v2.0.0`; the tag name becomes the package version.
+# Publishing is driven by a version tag, not by every push to main. The tag says which packages and which version:
+#
+#   v2.0.0                   SYT.NPKTools and SYT.NPKTools.DependencyInjection
+#   blazor-v1.0.0-preview.1  SYT.NPKTools.Blazor
+#
+# The version is the one committed in the project files, and the tag has to agree with it. Nothing passes -p:Version to the
+# build: that would give every package the version of the tag, and SYT.NPKTools.Blazor would then ask for an
+# SYT.NPKTools that does not exist.
 on:
   push:
     # Deliberately 'v*' rather than 'v*.*.*'. A prerelease tag such as v1.0.0-preview.1 has a
     # fourth dot-separated part, so 'v*.*.*' only matches it by letting the last wildcard swallow
     # "0-preview.1" — true, but not something a reader should have to work out about a release trigger.
-    tags: ['v*']
+    tags: ['v*', 'blazor-v*']
   workflow_dispatch:
     inputs:
+      packages:
+        description: 'Which packages to publish'
+        required: true
+        type: choice
+        options: [library, blazor]
       version:
         description: 'Version to publish, without the leading v (e.g. 2.0.0)'
         required: true
@@ -32,6 +43,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          # All of it with the tags: a release of the components compares the library with its own release.
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -40,50 +54,71 @@ jobs:
 
       # Publishing to NuGet.org cannot be undone: a version can be unlisted but never replaced or
       # removed. The tag is therefore checked against the version committed in
-      # src/Directory.Build.props before anything is built, so a typo in the tag fails here rather
+      # the project files before anything is built, so a typo in the tag fails here rather
       # than becoming a permanent package.
       - name: Resolve and verify version
         id: version
+        env:
+          # inputs.packages is empty when a tag started this.
+          PACKAGES: ${{ inputs.packages || (startsWith(github.ref_name, 'blazor-v') && 'blazor' || 'library') }}
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
 
-          if [ -n "${{ inputs.version }}" ]; then
-            VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="${GITHUB_REF_NAME#blazor-}"
+            VERSION="${VERSION#v}"
+          fi
+
+          LIBRARY=$(grep -oPm1 '(?<=<Version>)[^<]+' src/Directory.Build.props)
+          if [ "$PACKAGES" = blazor ]; then
+            FILE=src/SYT.NPKTools.Blazor/SYT.NPKTools.Blazor.csproj
+            PROJECTS=SYT.NPKTools.Blazor
           else
-            VERSION="${GITHUB_REF_NAME#v}"
+            FILE=src/Directory.Build.props
+            PROJECTS='SYT.NPKTools SYT.NPKTools.DependencyInjection'
           fi
 
           # SemVer 2.0.0: major.minor.patch with optional prerelease and build metadata.
           SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
           if ! printf '%s' "$VERSION" | grep -Eq "$SEMVER"; then
-            echo "::error::'$VERSION' is not a valid SemVer version. Tag as vMAJOR.MINOR.PATCH, e.g. v2.0.1 or v1.0.0-preview.1."
+            echo "::error::'$VERSION' is not a valid SemVer version. Tag as vMAJOR.MINOR.PATCH, e.g. v2.0.1 or v1.0.0-preview.1, with blazor- before it for the components."
             exit 1
           fi
 
-          DECLARED=$(grep -oPm1 '(?<=<Version>)[^<]+' src/Directory.Build.props)
+          DECLARED=$(grep -oPm1 '(?<=<Version>)[^<]+' "$FILE")
           if [ "$VERSION" != "$DECLARED" ]; then
-            echo "::error::Tag version '$VERSION' does not match <Version>$DECLARED</Version> in src/Directory.Build.props. Bump the file, commit it, then tag."
+            echo "::error::Tag version '$VERSION' does not match <Version>$DECLARED</Version> in $FILE. Bump the file, commit it, then tag."
             exit 1
           fi
 
-          echo "Publishing version $VERSION"
+          # The components are built against the library in this commit and installed with the one on NuGet. If those two
+          # differ, the first sign of it is a MissingMethodException on somebody's page.
+          if [ "$PACKAGES" = blazor ] && ! git diff --quiet "v$LIBRARY" -- src/SYT.NPKTools; then
+            echo "::error::src/SYT.NPKTools has changed since v$LIBRARY, or there is no such tag. Release the library first, with a new version."
+            exit 1
+          fi
+
+          echo "Publishing $PROJECTS $VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "projects=$PROJECTS" >> "$GITHUB_OUTPUT"
 
       - name: Restore dependencies
         run: dotnet restore
 
       - name: Build
-        run: dotnet build --no-restore --configuration Release -p:Version=${{ steps.version.outputs.version }}
+        run: dotnet build --no-restore --configuration Release
 
       # Never publish a release that does not pass its own test suite.
       - name: Test
         run: dotnet test --no-build --configuration Release
 
+      # By name rather than the whole solution, which has the other packages in it as well.
       - name: Pack
-        run: >
-          dotnet pack --no-build --configuration Release
-          -p:Version=${{ steps.version.outputs.version }}
-          --output ./nupkgs
+        run: |
+          for project in ${{ steps.version.outputs.projects }}; do
+            dotnet pack "src/$project" --no-build --configuration Release --output ./nupkgs
+          done
 
       - name: Upload packages
         uses: actions/upload-artifact@v7
