@@ -83,7 +83,8 @@ your page. This is version 1.
 
 ## The fields
 
-Only `id`, `name` and `label` have to be there. Anything else can be left out or `null`.
+Only `id`, `name` and `label` have to be there. Anything else can be left out, and all but `kind` can be `null`. Words such as
+`solid`, `A` or `oxide` are taken exactly as they stand here: `SOLID` is an error, and so is `"A, B"`.
 
 | Field | What it is |
 |---|---|
@@ -134,7 +135,7 @@ A file with an **error** cannot be used. A **warning** is a figure to look at ag
 
 | Error | |
 |---|---|
-| `FileUnreadable` | Not JSON, or a field is missing, unknown, there twice or of the wrong type. The message says where. |
+| `FileUnreadable` | Not JSON, or a field is missing, unknown, there twice or of the wrong type, or `kind`, `tank` or `as` is another word than above. `Value` or the message says where. |
 | `FileOfAnotherKind` | It does not say `"schema": "npktools-fertilizers"`. |
 | `FileTooNew` | The version is higher than the program knows. |
 | `FileTooLarge`, `TooManyItems` | More than 200 KB (204,800 bytes) or 200 fertilizers. |
@@ -148,6 +149,7 @@ A file with an **error** cannot be used. A **warning** is a figure to look at ag
 | `NutrientUnknown`, `ChelateUnknown`, `NoOxideForm` | Something other than the values above. |
 | `FormulaUnreadable` | The formula cannot be read or is longer than 200 characters. |
 | `DensityOutOfRange`, `SolubilityOutOfRange` | Not a number above zero. |
+| `ValueUnknown` | Only from code: `Kind`, `Tank` or `As` is a number that its enumeration has no name for. |
 
 | Warning | |
 |---|---|

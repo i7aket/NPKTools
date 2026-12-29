@@ -61,7 +61,8 @@ internal sealed partial class FertilizerCheck
 
     private static bool HasForm(LabelLine line) => NutrientForm.Of(line.Nutrient, line.Chelate) is not null;
 
-    private static bool HasBasis(LabelLine line) => line.As == LabelBasis.Element || LabelLine.OxideOf(line.Nutrient) is not null;
+    private static bool HasBasis(LabelLine line) =>
+        line.As == LabelBasis.Element || (line.As == LabelBasis.Oxide && LabelLine.OxideOf(line.Nutrient) is not null);
 
     private double Percent(string nutrient) => Elements.Where(part => part.Key.Nutrient == nutrient).Sum(part => part.Value);
 
@@ -102,6 +103,16 @@ internal sealed partial class FertilizerCheck
             yield return new(Kind.NameRepeated, $"The name '{_it.Name.Trim()}' is on the list already.", _it.Name.Trim());
         }
 
+        if (!Enum.IsDefined(_it.Kind))
+        {
+            yield return new(Kind.ValueUnknown, $"There is no kind {_it.Kind}.", nameof(_it.Kind));
+        }
+
+        if (_it.Tank is { } tank && !Enum.IsDefined(tank))
+        {
+            yield return new(Kind.ValueUnknown, $"There is no tank {tank}.", nameof(_it.Tank));
+        }
+
         if (_it.Label.All(line => line.Percent == 0))
         {
             yield return new(Kind.NoNutrients, "There is no nutrient on the label.");
@@ -116,6 +127,10 @@ internal sealed partial class FertilizerCheck
             else if (!HasForm(line))
             {
                 yield return new(Kind.ChelateUnknown, $"{line.Nutrient} cannot be declared with the chelating agent '{line.Chelate}'.", line.Nutrient);
+            }
+            else if (!Enum.IsDefined(line.As))
+            {
+                yield return new(Kind.ValueUnknown, $"{line.Nutrient} is declared neither as the element nor as an oxide.", nameof(line.As));
             }
             else if (!HasBasis(line))
             {

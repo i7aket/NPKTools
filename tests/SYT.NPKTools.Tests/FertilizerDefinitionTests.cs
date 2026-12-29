@@ -98,6 +98,7 @@ public class FertilizerDefinitionTests
         [
             .. LabelLine.Nutrients.Select((nutrient, index) => Element(nutrient, 1 + index)),
             .. LabelLine.Chelates.Select((agent, index) => Element("Fe", 0.1 + index, agent)),
+            .. new[] { "Ca", "Mg", "Mn", "Zn", "Cu" }.Select((metal, index) => Element(metal, 0.5 + index, "EDTA")),
         ];
         FertilizerDefinition mix = Bag([.. label.Select(line => line with { Percent = line.Percent / 10 })]) with
         {
@@ -118,6 +119,7 @@ public class FertilizerDefinitionTests
             built.Iron.FeNonChelated, built.Manganese.MnNonChelated, built.Zinc.ZnNonChelated, built.Copper.CuNonChelated,
             built.Boron.Value, built.Molybdenum.Value, built.Silicon.Value, built.Selenium.Value, built.Chlorine.Value,
             built.Sodium.Value, built.Iron.FeEdta, built.Iron.FeDtpa, built.Iron.FeEddha, built.Iron.FeHbed,
+            built.Calcium.CaEdta, built.Magnesium.MgEdta, built.Manganese.MnEdta, built.Zinc.ZnEdta, built.Copper.CuEdta,
         ];
         parts.Should().Equal(mix.Label.Select(line => line.Percent));
     }
@@ -261,6 +263,31 @@ public class FertilizerDefinitionTests
         Kinds(Bag(Element("K", 6, "EDTA"))).Should().Equal(ChelateUnknown);
         Kinds(Bag(Oxide("Fe", 6))).Should().Equal(NoOxideForm);
         Kinds(Bag(Oxide("N-NO3", 6))).Should().Equal(NoOxideForm);
+    }
+
+    /// <summary>
+    /// A number that no name stands for, which code can put in any enumeration. Taken for the nearest thing it would be an
+    /// oxide, a solid or tank A, and nobody would hear of it.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Check_AValueOutsideItsEnumeration_IsAnError()
+    {
+        FertilizerDefinition[] wrong =
+        [
+            Bag() with { Kind = (FertilizerKind)2 },
+            Bag() with { Tank = (ConcentrateType)3 },
+            Bag(Element("N-NO3", 14.4), new("Ca", (LabelBasis)5, 19)),
+        ];
+
+        wrong.Select(bag => Kinds(bag)).Should().AllBeEquivalentTo(new[] { ValueUnknown });
+        wrong.Select(bag => bag.Check()[0].Value).Should().Equal("Kind", "Tank", "As");
+        wrong.Should().AllSatisfy(bag =>
+        {
+            FluentActions.Invoking(() => bag.ToFertilizer()).Should().Throw<InvalidOperationException>();
+            FluentActions.Invoking(() => FertilizerCatalog.Write([bag])).Should().Throw<ArgumentException>();
+        });
+        FluentActions.Invoking(() => new LabelLine("Ca", (LabelBasis)5, 19).ElementPercent()).Should().Throw<InvalidOperationException>();
     }
 
     /// <summary>The id goes in links and is what a saved recipe finds the salt by.</summary>

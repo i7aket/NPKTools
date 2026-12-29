@@ -39,9 +39,37 @@ internal static class FertilizerJson
             Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
             Converters =
             {
-                new JsonStringEnumConverter<FertilizerKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-                new JsonStringEnumConverter<LabelBasis>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-                new JsonStringEnumConverter<ConcentrateType>(namingPolicy: null, allowIntegerValues: false),
+                new ExactWord<FertilizerKind>(("solid", FertilizerKind.Solid), ("liquid", FertilizerKind.Liquid)),
+                new ExactWord<LabelBasis>(("element", LabelBasis.Element), ("oxide", LabelBasis.Oxide)),
+                new ExactWord<ConcentrateType>(("A", ConcentrateType.A), ("B", ConcentrateType.B)),
             },
         }.GetTypeInfo(typeof(FertilizerFileContent));
+
+    /// <summary>
+    /// One of the words of the format and nothing else. <see cref="JsonStringEnumConverter{TEnum}"/> takes any case, and
+    /// makes one value of "element, oxide".
+    /// </summary>
+    private sealed class ExactWord<T>(params (string Word, T Value)[] words) : JsonConverter<T>
+        where T : struct, Enum
+    {
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.String)
+            {
+                foreach ((string word, T value) in words)
+                {
+                    if (reader.ValueTextEquals(word))
+                    {
+                        return value;
+                    }
+                }
+            }
+
+            // Without a message of its own the serializer writes one that says where.
+            throw new JsonException();
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(words.First(pair => pair.Value.Equals(value)).Word);
+    }
 }

@@ -63,7 +63,9 @@ public sealed record LabelLine(
     /// Works out the figure as the element, which is what everything else in this library counts in.
     /// </summary>
     /// <returns>Percent by weight.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when the line says oxide and the nutrient has none.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the line says oxide and the nutrient has none, or <see cref="As"/> is neither of the two.
+    /// </exception>
     /// <remarks>
     /// By atomic mass, so P₂O₅ × 0.4364. The regulation rounds the same factor to 0.436, and the difference does not
     /// show on a label.
@@ -75,7 +77,7 @@ public sealed record LabelLine(
             return Percent;
         }
 
-        return Oxides.TryGetValue(Nutrient, out (string Formula, double Share) oxide)
+        return As == LabelBasis.Oxide && Oxides.TryGetValue(Nutrient, out (string Formula, double Share) oxide)
             ? Percent * oxide.Share
             : throw new InvalidOperationException($"'{Nutrient}' is not declared as an oxide.");
     }

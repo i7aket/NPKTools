@@ -10,7 +10,7 @@ namespace SYT.NPKTools.Catalog;
 /// </remarks>
 public enum FertilizerProblemKind
 {
-    /// <summary>The text is not JSON, or a field is missing, unknown, there twice or of the wrong type.</summary>
+    /// <summary>The text is not JSON, or a field is missing, unknown, there twice, of the wrong type or not one of its words.</summary>
     FileUnreadable,
 
     /// <summary>It is JSON, but not a list of fertilizers.</summary>
@@ -70,6 +70,12 @@ public enum FertilizerProblemKind
     /// <summary>The solubility is not a number above zero.</summary>
     SolubilityOutOfRange,
 
+    /// <summary>
+    /// The kind, the tank or the basis of a figure is a number its enumeration has no name for. Only code can do that: in a
+    /// file it is <see cref="FileUnreadable"/>.
+    /// </summary>
+    ValueUnknown,
+
     /// <summary>A warning: another fertilizer on the list has the same composition, and a recipe takes one of the two.</summary>
     SameComposition,
 
@@ -105,7 +111,7 @@ public enum FertilizerProblemKind
 /// <param name="Message">English prose, for a developer.</param>
 /// <param name="Value">
 /// What it is about, for the kinds that can name it: the nutrients, separated by commas, the other fertilizer's name, the
-/// place in the file.
+/// property, the place in the file.
 /// </param>
 /// <param name="Item">Which fertilizer of a list it is about, counting from zero, or null.</param>
 public sealed record FertilizerProblem(FertilizerProblemKind Kind, string Message, string? Value = null, int? Item = null)
