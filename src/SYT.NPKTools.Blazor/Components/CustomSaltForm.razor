@@ -1,5 +1,4 @@
-@inject CalculatorModel Model
-@inject Translations T
+@using System.Globalization
 @implements IDisposable
 
 @*
@@ -19,16 +18,16 @@
 </div>
 
 <div class="field">
-    <label for="cs-name">@T["salt.form.name"]</label>
-    <input id="cs-name" type="text" value="@_name"
+    <label for="@Id-cs-name">@T["salt.form.name"]</label>
+    <input id="@Id-cs-name" type="text" value="@_name"
            @onchange="e => _name = e.Value?.ToString() ?? string.Empty" />
 </div>
 
 @if (_byFormula)
 {
     <div class="field" style="margin-top:var(--grid-gap)">
-        <label for="cs-formula">@T["salt.form.formula"]</label>
-        <input id="cs-formula" type="text" value="@_formula" placeholder="KNO3, Ca(NO3)2*4H2O"
+        <label for="@Id-cs-formula">@T["salt.form.formula"]</label>
+        <input id="@Id-cs-formula" type="text" value="@_formula" placeholder="KNO3, Ca(NO3)2*4H2O"
                @onchange="OnFormulaChanged" />
     </div>
 
@@ -37,7 +36,7 @@
         <p class="card-note">
             @T.Format(
                 "salt.form.molarMass",
-                parsed.MolarMass.ToString("F2"),
+                parsed.MolarMass.ToString("F2", CultureInfo.InvariantCulture),
                 string.Join(", ", Breakdown(parsed)))
         </p>
 
@@ -59,9 +58,9 @@ else
         @foreach (string form in CustomSalt.Forms)
         {
             <div class="field">
-                <label for="cs-@form">@form</label>
-                <input id="cs-@form" type="number" min="0" step="0.01"
-                       value="@(_percentages.GetValueOrDefault(form))"
+                <label for="@Id-cs-@form">@form</label>
+                <input id="@Id-cs-@form" type="number" min="0" step="0.01"
+                       value="@Numbers.Field(_percentages.GetValueOrDefault(form))"
                        @onchange="e => SetPercent(form, e)" />
             </div>
         }
@@ -71,15 +70,15 @@ else
 
 <div class="field-grid" style="margin-top:var(--grid-gap); --cols:2">
     <div class="field">
-        <label for="cs-tank">@T["salt.form.tank"]</label>
-        <select id="cs-tank" value="@_tank" @onchange="OnTankChanged">
+        <label for="@Id-cs-tank">@T["salt.form.tank"]</label>
+        <select id="@Id-cs-tank" value="@_tank" @onchange="OnTankChanged">
             <option value="@ConcentrateType.A">@T["salt.form.tank.a"]</option>
             <option value="@ConcentrateType.B">@T["salt.form.tank.b"]</option>
         </select>
     </div>
     <div class="field">
-        <label for="cs-sol">@T["salt.form.solubility"]</label>
-        <input id="cs-sol" type="number" min="0" step="1" value="@_solubility"
+        <label for="@Id-cs-sol">@T["salt.form.solubility"]</label>
+        <input id="@Id-cs-sol" type="number" min="0" step="1" value="@Numbers.Field(_solubility)"
                @onchange="OnSolubilityChanged" />
     </div>
 </div>
@@ -98,6 +97,15 @@ else
 </div>
 
 @code {
+    [CascadingParameter]
+    private CalculatorModel Model { get; set; } = default!;
+
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
+    [CascadingParameter(Name = "Id")]
+    private string Id { get; set; } = string.Empty;
+
     // Redrawn when the language changes. Its parameters do not change then, and Blazor skips a child
     // whose parameters have not changed, so without this it would keep the words it was built with.
     protected override void OnInitialized() => T.Changed += Redraw;
@@ -136,7 +144,7 @@ else
             ("Cl", formula.PercentOf("Cl")), ("Na", formula.PercentOf("Na")),
         }
         .Where(x => x.Percent > 0)
-        .Select(x => $"{x.Symbol} {x.Percent:F2}%");
+        .Select(x => $"{x.Symbol} {x.Percent.ToString("F2", CultureInfo.InvariantCulture)}%");
 
     private void OnFormulaChanged(ChangeEventArgs e)
     {
@@ -163,8 +171,8 @@ else
     private void OnSolubilityChanged(ChangeEventArgs e) =>
         _solubility = double.TryParse(
             e.Value?.ToString(),
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture,
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
             out double parsed) && parsed > 0
             ? parsed
             : null;
@@ -172,8 +180,8 @@ else
     private void SetPercent(string form, ChangeEventArgs e) =>
         _percentages[form] = double.TryParse(
             e.Value?.ToString(),
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture,
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
             out double parsed) && parsed >= 0
             ? parsed
             : 0;

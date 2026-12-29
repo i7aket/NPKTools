@@ -1,5 +1,4 @@
 @using System.Globalization
-@inject Translations T
 @implements IDisposable
 
 @*
@@ -189,7 +188,7 @@
     }
 
     @* ------------------------------------------------------------------ concentrate *@
-    @if (Recipe.Concentrate is { } plan)
+    @if (ShowConcentrate && Recipe.Concentrate is { } plan)
     {
         <details open="@plan.HasWarnings">
             <summary>
@@ -301,6 +300,9 @@
 </article>
 
 @code {
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
     // Redrawn when the language changes. Its parameters do not change then, and Blazor skips a child
     // whose parameters have not changed, so without this it would keep the words it was built with.
     protected override void OnInitialized() => T.Changed += Redraw;
@@ -319,6 +321,10 @@
     /// <summary>What there is to say about the shelf rather than the recipe, shown under the title.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Whether to show how the recipe splits into concentrate tanks.</summary>
+    [Parameter]
+    public bool ShowConcentrate { get; set; } = true;
 
     private const double Tolerance = Recipes.Recipe.ExactTolerance;
 

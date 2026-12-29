@@ -182,7 +182,7 @@ packed.
 ```mermaid
 flowchart TD
     home["NpkCalculator.razor<br/><i>composes, does not calculate</i>"]
-    model["CalculatorModel<br/><i>singleton: the whole state</i>"]
+    model["CalculatorModel<br/><i>one per calculator: the whole state</i>"]
     lib["SYT.NPKTools"]
     panels["WaterPanel, AcidPanel, SaltPicker,<br/>StoragePanel, RecipeCard, CustomSaltForm"]
     state["CalculatorState<br/><i>URL fragment · localStorage · JSON file</i>"]
@@ -210,9 +210,42 @@ results; `RecipeCard` and `CustomSaltForm` listen for the language only, since t
 parameters or is local to the form. Without the first, the acidification card never appeared at all; without the second, a
 language change redrew the header and nothing else. Both shipped broken before they were measured.
 
-State lives in one singleton and travels three ways, each answering a different question: the URL
-fragment moves a setup to another device, `localStorage` survives closing the tab, and a JSON file
+`NpkCalculator` creates its model and its translations and hands them down as cascading values, together with a prefix
+for the ids of its fields. They were services once, which made them one for the whole application.
+
+On the site a setup travels three ways, each answering a different question: the URL
+fragment moves it to another device, `localStorage` survives closing the tab, and a JSON file
 survives clearing site data. There is no server, so there is nothing else it could be.
+
+### The calculator on another page
+
+```razor
+@using SYT.NPKTools.Blazor
+
+<NpkCalculator Language="de" InitialState="_saved" StateChanged="Save" RecipeChanged="Show" />
+```
+
+There is nothing to register, and there can be several on one page. In a Blazor Web App the page chooses the render mode.
+`StateChanged` and `RecipeChanged` need the page itself to be interactive: Blazor does not pass a callback from a static page
+to an interactive component.
+
+| Parameter | Unless set | What it does |
+|---|---|---|
+| `Language` | the language the page is rendered in (`CultureInfo.CurrentUICulture`), else English | One of the eight, as `de` or `de-AT`. It never changes the culture of the application. |
+| `InitialState` | the starter example | What to open with. Read once. |
+| `StateChanged` | | The whole setup after every edit, to store where you like. Not raised by opening a link. |
+| `RecipeChanged` | | The recipe after every calculation, and **null when there is none**. Take the old one off the page then. |
+| `StorageKey` | nothing is stored | Keeps the setup in the browser's local storage under this key. Read once. |
+| `SyncUrl` | the address is left alone | Keeps the setup after the `#`. The path and the query stay. For one calculator on a page. Read once. |
+| `Sections` | all | Leaves out the water, the acid or the concentrate. Water or acid that is in use is shown all the same. |
+| `Class` | | CSS classes for the element around it. |
+
+With `SyncUrl` a link pasted into the open page opens there. A link on the page itself that changes only the `#` does not:
+Blazor follows it and tells nobody. Give it `data-enhance-nav="false"`, or navigate with `forceLoad: true`, and the browser
+follows it instead.
+
+Numbers have a decimal point whatever the culture of the application. The words "everything stays on this device" are shown
+only in WebAssembly, and only if the page does not listen to the calculator: otherwise nobody here can promise it.
 
 ## Where to read next
 

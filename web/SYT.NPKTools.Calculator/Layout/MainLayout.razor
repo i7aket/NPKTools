@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
-@inject Translations T
 @implements IDisposable
 
+<CascadingValue Value="T" IsFixed="true">
 <header class="app-header">
     @*
         The mark carries the brand and the heading carries the product, so the two are not competing
@@ -18,8 +18,12 @@
 <main class="app-main">
     @Body
 </main>
+</CascadingValue>
 
 @code {
+    // The language of the site: the header, the pages and what the calculator is told to speak.
+    private Translations T { get; } = new();
+
     // App.razor renders this layout above everything, so one subscription here redraws the whole page
     // when the language changes.
     protected override void OnInitialized() => T.Changed += Redraw;

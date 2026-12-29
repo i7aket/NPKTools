@@ -1,4 +1,3 @@
-@inject Translations T
 @inject IJSRuntime Js
 
 @*
@@ -15,6 +14,9 @@
 </select>
 
 @code {
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
     private IJSObjectReference? _module;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -30,6 +32,10 @@
         if (chosen != T.Current)
         {
             T.Use(chosen);
+
+            // Nothing else asks for this: the picker has no parameters, so a page redrawn in Russian went on
+            // showing "English" here.
+            StateHasChanged();
         }
     }
 

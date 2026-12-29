@@ -9,7 +9,7 @@
         <div class="field">
             <label for="@($"{Prefix}-{element}")">@element</label>
             <input id="@($"{Prefix}-{element}")" type="number" min="0" step="@Step"
-                   value="@Value(element)" placeholder="@Placeholder"
+                   value="@Numbers.Field(Value(element))" placeholder="@Placeholder"
                    @onchange="e => Changed.InvokeAsync((element, Numbers.ParseOrNull(e.Value)))" />
         </div>
     }

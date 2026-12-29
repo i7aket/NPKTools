@@ -142,7 +142,7 @@ public class TranslationsTests
     public void EveryWaterPreset_HasAName()
     {
         Translations t = new();
-        IReadOnlyCollection<string> keys = t.KeysFor(Language.Default);
+        IReadOnlyCollection<string> keys = Translations.KeysFor(Language.Default);
 
         foreach (WaterPreset preset in WaterPreset.All)
         {
@@ -163,7 +163,7 @@ public class TranslationsTests
     public void EveryAcid_HasAName()
     {
         Translations t = new();
-        IReadOnlyCollection<string> keys = t.KeysFor(Language.Default);
+        IReadOnlyCollection<string> keys = Translations.KeysFor(Language.Default);
 
         foreach (Acid acid in Acid.All)
         {
@@ -238,7 +238,7 @@ public class TranslationsTests
         Translations t = new();
         IReadOnlyList<Fertilizer> salts = new CalculatorModel().Catalogue;
 
-        t.KeysFor(Language.Default).Should().Contain(salts.Select(salt => $"salt.name.{salt.CatalogueId}"));
+        Translations.KeysFor(Language.Default).Should().Contain(salts.Select(salt => $"salt.name.{salt.CatalogueId}"));
         salts.Should().OnlyContain(salt => t.Salt(salt) == salt.Name.Value);
 
         foreach (Language language in Language.All)
@@ -260,7 +260,7 @@ public class TranslationsTests
         static string Holes(string text) =>
             string.Join(' ', Enumerable.Range(0, 5).Where(i => text.Contains($"{{{i}}}", StringComparison.Ordinal)));
 
-        string[] keys = [.. t.KeysFor(Language.Default)];
+        string[] keys = [.. Translations.KeysFor(Language.Default)];
         string[] english = [.. keys.Select(key => Holes(t[key]))];
 
         foreach (Language language in Language.All)
@@ -317,13 +317,13 @@ public class TranslationsTests
     public void EveryLanguage_CarriesEveryEnglishKey()
     {
         Translations t = new();
-        IReadOnlyCollection<string> english = t.KeysFor(Language.Default);
+        IReadOnlyCollection<string> english = Translations.KeysFor(Language.Default);
 
         english.Should().NotBeEmpty(because: "the resources must actually be embedded");
 
         foreach (Language language in Language.All)
         {
-            t.KeysFor(language).Should().BeEquivalentTo(
+            Translations.KeysFor(language).Should().BeEquivalentTo(
                 english, because: $"{language.Tag} must match English");
         }
     }

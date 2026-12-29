@@ -84,6 +84,11 @@ Parsing is tolerant and explicit — `Localisation/Numbers.cs` accepts a comma a
 display is always invariant with a dot. Do not introduce `CultureInfo`-aware formatting, resx or
 satellite assemblies.
 
+The setting belongs to the site. The components also run in other people's applications, where Razor writes a bare
+`@number` with a decimal comma, and a browser shows a number field holding `7,6` as empty. So every number in
+`src/SYT.NPKTools.Blazor` names its culture: `Numbers.Field` for the value of a field, `Numbers.Show` or
+`CultureInfo.InvariantCulture` for text. `NpkCalculatorTests` renders the page in German and compares.
+
 **Every user-visible string lives behind a key** in `Resources/*.json`, in eight languages. A test
 fails if the eight files do not carry identical key sets, so adding a string means adding it to all
 eight. Two rules make the difference between a translatable interface and one that only looks
@@ -109,7 +114,8 @@ from English alone: check whether the glossary fixes the term, and add it there 
   equal on every pass, so a panel only ever redrew when it handled the event itself. The acidification
   card was invisible for several releases because of this. `CalculatorModel.Changed` and
   `Translations.Changed` exist so a panel can learn that the calculation or the language moved. A new
-  component that displays either should subscribe to both.
+  component that displays either should subscribe to both. It gets the two as `[CascadingParameter]`s, never
+  from `@inject`: a service is one for the whole application, which on a server is one for all its visitors.
 
 ## Verifying a change to the interface
 

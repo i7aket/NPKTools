@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using NSubstitute;
 using SYT.NPKTools.Blazor;
-using SYT.NPKTools.Blazor.Localisation;
 using SYT.NPKTools.Nutrients;
 using Xunit;
 
@@ -49,19 +48,20 @@ public partial class PageTests
                 model.Catalogue.Where(salt => shelf.Contains(salt.CatalogueId)).Select(salt => salt.Name.Value));
         }
 
-        Translations t = new();
-        t.Use(Language.All.Single(l => l.Tag == language));
-
         await using ServiceProvider services = new ServiceCollection()
-            .AddSingleton(model)
-            .AddSingleton(t)
             .AddSingleton<NavigationManager, Address>()
             .AddSingleton(Substitute.For<IJSRuntime>())
             .BuildServiceProvider();
         await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
 
+        ParameterView parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(NpkCalculator.InitialState)] = model.Capture(),
+            [nameof(NpkCalculator.Language)] = language,
+        });
+
         return await renderer.Dispatcher.InvokeAsync(async () =>
-            WebUtility.HtmlDecode((await renderer.RenderComponentAsync<NpkCalculator>()).ToHtmlString()));
+            WebUtility.HtmlDecode((await renderer.RenderComponentAsync<NpkCalculator>(parameters)).ToHtmlString()));
     }
 
     /// <summary>The recipes alone, as text with the tags taken out.</summary>
@@ -140,7 +140,7 @@ public partial class PageTests
     public async Task AReadyMadeTarget_SaysWhereItIsFrom(string id, string note, string? source)
     {
         string html = await Render($"{TargetPreset.All.Single(p => p.Id == id).Elements} L=100");
-        string card = html[..html.IndexOf("id=\"liters\"", StringComparison.Ordinal)];
+        string card = html[..html.IndexOf("-liters\"", StringComparison.Ordinal)];
 
         card.Should().MatchRegex($"<option value=\"{id}\" selected").And.Contain(note).And.NotContain("Your own");
         if (source is null)
@@ -160,7 +160,7 @@ public partial class PageTests
     {
         string html = await Render(MacroOnly);
 
-        html.Should().MatchRegex("id=\"preset\"[^>]*><option value(=\"\")?( selected)?>Your own").And.NotContain("published formula");
+        html.Should().MatchRegex("id=\"[^\"]*-preset\"[^>]*><option value(=\"\")?( selected)?>Your own").And.NotContain("published formula");
     }
 
     /// <summary>A shelf that meets the target needs no advice.</summary>
@@ -191,7 +191,7 @@ public partial class PageTests
     {
         string html = await Render();
 
-        html.IndexOf("id=\"t-N\"", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("<article", StringComparison.Ordinal));
+        html.IndexOf("-t-N\"", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("<article", StringComparison.Ordinal));
         html.IndexOf("<article", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("class=\"salt-list\"", StringComparison.Ordinal));
     }
 
