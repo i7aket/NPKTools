@@ -117,6 +117,7 @@
   "storage.msg.notARecipe": "Diese Datei ist kein gespeichertes Rezept.",
   "storage.msg.loaded": "{0} geladen.",
   "storage.msg.forgotten": "Dieser Browser merkt sich Ihre Konfiguration nicht mehr. Die aktuelle ist weiterhin auf dem Bildschirm, und Ihre eigenen Dünger bleiben auf ihrer Liste.",
+  "storage.msg.notForgotten": "Es wurde nichts vergessen: Dieser Browser konnte die Liste Ihrer eigenen Dünger nicht speichern, und sie wären mit der Konfiguration verloren gegangen.",
   "storage.shared.note": "Diese Konfiguration stammt aus einem Link. Ihre eigene gespeicherte ist unverändert, und Änderungen hier werden in diesem Browser nicht gespeichert. Wenn Sie diese übernehmen, ersetzt sie Ihre eigene.",
   "storage.shared.keep": "Diese übernehmen",
   "storage.shared.own": "Zurück zu meiner",

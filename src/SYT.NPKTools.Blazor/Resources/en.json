@@ -117,6 +117,7 @@
   "storage.msg.notARecipe": "That file is not a saved recipe.",
   "storage.msg.loaded": "Loaded {0}.",
   "storage.msg.forgotten": "This browser will no longer remember your setup. The current one is still on screen, and your own fertilizers stay on their list.",
+  "storage.msg.notForgotten": "Nothing has been forgotten: this browser could not save the list of your own fertilizers, and they would have been lost with the setup.",
   "storage.shared.note": "This setup came from a link. Your own saved setup is untouched, and changes made here are not saved in this browser. Keeping this one replaces yours.",
   "storage.shared.keep": "Keep this one",
   "storage.shared.own": "Back to mine",

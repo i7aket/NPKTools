@@ -117,6 +117,7 @@
   "storage.msg.notARecipe": "Ese archivo no es una receta guardada.",
   "storage.msg.loaded": "Se ha cargado {0}.",
   "storage.msg.forgotten": "Este navegador ya no recordará su configuración. La actual sigue en pantalla y sus propios fertilizantes siguen en su lista.",
+  "storage.msg.notForgotten": "No se ha olvidado nada: este navegador no ha podido guardar la lista de sus propios fertilizantes, y se habrían perdido junto con la configuración.",
   "storage.shared.note": "Esta configuración viene de un enlace. La suya guardada sigue intacta y los cambios que haga aquí no se guardan en este navegador. Si guarda esta, sustituirá a la suya.",
   "storage.shared.keep": "Guardar esta",
   "storage.shared.own": "Volver a la mía",

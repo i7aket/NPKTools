@@ -96,6 +96,7 @@
     private const long MaxFileBytes = 5 * FertilizerCatalog.MaxBytes;
 
     private const string NotSaved = "storage.msg.notSaved";
+    private const string NotForgotten = "storage.msg.notForgotten";
 
     private bool _gone;
     private IJSObjectReference? _module;
@@ -262,7 +263,7 @@
             {
                 Show(NotSaved, "error");
             }
-            else if (_messageKey == NotSaved)
+            else if (_messageKey is NotSaved or NotForgotten)
             {
                 _messageKey = null;
             }
@@ -316,13 +317,27 @@
 
     private async Task Forget()
     {
-        if (_store is not null)
+        // Before it has been read nobody knows whether there is something in the setup that has to stay.
+        if (_store is null || !_read)
         {
-            await _store.Forget();
+            return;
         }
 
-        // Nothing is remembered now, so there is nothing left to protect from the link on screen.
-        Model.IsSharedLink = false;
+        IReadOnlyList<FertilizerDefinition> mine = await Mine();
+        if (!await _store.Forget(mine))
+        {
+            Show(NotForgotten, "error");
+            return;
+        }
+
+        // Nothing is remembered now, so there is nothing left to protect from the link on screen. The next edit is saved,
+        // and a list with only the sender's fertilizers in it would be the grower deleting all of theirs.
+        if (Model.IsSharedLink)
+        {
+            Model.KeepBeside(mine);
+            Model.IsSharedLink = false;
+        }
+
         Show("storage.msg.forgotten", "info");
 
         // Not Changed: that would save the setup again.

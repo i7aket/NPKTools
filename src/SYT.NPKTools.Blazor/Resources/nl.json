@@ -117,6 +117,7 @@
   "storage.msg.notARecipe": "Dat bestand is geen opgeslagen recept.",
   "storage.msg.loaded": "{0} ingelezen.",
   "storage.msg.forgotten": "Deze browser onthoudt uw instelling niet meer. De huidige staat nog op het scherm, en uw eigen meststoffen blijven op hun lijst.",
+  "storage.msg.notForgotten": "Er is niets vergeten: deze browser kon de lijst met uw eigen meststoffen niet opslaan, en die zouden samen met de instelling verloren zijn gegaan.",
   "storage.shared.note": "Deze instelling komt uit een link. Uw eigen opgeslagen instelling is ongewijzigd, en wijzigingen hier worden niet in deze browser opgeslagen. Als u deze bewaart, vervangt ze de uwe.",
   "storage.shared.keep": "Deze bewaren",
   "storage.shared.own": "Terug naar de mijne",

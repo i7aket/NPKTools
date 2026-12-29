@@ -759,6 +759,129 @@ public sealed partial class NpkFertilizersTests : BunitContext
         Calculator().FindAll(".npk-salt-row").Should().Contain(row => row.TextContent.Contains("Calcinit"));
     }
 
+    /// <summary>
+    /// "Forget" while somebody else's link is open is about the setup too. What is on the screen then is the sender's, and
+    /// the next edit must not take that for the whole list.
+    /// </summary>
+    /// <param name="theirs">Whether the link has a fertilizer of the sender's own in it.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Category", "Unit")]
+    public void Forget_OnASharedLink_KeepsTheListThroughTheNextEdit(bool theirs)
+    {
+        Add(Page(), "Mine", ("K", "46"));
+        IRenderedComponent<NpkCalculator> page = CalculatorAt(SomebodyElses(theirs));
+        string recipe = page.Find(".npk-weigh").TextContent;
+
+        Press(page, "Forget");
+
+        _browser.Stored.Keys.Should().Equal(List);
+        page.FindAll(".npk-shared-link").Should().BeEmpty();
+        page.Find(".npk-weigh").TextContent.Should().Be(recipe, because: "one's own come beside it without a tick");
+
+        Field(page, "liters").Change("50");
+
+        Stored.Select(own => own.Name).Should().Equal(theirs ? ["Mine", "Theirs"] : ["Mine"]);
+        page.Markup.Should().Contain("Delete: Mine");
+    }
+
+    /// <summary>
+    /// The first visit after the update can be through somebody else's link, which moves nothing. Then "Forget" does, before
+    /// it deletes the only place where the old salts are.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Forget_OnASharedLinkBeforeMovingIn_MovesTheOldSaltsFirst()
+    {
+        _browser.Stored[Key] = OldSaltsTests.Draft;
+        IRenderedComponent<NpkCalculator> page = CalculatorAt(SomebodyElses(theirs: true));
+        _browser.Written.Should().BeEmpty();
+
+        Press(page, "Forget");
+
+        string[] old = ["Shop KNO3", "Calcinit", "Iron ~11%", "Unused KCl"];
+        _browser.Stored.Keys.Should().Equal(List);
+        Stored.Select(own => own.Name).Should().Equal(old);
+
+        Field(page, "liters").Change("50");
+        Stored.Select(own => own.Name).Should().Equal([.. old, "Theirs"]);
+    }
+
+    /// <summary>With no room for the list nothing is deleted, and the page does not say that it was.</summary>
+    /// <param name="shared">Whether somebody else's link is open.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Category", "Unit")]
+    public void Forget_WithoutRoomForTheList_ForgetsNothing(bool shared)
+    {
+        _browser.Stored[Key] = OldSaltsTests.Draft;
+        _browser.Refuses = key => key == List;
+        IRenderedComponent<NpkCalculator> page = shared ? CalculatorAt(SomebodyElses(theirs: true)) : Calculator();
+
+        Press(page, "Forget");
+
+        _browser.Stored[Key].Should().Be(OldSaltsTests.Draft);
+        page.Markup.Should().Contain("Nothing has been forgotten").And.NotContain("will no longer remember");
+        page.FindAll(".npk-shared-link").Should().HaveCount(shared ? 1 : 0);
+
+        _browser.Refuses = _ => false;
+        Press(page, "Forget");
+        _browser.Stored.Keys.Should().Equal(List);
+        Stored.Should().HaveCount(4);
+        page.Markup.Should().NotContain("Nothing has been forgotten");
+    }
+
+    /// <summary>A list that cannot be read is copied before "Forget" writes the bags from the setup in its place.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Forget_WithAnUnreadableList_KeepsACopyOfIt()
+    {
+        Add(Page(), "Mine", ("K", "46"));
+        string unreadable = _browser.Stored[List][..^5];
+        _browser.Stored[List] = unreadable;
+
+        Press(CalculatorAt(SomebodyElses(theirs: false)), "Forget");
+
+        _browser.Stored.Should().NotContainKey(Key);
+        _browser.Stored["mine.fertilizers.backup"].Should().Be(unreadable);
+        Stored.Select(own => own.Name).Should().Equal("Mine");
+    }
+
+    /// <summary>Until the browser has answered nobody knows what there is to lose, so "Forget" deletes nothing.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task Forget_BeforeTheSetupIsRead_DeletesNothing()
+    {
+        _browser.Stored[Key] = OldSaltsTests.Draft;
+        TaskCompletionSource script = new(), address = new(), storage = new();
+        _browser.Answers = script.Task;
+        IRenderedComponent<NpkCalculator> page = CalculatorAt(SomebodyElses(theirs: true));
+        _browser.Answers = address.Task;
+        await page.InvokeAsync(script.SetResult);
+        _browser.Answers = storage.Task;
+        await page.InvokeAsync(address.SetResult);
+
+        Task pressed = Button(page, "Forget").ClickAsync(new());
+        await page.InvokeAsync(storage.SetResult);
+        await pressed;
+
+        _browser.Stored[Key].Should().Be(OldSaltsTests.Draft);
+        page.FindAll(".npk-shared-link").Should().ContainSingle();
+    }
+
+    private static string SomebodyElses(bool theirs)
+    {
+        CalculatorModel sender = new() { Liters = 42 };
+        if (theirs)
+        {
+            sender.Keep(OwnBags.Kno3("Theirs"));
+        }
+
+        return sender.Capture().ToFragment();
+    }
+
     // ---------------------------------------------------------------- links, recipe files, and the way back
 
     /// <summary>

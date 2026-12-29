@@ -117,6 +117,7 @@
   "storage.msg.notARecipe": "Ten plik nie jest zapisaną recepturą.",
   "storage.msg.loaded": "Wczytano {0}.",
   "storage.msg.forgotten": "Ta przeglądarka nie będzie już pamiętać twoich ustawień. Obecne pozostają na ekranie, a własne nawozy — na swojej liście.",
+  "storage.msg.notForgotten": "Niczego nie zapomniano: ta przeglądarka nie mogła zapisać listy twoich własnych nawozów, a przepadłyby one razem z ustawieniami.",
   "storage.shared.note": "Te ustawienia pochodzą z linku. Twoje zapisane pozostają bez zmian, a zmiany wprowadzone tutaj nie są zapisywane w tej przeglądarce. Jeśli zachowasz te, zastąpią twoje.",
   "storage.shared.keep": "Zachowaj te",
   "storage.shared.own": "Wróć do moich",

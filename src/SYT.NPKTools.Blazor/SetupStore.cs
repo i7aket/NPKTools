@@ -81,51 +81,26 @@ internal sealed class SetupStore(IJSObjectReference script, string key)
     /// <summary>Writes the setup, and the list if it was changed here.</summary>
     /// <param name="state">The setup.</param>
     /// <returns>False when the browser did not take it.</returns>
-    public async Task<bool> Save(CalculatorState state)
-    {
-        foreach ((string copy, string text) in _toCopy.ToArray())
-        {
-            if (!await Write(copy, text))
-            {
-                return false;
-            }
+    public async Task<bool> Save(CalculatorState state) =>
+        await Copy(key + ".backup") && await SaveList(state.Fertilizers) && await Write(key, state.ToJson());
 
-            _toCopy.Remove(copy);
+    /// <summary>
+    /// Forgets the setup and the copy of an old one. The list stays, and what of it is only in the setup so far is written
+    /// to it first.
+    /// </summary>
+    /// <param name="own">The grower's own fertilizers.</param>
+    /// <returns>False when the browser did not take the list. Nothing is forgotten then.</returns>
+    public async Task<bool> Forget(IReadOnlyList<FertilizerDefinition> own)
+    {
+        if (!await SaveList(own))
+        {
+            return false;
         }
 
-        IReadOnlyList<FertilizerDefinition> own = state.Fertilizers;
-        if (!AreSame(own, _known))
-        {
-            string? list = await Read(_listKey);
-            FertilizerFile? file = list is null ? null : FertilizerCatalog.Read(list);
-            string merged;
-            try
-            {
-                merged = FertilizerCatalog.Write(file is { HasErrors: false } ? Merge(own, file.Items) : own);
-            }
-            catch (ArgumentException)
-            {
-                // With what another tab has added there is too much for one list.
-                return false;
-            }
-
-            if (!await Write(_listKey, merged))
-            {
-                return false;
-            }
-
-            _known = own;
-        }
-
-        return await Write(key, state.ToJson());
-    }
-
-    /// <summary>Forgets the setup and the copy of an old one. The list stays.</summary>
-    public async Task Forget()
-    {
         _toCopy.Remove(key + ".backup");
         await script.InvokeVoidAsync("clear", key);
         await script.InvokeVoidAsync("clear", key + ".backup");
+        return true;
     }
 
     /// <summary>Whether the list, just as it is now, has been downloaded as a file.</summary>
@@ -135,6 +110,56 @@ internal sealed class SetupStore(IJSObjectReference script, string key)
     /// <summary>Remembers that the list has been downloaded.</summary>
     /// <param name="list">The text of the file.</param>
     public Task<bool> Downloaded(string list) => Write(_listKey + ".file", OwnFertilizers.Hash(list));
+
+    private async Task<bool> SaveList(IReadOnlyList<FertilizerDefinition> own)
+    {
+        if (AreSame(own, _known))
+        {
+            return true;
+        }
+
+        if (!await Copy(_listKey + ".backup"))
+        {
+            return false;
+        }
+
+        string? list = await Read(_listKey);
+        FertilizerFile? file = list is null ? null : FertilizerCatalog.Read(list);
+        string merged;
+        try
+        {
+            merged = FertilizerCatalog.Write(file is { HasErrors: false } ? Merge(own, file.Items) : own);
+        }
+        catch (ArgumentException)
+        {
+            // With what another tab has added there is too much for one list.
+            return false;
+        }
+
+        if (!await Write(_listKey, merged))
+        {
+            return false;
+        }
+
+        _known = own;
+        return true;
+    }
+
+    // Makes the copy, if there is one to make. It has to be there before anything is written over what it is a copy of.
+    private async Task<bool> Copy(string to)
+    {
+        if (_toCopy.TryGetValue(to, out string? text))
+        {
+            if (!await Write(to, text))
+            {
+                return false;
+            }
+
+            _toCopy.Remove(to);
+        }
+
+        return true;
+    }
 
     // Everything here, and what another tab has added, changed or removed since, unless it was changed here too.
     private List<FertilizerDefinition> Merge(IReadOnlyList<FertilizerDefinition> own, IReadOnlyList<FertilizerDefinition> stored)

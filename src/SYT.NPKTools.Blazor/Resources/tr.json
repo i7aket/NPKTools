@@ -117,6 +117,7 @@
   "storage.msg.notARecipe": "Bu dosya kayıtlı bir reçete değil.",
   "storage.msg.loaded": "{0} yüklendi.",
   "storage.msg.forgotten": "Bu tarayıcı ayarlarınızı artık hatırlamayacak. Şu andaki ayarlar hâlâ ekranda, kendi gübreleriniz de listenizde kalır.",
+  "storage.msg.notForgotten": "Hiçbir şey unutulmadı: tarayıcı kendi gübrelerinizin listesini kaydedemedi, ayarlarla birlikte onlar da kaybolurdu.",
   "storage.shared.note": "Bu ayarlar bir bağlantıdan geldi. Kendi kayıtlı ayarlarınız değişmedi; burada yapılan değişiklikler bu tarayıcıya kaydedilmez. Bunları kaydederseniz sizinkilerin yerine geçer.",
   "storage.shared.keep": "Bunları kaydet",
   "storage.shared.own": "Benimkilere dön",

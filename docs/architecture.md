@@ -289,7 +289,8 @@ mode. `Language`, `Class` and `Catalog` are as above; give it the same `Catalog`
 | `{StorageKey}.fertilizers.file` | What the last downloaded file had in it, to know when to remind of the next |
 
 The two copies are made before anything is written over what they are copies of. If the browser has no room for a copy,
-nothing is written, and the page says that it did not save.
+nothing is written, and the page says that it did not save. "Forget" first writes to the list what only the setup has, and
+forgets nothing if it cannot.
 
 A link carries the ticked fertilizers of one's own, and a recipe file all of them. Opening either never replaces what the
 visitor has: a fertilizer that is not on their list yet joins it, with a number after the name if theirs has the same one.
