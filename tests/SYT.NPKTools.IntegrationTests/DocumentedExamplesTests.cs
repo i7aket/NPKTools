@@ -93,6 +93,32 @@ public class DocumentedExamplesTests
     }
 
     /// <summary>
+    /// What the README says about asking for no sulfur there: no sulfates, so no manganese, zinc or copper either. The
+    /// warnings are silent about it, the list of what is unsupplied is not.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheReadmeQuickStart_WithZeroSulfurLosesThreeMicronutrients()
+    {
+        IReadOnlyList<Fertilizer> shelf = UsualShelf();
+        shelf.Count(salt => salt.Sulfur.Value > 0).Should().Be(5);
+
+        RecipeResult result = RecipeFinder.Find(new RecipeRequest
+        {
+            Target = NpkTools.CreateTargetParser().Parse($"{TargetPreset.Starter.Elements} S=0 L=100"),
+            Fertilizers = shelf,
+        });
+        result.Unsupplied.Should().BeEquivalentTo("Mn", "Zn", "Cu");
+
+        Recipe recipe = result.Recipes[0];
+        recipe.Status.Should().Be(RecipeStatus.Approximate);
+        recipe.Warnings.Should().BeEmpty();
+        recipe.InTank.Sulfur.Value.Should().Be(0);
+        recipe.Elements.Where(element => element.Target > 0 && element.Actual == 0).Select(element => element.Element)
+            .Should().BeEquivalentTo("Mn", "Zn", "Cu");
+    }
+
+    /// <summary>
     /// Every ready-made target comes out exactly, from ordinary bags in pure water.
     /// </summary>
     /// <remarks>

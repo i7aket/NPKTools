@@ -121,7 +121,8 @@ foreach (RecipeElement element in recipe.Elements)
 
 Four bags and an iron chelate cannot reach this target. Rather than say "no recipe", the finder spreads the miss:
 nitrogen and phosphorus 8.8 % over, potassium and calcium 8.8 % under, magnesium and iron exact. Sulfur is not in
-the target, so it is left free and listed without a deviation; `S=0` would have kept the magnesium sulfate out.
+the target, so it is left free and listed without a deviation; `S=0` would have kept the magnesium sulfate out,
+and all the magnesium with it.
 
 Pass `Water` and `Acid` in the request instead of calling `AdjustFor` first. And read `recipe.Warnings` before you
 mix: they name what is over a [safety limit](api-reference.md#safety-limits), even in an exact recipe.

@@ -72,7 +72,8 @@ names, `FindMacroSolutions` returns fewer recipes, and the EC of a finished solu
 - **Breaking: every recipe from `FindMacroSolutions` meets the sulfur target.** The search ran a second time without it and
   mixed those recipes in with the exact ones, up to 92% off. Now a target that names sulfur is met on sulfur too, so there
   are fewer recipes, and with a few salts of your own often none: leave sulfur out of the target, or use `RecipeFinder`. A
-  target that does not name sulfur leaves it open. One that says `S=0` gets no sulfur; it used to get some.
+  target that does not name sulfur leaves it open. One that says `S=0` gets no sulfur, and often no
+  recipe; it used to get some.
 - The calculator opens with micronutrients in the target. The first recipe had no iron, manganese, zinc, copper, boron or
   molybdenum, and said so. A setup you saved keeps its target, so if yours has none, choose a ready-made one.
 - The README starts with `RecipeFinder`.

@@ -75,7 +75,9 @@ Exact, 0 warnings
 That is the shelf and the target the [calculator](#the-calculator-app) opens with. Two things to know:
 
 - **Sulfur is not in the target on purpose.** What you leave out is "auto": it comes along with the magnesium and the
-  potassium, here 104 ppm, and `recipe.Elements` shows it. `S=0` would keep both sulfates out.
+  potassium, here 104 ppm, and `recipe.Elements` shows it. `S=0` keeps out all five sulfates on this shelf, and with
+  them manganese, zinc and copper, which nothing else here brings. The recipe is then `Approximate` with no warnings,
+  and `result.Unsupplied` names the three.
 - **When the salts cannot reach the target**, you get the closest mix, marked `Approximate`, and how far off each element
   is. Read `recipe.Warnings` either way: they name toxic amounts of a micronutrient. Ammonium, urea and chloride are kept
   within [limits](docs/api-reference.md#safety-limits) for you.

@@ -189,7 +189,7 @@ public class FertilizerOptimizationServiceTests
     /// A recipe that misses the sulfur it was asked for is not a solution. The search used to add some that ignored
     /// it: here 6 of 11, down to 4.5 ppm for a target of 60.
     /// </summary>
-    /// <param name="sulfur">The sulfur asked for, in ppm. Zero is a target too.</param>
+    /// <param name="sulfur">The sulfur asked for, in ppm. Zero is a target too, and no recipe here meets it.</param>
     [Theory]
     [InlineData(60)]
     [InlineData(0)]

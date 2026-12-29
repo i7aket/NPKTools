@@ -34,6 +34,7 @@ public class TargetPresetTests
         target.Zn.Value.Should().Be(0.05);
         target.Cu.Value.Should().Be(0.02);
         target.Mo.Value.Should().Be(0.01);
+        target.Fe.Value.Should().Be(1.4, because: "the page gives no level, so it is the rose of Eurofins table 6: 1400 ppb");
     }
 
     /// <summary>
@@ -73,6 +74,26 @@ public class TargetPresetTests
 
         cations.Should().BeApproximately(20, 0.15);
         anions.Should().BeApproximately(20, 0.15);
+    }
+
+    /// <summary>
+    /// Table 6 of the Eurofins manual, page 33, in ppb. The highest of rose, potting plants and tomato.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void StarterAndSteiner_TakeTheHighestMicronutrientsOfEurofinsTable6()
+    {
+        foreach (TargetPreset preset in new[] { TargetPreset.Starter, TargetPreset.Steiner })
+        {
+            PpmTarget target = Parser.Parse(preset.Elements);
+
+            target.Fe.Value.Should().BeApproximately(1.400, 0.005, because: $"{preset.Id}: rose");
+            target.Mn.Value.Should().BeApproximately(0.550, 0.005, because: $"{preset.Id}: tomato");
+            target.Zn.Value.Should().BeApproximately(0.327, 0.005, because: $"{preset.Id}: tomato");
+            target.B.Value.Should().BeApproximately(0.330, 0.005, because: $"{preset.Id}: tomato");
+            target.Cu.Value.Should().BeApproximately(0.050, 0.005, because: $"{preset.Id}: rose and tomato");
+            target.Mo.Value.Should().BeApproximately(0.048, 0.005, because: $"{preset.Id}: all three");
+        }
     }
 
     /// <summary>
