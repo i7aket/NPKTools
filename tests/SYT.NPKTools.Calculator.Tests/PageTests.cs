@@ -2,7 +2,9 @@ using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.HtmlRendering.Infrastructure;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Web.HtmlRendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
@@ -33,6 +35,15 @@ public partial class PageTests
         public Address() => Initialize("https://example.org/", "https://example.org/");
     }
 
+    /// <summary>
+    /// Says that the page is interactive, which <see cref="HtmlRenderer"/> denies: it is for a page that stays as it is,
+    /// where the calculator is only a recipe. See <see cref="StaticModeTests"/>.
+    /// </summary>
+    private sealed class InteractiveRenderer(IServiceProvider services) : StaticHtmlRenderer(services, NullLoggerFactory.Instance)
+    {
+        protected override RendererInfo RendererInfo { get; } = new("Server", isInteractive: true);
+    }
+
     private static async Task<string> Render(string? target = null, string[]? shelf = null, string language = "en")
     {
         CalculatorModel model = new();
@@ -52,7 +63,7 @@ public partial class PageTests
             .AddSingleton<NavigationManager, Address>()
             .AddSingleton(Substitute.For<IJSRuntime>())
             .BuildServiceProvider();
-        await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
+        await using InteractiveRenderer renderer = new(services);
 
         ParameterView parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
         {
@@ -61,7 +72,11 @@ public partial class PageTests
         });
 
         return await renderer.Dispatcher.InvokeAsync(async () =>
-            WebUtility.HtmlDecode((await renderer.RenderComponentAsync<NpkCalculator>(parameters)).ToHtmlString()));
+        {
+            HtmlRootComponent page = renderer.BeginRenderingComponent(typeof(NpkCalculator), parameters);
+            await page.QuiescenceTask;
+            return WebUtility.HtmlDecode(page.ToHtmlString());
+        });
     }
 
     /// <summary>The recipes alone, as text with the tags taken out.</summary>

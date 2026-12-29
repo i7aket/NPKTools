@@ -5,13 +5,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [SYT.NPKTools.Blazor 1.0.0-preview.1] - 2026-12-29
+
+The first version of the calculator as a package. `SYT.NPKTools` and `SYT.NPKTools.DependencyInjection` stay at
+1.0.0-preview.5: nothing in them has changed. The site gets everything below too.
+
 ### Added
 
 - **The calculator can stand on somebody else's Blazor page**, more than once and with nothing to register. Each
   `<NpkCalculator />` has its own setup and language, so on a server no two visitors share one. Its parameters:
   `Language`, `InitialState`, `StateChanged`, `RecipeChanged`, `StorageKey`, `SyncUrl`, `Sections` and `Class`, all in
-  `docs/architecture.md`. Unless asked to, it stores nothing and leaves the address alone. The library is not published
-  yet.
+  `docs/architecture.md`. Unless asked to, it stores nothing and leaves the address alone.
+- Three applications that use it, in `samples/`: Blazor Server, WebAssembly and a static page.
+- `<NpkRecipe Recipe="…" />` shows a finished recipe anywhere, static pages included, without JavaScript. It says which water
+  the recipe is for.
+- On a page without a render mode `<NpkCalculator />` is a ready-made recipe with a note on how to get the calculator. While
+  an interactive page is prerendered, the fields are switched off until they work, so nothing typed too early is lost.
 - **Its styles stay its own.** The stylesheet has no rule for the page around the calculator, and the page's rules for
   buttons, tables and headings do not reach in. The layout follows the width of the calculator rather than of the window,
   the theme follows the page's `color-scheme`, and the colours, the corners and the font are `--npk-*` variables.

@@ -30,6 +30,8 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
     private const string HardWater = "&wm=ConductivityWithTests&wp=CalciumBicarbonateHard&we=0.8&wg=12.5&wk=9.5&aw=7.6&ap=5.8";
 
+    public NpkCalculatorTests() => SetRendererInfo(new RendererInfo("Server", true));
+
     /// <summary>What a browser accepts in a number field. Anything else it shows as an empty one.</summary>
     [GeneratedRegex(@"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")]
     private static partial Regex NumberInHtml();
@@ -295,11 +297,13 @@ public sealed partial class NpkCalculatorTests : BunitContext
     {
         TaskCompletionSource<IJSObjectReference> download = new();
         IJSObjectReference script = Substitute.For<IJSObjectReference>();
-        Services.AddSingleton<IJSRuntime>(new SlowBrowser(download.Task));
-        Render<NpkCalculator>(p => p.Add(c => c.SyncUrl, true).Add(c => c.StorageKey, "mine"));
+        await using BunitContext slow = new();
+        slow.Services.AddSingleton<IJSRuntime>(new SlowBrowser(download.Task));
+        slow.SetRendererInfo(new RendererInfo("Server", true));
+        slow.Render<NpkCalculator>(p => p.Add(c => c.SyncUrl, true).Add(c => c.StorageKey, "mine"));
 
-        await DisposeComponentsAsync();
-        await Renderer.Dispatcher.InvokeAsync(() => download.SetResult(script));
+        await slow.DisposeComponentsAsync();
+        await slow.Renderer.Dispatcher.InvokeAsync(() => download.SetResult(script));
 
         script.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should().Equal(nameof(IAsyncDisposable.DisposeAsync));
     }

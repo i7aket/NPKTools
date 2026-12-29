@@ -86,6 +86,19 @@ public sealed class Translations
     }
 
     /// <summary>
+    /// Shows the interface in the language a page asks for, or else in the one the page is rendered in.
+    /// </summary>
+    /// <param name="tag">A tag such as <c>de</c> or <c>de-AT</c>, or null.</param>
+    internal void Follow(string? tag)
+    {
+        Language language = Language.Match(tag ?? CultureInfo.CurrentUICulture.Name);
+        if (language != Current)
+        {
+            Use(language);
+        }
+    }
+
+    /// <summary>
     /// The text for a key, with the count substituted into the right plural form.
     /// </summary>
     /// <param name="key">The key.</param>

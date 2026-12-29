@@ -2,7 +2,7 @@
 
   <!--
     Central Package Management: every NuGet version used in the repository is
-    declared here once, with the two exceptions explained below. Projects reference packages without a
+    declared here once, with the exceptions explained below. Projects reference packages without a
     Version attribute.
   -->
   <PropertyGroup>
@@ -14,7 +14,7 @@
     Two versions are deliberately not here, because a version declared here is also pinned across every
     transitive graph in the repository:
 
-    - Microsoft.Extensions.DependencyInjection.Abstractions, the only dependency of a shipped package.
+    - Microsoft.Extensions.DependencyInjection.Abstractions, the only dependency of its package.
       SYT.NPKTools.DependencyInjection declares it at 10.0.0 with VersionOverride: for a library that is
       a floor, and raising it would force consumers onto a later runtime patch for no benefit.
     - Microsoft.Extensions.DependencyInjection, which the integration tests hold at the same floor so
@@ -25,14 +25,17 @@
   -->
 
   <!--
-    The calculator: its components in src/SYT.NPKTools.Blazor and the site under web/. Neither is shipped
-    as a package. Keep all three on the same patch.
+    The calculator: its components in src/SYT.NPKTools.Blazor and the site under web/. Keep the three
+    Components packages on the same patch.
 
-    10.0.16 is the first patch whose Microsoft.Extensions.Validation is not affected by CVE-2026-136568
-    (https://github.com/advisories/GHSA-rqwp-67g9-2w53).
+    The components are a package, and for it the same goes as above: it declares Components.Web at 10.0.0 with
+    VersionOverride, so that a WebAssembly application keeps the patch it chose. What 10.0.0 brings along is
+    vulnerable, though: 10.0.16 is the first Microsoft.Extensions.Validation not affected by CVE-2026-136568
+    (https://github.com/advisories/GHSA-rqwp-67g9-2w53). Pinned here, it becomes a floor of the package too.
   -->
   <ItemGroup Label="Web">
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
   </ItemGroup>

@@ -1,10 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>SYT.NPKTools.Blazor</PackageId>
     <!--
-      Not a package yet: it gets a release tag of its own first.
+      A version of its own, released by a tag of its own, blazor-v…: it stays a preview when the library is 1.0.
+      It depends on the version of SYT.NPKTools in src/Directory.Build.props, which has to be on NuGet first.
     -->
-    <IsPackable>false</IsPackable>
+    <Version>1.0.0-preview.1</Version>
+    <Title>SYT NPKTools Blazor</Title>
+    <Description>A fertilizer calculator as a Blazor component, for Server and WebAssembly: a target in ppm, the salts you have and your water in, the weights out. Speaks eight languages, needs no service registered and keeps its styles to itself. NpkRecipe shows a finished recipe on a static page, without JavaScript.</Description>
+    <PackageTags>blazor component razor fertilizer nutrient npk ppm hydroponics calculator</PackageTags>
+    <PackageReadmeSource>$(MSBuildThisFileDirectory)README.md</PackageReadmeSource>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,7 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <!-- A floor, not a pin; Directory.Packages.props explains why it is declared here. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" VersionOverride="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +33,8 @@
   -->
   <ItemGroup>
     <EmbeddedResource Include="Resources\*.json" />
+    <!-- Or the package drops a second copy of them into every application that uses it. -->
+    <Content Remove="Resources\*.json" />
   </ItemGroup>
 
 </Project>

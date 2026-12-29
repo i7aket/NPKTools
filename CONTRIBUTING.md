@@ -4,8 +4,8 @@ This is a fertilizer calculator. Somebody weighs out what it says and puts it in
 depends on for months. That is the whole reason the conventions below are strict: a plausible-looking
 number is worse here than an error message, because an error message gets read.
 
-The repository is `i7aket/NPKTools`; the packages are `SYT.NPKTools` and
-`SYT.NPKTools.DependencyInjection`. Older documents and issues call it *NPKOptimizer* — that name is
+The repository is `i7aket/NPKTools`; the packages are `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` and
+`SYT.NPKTools.Blazor`. Older documents and issues call it *NPKOptimizer* — that name is
 from 1.x and is only kept in [the migration section of the README](README.md#migrating-from-npktools-1x).
 
 ## What you need
@@ -161,6 +161,18 @@ audit across languages, check that the pages differ in length before believing t
 - `CHANGELOG.md` gets an entry for anything a user would notice. A breaking change to a public API says
   so in the entry, because the packages are consumed.
 - CI runs the build and the tests on Ubuntu, Windows and macOS, plus CodeQL. All of it has to be green.
+
+## Releasing
+
+The version is in the project files and the tag repeats it; the workflow refuses a tag that says anything else.
+
+| Tag | Publishes | Version from |
+|---|---|---|
+| `v1.0.0` | `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` | `src/Directory.Build.props` |
+| `blazor-v1.0.0-preview.1` | `SYT.NPKTools.Blazor` | its own project file |
+
+The components ask for the version of the library in `src/Directory.Build.props`, so a change to the library that they use goes
+out first. The workflow stops a `blazor-v…` tag when `src/SYT.NPKTools` has changed since that version was tagged.
 
 ## Reporting something rather than fixing it
 

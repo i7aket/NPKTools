@@ -1,0 +1,6 @@
+@page "/"
+
+<PageTitle>The calculator on Blazor Server</PageTitle>
+
+@* The page itself is static, and only the calculator is interactive. Without the render mode it is a ready-made recipe. *@
+<NpkCalculator @rendermode="InteractiveServer" />

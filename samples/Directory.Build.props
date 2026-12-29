@@ -1,0 +1,6 @@
+<Project>
+  <!--
+    Empty on purpose. Each sample is what you would have on your own machine: it takes SYT.NPKTools.Blazor from NuGet and
+    inherits nothing from this repository. They are not in the solution either; scripts/samples-smoke.sh builds them.
+  -->
+</Project>

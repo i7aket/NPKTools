@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using SYT.NPKTools.Blazor;
 using SYT.NPKTools.Blazor.Localisation;
 using Xunit;
@@ -15,6 +16,8 @@ namespace SYT.NPKTools.Calculator.Tests;
 public sealed partial class StylesheetTests : BunitContext
 {
     private static readonly string Css = Read();
+
+    public StylesheetTests() => SetRendererInfo(new RendererInfo("Server", true));
 
     private static string Read()
     {

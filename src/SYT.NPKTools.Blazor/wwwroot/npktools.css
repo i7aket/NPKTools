@@ -242,6 +242,9 @@
 
 .npk.npk input[type="file"] { max-width: 100%; min-height: 24px; }
 
+/* Holds everything there is, to switch it off until the page is interactive. Not to be seen itself. */
+.npk.npk fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
 .npk.npk button,
 .npk.npk .npk-download {
   min-height: 36px;
@@ -266,6 +269,8 @@
   background: transparent;
   border-color: var(--npk-rule);
 }
+
+.npk.npk :is(input, select, button):disabled { opacity: 0.6; cursor: default; }
 
 /* A real anchor, so the browser handles the download without any script. */
 .npk.npk .npk-download {
@@ -632,7 +637,8 @@
 .npk.npk .npk-button-row.npk-results-actions > * { flex: 0 1 auto; padding-inline: 16px; white-space: normal; }
 
 /* Spans the page, so its two buttons keep their own width instead of sharing all of it. */
-.npk.npk .npk-shared-link { margin: 0 0 var(--npk-gap); }
+.npk.npk .npk-shared-link,
+.npk.npk .npk-static { margin: 0 0 var(--npk-gap); }
 .npk.npk .npk-shared-link > div { flex: 1 1 0; min-width: 0; }
 .npk.npk .npk-shared-link .npk-button-row > * { flex: 0 1 auto; padding-inline: 12px; }
 
@@ -666,6 +672,7 @@
   .npk { color-scheme: light !important; }
 
   .npk.npk .npk-shared-link,
+  .npk.npk .npk-static,
   .npk.npk .npk-calc-target,
   .npk.npk .npk-calc-rest,
   .npk.npk .npk-results-actions,

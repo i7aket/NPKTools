@@ -1,0 +1,35 @@
+@if (_view is not null)
+{
+    <CascadingValue Value="T" IsFixed="true">
+        <div class="@($"npk {Class}".TrimEnd())" lang="@T.Current.Tag">
+            <RecipeCard Recipe="_view" ShowWater="true" Title="@T.Format("recipe.title", Numbers.Show(_view.Mix.WaterLiters))" />
+        </div>
+    </CascadingValue>
+}
+
+@code {
+    /// <summary>
+    /// The recipe to show, from <see cref="RecipeFinder.Find"/> or <see cref="NpkCalculator.RecipeChanged"/>. Null shows
+    /// nothing.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Recipe? Recipe { get; set; }
+
+    /// <summary>The language. See <see cref="NpkCalculator.Language"/>.</summary>
+    [Parameter]
+    public string? Language { get; set; }
+
+    /// <summary>CSS classes to add to the element around the recipe.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    private Translations T { get; } = new();
+
+    private RecipeView? _view;
+
+    protected override void OnParametersSet()
+    {
+        T.Follow(Language);
+        _view = Recipe is null ? null : new RecipeView(Recipe);
+    }
+}

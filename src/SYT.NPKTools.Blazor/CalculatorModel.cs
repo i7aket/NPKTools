@@ -151,7 +151,7 @@ public sealed class CalculatorModel
     /// </remarks>
     public double ScaleGrams { get; set; } = DefaultScaleGrams;
 
-    private const double DefaultScaleGrams = 0.1;
+    internal const double DefaultScaleGrams = 0.1;
 
     /// <summary>
     /// The target as the parser accepts it — a projection of <see cref="TargetFields"/>.
