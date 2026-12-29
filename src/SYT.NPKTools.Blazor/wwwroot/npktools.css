@@ -214,6 +214,8 @@ body {
   color: var(--text-muted);
 }
 
+.card-note a { color: var(--link); }
+
 /* ---------------------------------------------------------------- forms */
 
 /* Column count comes from --cols so a media query can override it; an inline
