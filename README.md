@@ -661,6 +661,7 @@ runs.
 | --- | --- |
 | `SYT.NPKTools` | `Solution`, `Solutions`, `FertilizerSolutions`, the preset catalogue and the `NpkTools` factory |
 | `SYT.NPKTools.Fertilizers` | `Fertilizer`, its nutrient value objects and builders |
+| `SYT.NPKTools.Catalog` | `FertilizerDefinition`, a fertilizer by its label, and `FertilizerCatalog`, which checks lists of them and keeps them in [a file](https://github.com/i7aket/NPKTools/blob/main/docs/fertilizer-format.md) |
 | `SYT.NPKTools.Recipes` | `RecipeFinder`, its request and result, and `RecipeLimits` |
 | `SYT.NPKTools.Nutrients` | `Ppm`, `PpmTarget`, `TargetPreset`, `WaterProfile`, `NutrientRatios`, `MolarProfile`, `IonBalance`, `ConductivityEstimate`, the ppm calculator and the target parser |
 | `SYT.NPKTools.Concentrates` | `ConcentratePlan` and the A/B tank split |
