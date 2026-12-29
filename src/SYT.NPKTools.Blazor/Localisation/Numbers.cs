@@ -76,6 +76,17 @@ public static class Numbers
         TryParse(value, out double parsed) && parsed >= 0 ? parsed : null;
 
     /// <summary>
+    /// Writes a figure for the value of a number field, which takes a dot in every language.
+    /// </summary>
+    /// <param name="value">The figure, or null for an empty field.</param>
+    /// <returns>The figure in full, or null.</returns>
+    /// <remarks>
+    /// Razor writes a bare number in the culture of the application, and a browser shows nothing at all for
+    /// <c>7,6</c> in a field of this type.
+    /// </remarks>
+    public static string? Field(double? value) => value?.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
     /// Writes a quantity with the digits it deserves, never rounding one that is there down to nothing.
     /// </summary>
     /// <param name="value">The quantity.</param>

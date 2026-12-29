@@ -24,14 +24,13 @@ namespace SYT.NPKTools.Blazor.Localisation;
 /// </remarks>
 public sealed class Translations
 {
-    private readonly Dictionary<string, Dictionary<string, JsonElement>> _byLanguage =
-        new(StringComparer.Ordinal);
+    // Shared and never written to again: every calculator has a Translations of its own, for the language, and on a
+    // server that is one per visitor.
+    private static readonly Dictionary<string, Dictionary<string, JsonElement>> ByLanguage = Read();
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Translations"/> class, reading every language.
-    /// </summary>
-    public Translations()
+    private static Dictionary<string, Dictionary<string, JsonElement>> Read()
     {
+        Dictionary<string, Dictionary<string, JsonElement>> byLanguage = new(StringComparer.Ordinal);
         Assembly assembly = typeof(Translations).Assembly;
         string prefix = assembly.GetName().Name ?? nameof(SYT);
 
@@ -40,10 +39,12 @@ public sealed class Translations
             using Stream? stream = assembly.GetManifestResourceStream(
                 $"{prefix}.Resources.{language.Tag}.json");
 
-            _byLanguage[language.Tag] = stream is null
+            byLanguage[language.Tag] = stream is null
                 ? []
                 : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(stream) ?? [];
         }
+
+        return byLanguage;
     }
 
     /// <summary>The language currently shown.</summary>
@@ -162,11 +163,11 @@ public sealed class Translations
     /// <param name="language">The language to list.</param>
     /// <returns>Its keys, or nothing when the language carries no file.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="language"/> is null.</exception>
-    public IReadOnlyCollection<string> KeysFor(Language language)
+    public static IReadOnlyCollection<string> KeysFor(Language language)
     {
         ArgumentNullException.ThrowIfNull(language);
 
-        return _byLanguage.TryGetValue(language.Tag, out Dictionary<string, JsonElement>? keys)
+        return ByLanguage.TryGetValue(language.Tag, out Dictionary<string, JsonElement>? keys)
             ? keys.Keys
             : [];
     }
@@ -181,13 +182,13 @@ public sealed class Translations
 
     private JsonElement? Element(string key)
     {
-        if (_byLanguage.TryGetValue(Current.Tag, out Dictionary<string, JsonElement>? current)
+        if (ByLanguage.TryGetValue(Current.Tag, out Dictionary<string, JsonElement>? current)
             && current.TryGetValue(key, out JsonElement found))
         {
             return found;
         }
 
-        return _byLanguage.TryGetValue(Language.Default.Tag, out Dictionary<string, JsonElement>? fallback)
+        return ByLanguage.TryGetValue(Language.Default.Tag, out Dictionary<string, JsonElement>? fallback)
             && fallback.TryGetValue(key, out JsonElement english)
             ? english
             : null;

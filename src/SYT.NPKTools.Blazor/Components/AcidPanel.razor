@@ -1,5 +1,4 @@
-@inject CalculatorModel Model
-@inject Translations T
+@using System.Globalization
 @implements IDisposable
 
 @*
@@ -15,14 +14,14 @@
 
         <label class="salt-row" style="padding-left:0">
             <input type="checkbox" checked="@Model.AcidEnabled" @onchange="OnEnabledChanged" />
-            <span>@T.Format("acid.enable", Model.Alkalinity.ToString("F2"))</span>
+            <span>@T.Format("acid.enable", Model.Alkalinity.ToString("F2", CultureInfo.InvariantCulture))</span>
         </label>
 
         @if (Model.AcidEnabled)
         {
             <div class="field" style="margin-top:var(--grid-gap)">
-                <label for="acid">@T["acid.acid"]</label>
-                <select id="acid" value="@(Model.AcidId ?? string.Empty)" @onchange="OnAcidChanged">
+                <label for="@Id-acid">@T["acid.acid"]</label>
+                <select id="@Id-acid" value="@(Model.AcidId ?? string.Empty)" @onchange="OnAcidChanged">
                     <option value="">@T["acid.choose"]</option>
                     @foreach (Acid acid in Acid.All)
                     {
@@ -42,20 +41,20 @@
             {
                 <div class="notice warn" role="status">
                     <Icon Kind="IconKind.Warning" />
-                    <span>@T.Format("acid.euLimit", limit.ToString("0"))</span>
+                    <span>@T.Format("acid.euLimit", limit.ToString("0", CultureInfo.InvariantCulture))</span>
                 </div>
             }
 
             <div class="field-grid" style="margin-top:var(--grid-gap)">
                 <div class="field">
-                    <label for="ph-water">@T["acid.waterPh"]</label>
-                    <input id="ph-water" type="number" min="0" max="14" step="0.1"
-                           value="@Model.WaterPh" @onchange="OnWaterPhChanged" />
+                    <label for="@Id-ph-water">@T["acid.waterPh"]</label>
+                    <input id="@Id-ph-water" type="number" min="0" max="14" step="0.1"
+                           value="@Numbers.Field(Model.WaterPh)" @onchange="OnWaterPhChanged" />
                 </div>
                 <div class="field">
-                    <label for="ph-target">@T["acid.targetPh"]</label>
-                    <input id="ph-target" type="number" min="0" max="14" step="0.1"
-                           value="@Model.TargetPh" @onchange="OnTargetPhChanged" />
+                    <label for="@Id-ph-target">@T["acid.targetPh"]</label>
+                    <input id="@Id-ph-target" type="number" min="0" max="14" step="0.1"
+                           value="@Numbers.Field(Model.TargetPh)" @onchange="OnTargetPhChanged" />
                 </div>
             </div>
 
@@ -64,15 +63,15 @@
                 <div class="metrics" style="margin-top:8px">
                     <div class="metric">
                         <div class="label">@T["acid.metric.volume"]</div>
-                        <div class="value">@plan.Millilitres.ToString("F1") <span class="unit">mL</span></div>
+                        <div class="value">@plan.Millilitres.ToString("F1", CultureInfo.InvariantCulture) <span class="unit">mL</span></div>
                     </div>
                     <div class="metric">
                         <div class="label">@T["acid.metric.strength"]</div>
-                        <div class="value">@plan.MilliequivalentsPerLitre.ToString("F2") <span class="unit">meq/L</span></div>
+                        <div class="value">@plan.MilliequivalentsPerLitre.ToString("F2", CultureInfo.InvariantCulture) <span class="unit">meq/L</span></div>
                     </div>
                     <div class="metric">
                         <div class="label">@T.Format("acid.metric.adds", plan.NutrientSymbol)</div>
-                        <div class="value">@plan.NutrientPpm.ToString("F0") <span class="unit">ppm</span></div>
+                        <div class="value">@plan.NutrientPpm.ToString("F0", CultureInfo.InvariantCulture) <span class="unit">ppm</span></div>
                     </div>
                 </div>
 
@@ -89,7 +88,7 @@
                             <strong>@T.Format("acid.overshoot.lead", plan.NutrientSymbol)</strong>
                             @T.Format(
                                 "acid.overshoot.detail",
-                                plan.NutrientPpm.ToString("F0"),
+                                plan.NutrientPpm.ToString("F0", CultureInfo.InvariantCulture),
                                 Numbers.Show(Model.TargetFields[plan.NutrientSymbol]!.Value))
                             @if (Fits() is { } better)
                             {
@@ -106,7 +105,7 @@
                     @T.Format(
                         "acid.note",
                         plan.NutrientSymbol,
-                        Model.Alkalinity.ToString("F2"))
+                        Model.Alkalinity.ToString("F2", CultureInfo.InvariantCulture))
                 </p>
             }
         }
@@ -114,6 +113,15 @@
 }
 
 @code {
+    [CascadingParameter]
+    private CalculatorModel Model { get; set; } = default!;
+
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
+    [CascadingParameter(Name = "Id")]
+    private string Id { get; set; } = string.Empty;
+
     // Both events, because two different things make this panel out of date: a new calculation, and a
     // new language. Blazor skips a child whose parameters have not changed, and neither of those is a
     // parameter — see CalculatorModel.Changed for the whole story.
@@ -138,7 +146,7 @@
     // Named by kind with the strength filled in, rather than by the library's own Label: "60%" is
     // written "%60" in Turkish, and one key per kind is three to translate instead of six.
     private string Name(Acid acid) =>
-        T.Format($"acid.kind.{acid.Kind}", acid.PercentByWeight.ToString("0.##"));
+        T.Format($"acid.kind.{acid.Kind}", acid.PercentByWeight.ToString("0.##", CultureInfo.InvariantCulture));
 
     private bool Overshoots(AcidPlan plan) =>
         Model.TargetFields[plan.NutrientSymbol] is > 0 and var target

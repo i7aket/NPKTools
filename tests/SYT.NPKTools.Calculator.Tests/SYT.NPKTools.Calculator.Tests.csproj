@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- The one test project with components to render, so it is not part of the shared harness. -->
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\SYT.NPKTools.Blazor\SYT.NPKTools.Blazor.csproj" />
   </ItemGroup>

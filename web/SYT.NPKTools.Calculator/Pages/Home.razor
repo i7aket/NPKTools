@@ -1,12 +1,15 @@
 @page "/"
-@inject Translations T
 @implements IDisposable
 
 <PageTitle>@T["page.title"]</PageTitle>
 
-<NpkCalculator />
+@* The key is the one the site has always used: another would lose the setups people have saved. *@
+<NpkCalculator Language="@T.Current.Tag" StorageKey="npktools.state.v1" SyncUrl="true" />
 
 @code {
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
     // Redrawn when the language changes; see NotFound.razor.
     protected override void OnInitialized() => T.Changed += Redraw;
 

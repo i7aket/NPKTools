@@ -24,7 +24,7 @@ public class PanelTests
         where T : IComponent
     {
         await using ServiceProvider services = new ServiceCollection()
-            .AddSingleton(model).AddSingleton(_t).BuildServiceProvider();
+            .AddCascadingValue(_ => model).AddCascadingValue(_ => _t).BuildServiceProvider();
         await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
 
         return await renderer.Dispatcher.InvokeAsync(async () => WebUtility.HtmlDecode(

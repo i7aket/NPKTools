@@ -1,5 +1,3 @@
-@inject Translations T
-
 @*
     What the finished solution holds more of than is safe. Its own component because two places say it: a recipe,
     and the answer that the water already has everything, which has no recipe to carry a warning.
@@ -18,6 +16,9 @@
 }
 
 @code {
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
     /// <summary>The limits exceeded.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<LimitWarning> Warnings { get; set; } = [];

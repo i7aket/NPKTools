@@ -3,8 +3,6 @@
     all three exist rather than one.
 *@
 
-@inject CalculatorModel Model
-@inject Translations T
 @inject NavigationManager Navigation
 @inject IJSRuntime Js
 @implements IAsyncDisposable
@@ -12,7 +10,10 @@
 <section class="card">
     <h2>@T["storage.title"]</h2>
 
-    <p class="card-note" style="margin-top:0">@T["storage.note"]</p>
+    @if (StaysOnDevice)
+    {
+        <p class="card-note" style="margin-top:0">@T["storage.note"]</p>
+    }
 
     @*
         One word each, so the four sit on one row instead of wrapping into a block. "Open" rather than
@@ -20,10 +21,16 @@
         What each one is for is spelled out under "Which one to use" below.
     *@
     <div class="button-row">
-        <button @onclick="CopyLink">@(_copied ? T["storage.copied"] : T["storage.link"])</button>
+        @if (_inAddress)
+        {
+            <button @onclick="CopyLink">@(_copied ? T["storage.copied"] : T["storage.link"])</button>
+        }
         <a class="download" href="@DataUrl()" download="npktools-recipe.json">@T["storage.download"]</a>
         <button class="secondary" @onclick="() => _loading = !_loading">@T["storage.open"]</button>
-        <button class="secondary" @onclick="Forget">@T["storage.forget"]</button>
+        @if (_key is not null)
+        {
+            <button class="secondary" @onclick="Forget">@T["storage.forget"]</button>
+        }
     </div>
 
     @if (_loading)
@@ -41,27 +48,44 @@
         </div>
     }
 
-    <details style="margin-top:8px">
-        <summary>@T["storage.which"]</summary>
-        @*
-            "Automatic." keeps its bold because it is a sentence of its own. The other two lost theirs:
-            the bold sat on the subject of a sentence — "<strong>The link</strong> carries…" — and a
-            sentence a translator cannot reorder is a sentence they cannot translate.
-        *@
-        <p class="card-note">
-            <strong>@T["storage.auto.lead"]</strong> @T["storage.auto.body"]
-        </p>
-        <p class="card-note">@T["storage.link.note"]</p>
-        <p class="card-note">@T["storage.file.note"]</p>
-    </details>
+    @* Which of the three to use is a question only where there are three: the words about each compare it with the
+       other two. *@
+    @if (_key is not null && _inAddress)
+    {
+        <details style="margin-top:8px">
+            <summary>@T["storage.which"]</summary>
+            @*
+                "Automatic." keeps its bold because it is a sentence of its own. The other two lost theirs:
+                the bold sat on the subject of a sentence — "<strong>The link</strong> carries…" — and a
+                sentence a translator cannot reorder is a sentence they cannot translate.
+            *@
+            <p class="card-note">
+                <strong>@T["storage.auto.lead"]</strong> @T["storage.auto.body"]
+            </p>
+            <p class="card-note">@T["storage.link.note"]</p>
+            <p class="card-note">@T["storage.file.note"]</p>
+        </details>
+    }
 </section>
 
 @code {
+    [CascadingParameter]
+    private CalculatorModel Model { get; set; } = default!;
+
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
     // The download link's href is built from the current setup at render time, so this panel has to be
     // redrawn when the setup changes — otherwise the file offered is the one from startup. Blazor skips
     // a child whose parameters have not changed; see CalculatorModel.Changed.
     private void Redraw() => InvokeAsync(StateHasChanged);
 
+    // Taken once, at the start. A key that arrived later would have the next edit saved over a setup nobody opened.
+    private string? _key;
+    private bool _inAddress;
+    private string _path = string.Empty;
+
+    private bool _gone;
     private IJSObjectReference? _module;
     private bool _copied;
     private bool _loading;
@@ -69,51 +93,80 @@
     private string? _messageArgument;
     private string _messageKind = "info";
 
-    /// <summary>Raised after loading a file or a link, so the page can re-render the results.</summary>
+    /// <summary>The key in local storage, or null to keep nothing. See <see cref="NpkCalculator.StorageKey"/>.</summary>
+    [Parameter]
+    public string? StorageKey { get; set; }
+
+    /// <summary>Whether the setup is in the address. See <see cref="NpkCalculator.SyncUrl"/>.</summary>
+    [Parameter]
+    public bool SyncUrl { get; set; }
+
+    /// <summary>Whether the panel may say that nothing leaves this device.</summary>
+    [Parameter]
+    public bool StaysOnDevice { get; set; }
+
+    /// <summary>Raised when the model holds what a link or this browser carried, to be calculated and shown.</summary>
+    [Parameter]
+    public EventCallback Opened { get; set; }
+
+    /// <summary>Raised when somebody chose another setup here, which is an edit like any other.</summary>
     [Parameter]
     public EventCallback Changed { get; set; }
 
     protected override void OnInitialized()
     {
+        _key = StorageKey;
+        _inAddress = SyncUrl;
+        _path = new Uri(Navigation.Uri).AbsolutePath;
+
         Model.Changed += Redraw;
         T.Changed += Redraw;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || (_key is null && !_inAddress))
         {
             return;
         }
 
         _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/SYT.NPKTools.Blazor/storage.js");
 
+        // By the time the script is here the reader may be on another page, whose address is not ours to write.
+        if (_gone)
+        {
+            await Drop();
+            return;
+        }
+
         // Pasting a link into an already-open tab changes only the fragment, and a fragment-only change
         // does not reload the page — so reading the address once at startup would silently ignore exactly
         // the way a shared link gets used. Hence the subscription.
-        Navigation.LocationChanged += OnLocationChanged;
+        if (_inAddress)
+        {
+            Navigation.LocationChanged += OnLocationChanged;
+        }
 
         await Open(new Uri(Navigation.Uri).Fragment);
+        await Opened.InvokeAsync();
         await Persist();
     }
 
     /// <summary>
-    /// Shows the setup a fragment carries, or the one this browser remembers when it carries none.
+    /// Puts the setup a fragment carries in the model, or the one this browser remembers when it carries none.
     /// </summary>
     /// <param name="fragment">The address fragment. Empty to go back to the remembered setup.</param>
     private async Task Open(string fragment)
     {
-        CalculatorState? saved = CalculatorState.FromJson(await _module!.InvokeAsync<string?>("load"));
+        CalculatorState? saved = _key is null
+            ? null
+            : CalculatorState.FromJson(await _module!.InvokeAsync<string?>("load", _key));
 
         _messageKey = null;
-        if (!Model.Open(fragment, saved))
+        if (!Model.Open(_inAddress ? fragment : null, saved))
         {
             Show("storage.msg.saltsIgnored", "error");
         }
-
-        Model.Recalculate();
-        await Changed.InvokeAsync();
-        StateHasChanged();
     }
 
     /// <summary>Makes the setup on screen this browser's own, replacing the one it remembers.</summary>
@@ -127,37 +180,49 @@
     public async Task OpenOwn()
     {
         await Open(string.Empty);
-        await Persist();
+        await Changed.InvokeAsync();
     }
 
-    // Worked out rather than read from Navigation.Uri, which keeps the address the page was opened with:
-    // Blazor does not update it when the app itself changes nothing but the fragment.
-    private string Address => $"{Navigation.BaseUri}#{Model.Capture().ToFragment()}";
+    // Everything up to the fragment is the page's own. The fragment there is the one the page was opened with:
+    // Blazor does not hear of the ones written here.
+    private string Address => $"{Navigation.Uri.Split('#')[0]}#{Model.Capture().ToFragment()}";
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        // An address that says what is already on screen is the app's own doing, from Persist().
-        if (e.Location != Address)
+        // Another path is the reader leaving, and an address that says what is already on screen is no news.
+        if (new Uri(e.Location).AbsolutePath == _path && e.Location != Address)
         {
-            _ = InvokeAsync(() => Open(new Uri(e.Location).Fragment));
+            _ = InvokeAsync(async () =>
+            {
+                await Open(new Uri(e.Location).Fragment);
+                await Opened.InvokeAsync();
+            });
         }
     }
 
     /// <summary>
-    /// Writes the current setup to the address bar and, unless it is somebody else's, to local storage.
+    /// Writes the current setup to the address bar and, unless it is somebody else's, to local storage. Whichever
+    /// of the two this calculator uses.
     /// </summary>
     public async Task Persist()
     {
-        // replaceHistoryEntry, not a push: every keystroke would otherwise need its own Back press to
-        // undo, which turns the browser's back button into an edit history nobody asked for.
-        Navigation.NavigateTo(Address, forceLoad: false, replace: true);
+        _copied = false;
 
-        if (_module is not null && !Model.IsSharedLink)
+        if (_module is null || _gone)
         {
-            await _module.InvokeVoidAsync("save", Model.Capture().ToJson());
+            return;
         }
 
-        _copied = false;
+        if (_inAddress)
+        {
+            // Replaces the entry in the history, or every edit would need its own Back press to undo.
+            await _module.InvokeVoidAsync("address", Address);
+        }
+
+        if (_key is not null && !Model.IsSharedLink)
+        {
+            await _module.InvokeVoidAsync("save", _key, Model.Capture().ToJson());
+        }
     }
 
     private string DataUrl()
@@ -195,8 +260,6 @@
         // Picking a file is a decision in a way that following a link is not, so it is kept.
         Model.Apply(state);
         Model.IsSharedLink = false;
-        Model.Recalculate();
-        await Persist();
         _loading = false;
         Show("storage.msg.loaded", "info", e.File.Name);
         await Changed.InvokeAsync();
@@ -206,13 +269,15 @@
     {
         if (_module is not null)
         {
-            await _module.InvokeVoidAsync("clear");
+            await _module.InvokeVoidAsync("clear", _key);
         }
 
         // Nothing is remembered now, so there is nothing left to protect from the link on screen.
         Model.IsSharedLink = false;
         Show("storage.msg.forgotten", "info");
-        await Changed.InvokeAsync();
+
+        // Not Changed: that would save the setup again.
+        await Opened.InvokeAsync();
     }
 
     // The key rather than the words, so the notice is in the reader's language and stays in it when
@@ -224,12 +289,17 @@
         _messageArgument = argument;
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
+        _gone = true;
         Navigation.LocationChanged -= OnLocationChanged;
         Model.Changed -= Redraw;
         T.Changed -= Redraw;
+        return Drop();
+    }
 
+    private async ValueTask Drop()
+    {
         if (_module is not null)
         {
             try
