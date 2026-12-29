@@ -5,6 +5,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **The calculator can stand on somebody else's Blazor page**, more than once and with nothing to register. Each
+  `<NpkCalculator />` has its own setup and language, so on a server no two visitors share one. Its parameters:
+  `Language`, `InitialState`, `StateChanged`, `RecipeChanged`, `StorageKey`, `SyncUrl`, `Sections` and `Class`, all in
+  `docs/architecture.md`. Unless asked to, it stores nothing and leaves the address alone. The library is not published
+  yet.
+
+### Fixed
+
+- In an application with a decimal comma, such as a German one, fields with a fraction came up empty, and some figures had
+  a comma. Every number has a dot now, whatever the culture of the application. The site was not affected.
+- The setup in the address no longer replaces the path and the query of the page it is on.
+- After a reload the language list shows the language of the page. It said "English" above a page in Russian.
+
 ## [1.0.0-preview.5] - 2026-12-29
 
 **A new search.** `RecipeFinder` works out macro and micro together, says how close it comes and keeps to safety limits,

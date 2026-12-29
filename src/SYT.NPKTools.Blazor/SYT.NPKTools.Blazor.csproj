@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <!--
-      Not a package yet. The state is still one singleton per application and the stylesheet still has
-      rules for the whole page, so it is not ready for somebody else's site.
+      Not a package yet. The stylesheet still has rules for the whole page, so it is not ready for
+      somebody else's site.
     -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>

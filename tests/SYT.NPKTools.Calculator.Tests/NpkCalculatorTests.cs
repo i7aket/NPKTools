@@ -102,7 +102,9 @@ public sealed partial class NpkCalculatorTests : BunitContext
         first.Render(p => p.Add(c => c.Language, "ru"));
 
         first.Markup.Should().Contain("Рецепт на 37").And.NotContain("Recipe for");
-        second.Render(p => p.Add(c => c.Class, null));
+
+        // The figure it already has, typed again: enough for it to work everything out and draw it anew.
+        Field(second, "liters").Change("100");
         Plain(second.Markup).Should().Be(before);
     }
 
@@ -206,13 +208,13 @@ public sealed partial class NpkCalculatorTests : BunitContext
     {
         BunitNavigationManager navigation = Services.GetRequiredService<BunitNavigationManager>();
         navigation.NavigateTo("/tools/npk#v=3&t=N%3D99%20L%3D42&s=potassium-nitrate&n=1");
-        int visited = navigation.History.Count;
+        string address = navigation.Uri;
 
         IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p.Add(c => c.Language, "en"));
         Field(page, "liters").Change("37");
 
         JSInterop.Invocations.Should().BeEmpty();
-        navigation.History.Should().HaveCount(visited);
+        navigation.Uri.Should().Be(address);
         page.Markup.Should().Contain("Recipe for 37 L");
         page.FindAll(".button-row button, .button-row a").Select(b => b.TextContent.Trim())
             .Should().Contain(["Download", "Open"]).And.NotContain(["Link", "Forget"]);
@@ -229,7 +231,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
     {
         BunitNavigationManager navigation = Services.GetRequiredService<BunitNavigationManager>();
         navigation.NavigateTo("/tools/npk?plan=7#v=3&t=N%3D99%20L%3D42&s=potassium-nitrate&n=1");
-        int visited = navigation.History.Count;
+        string opened = navigation.Uri;
         BunitJSModuleInterop script = Browser();
 
         IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p.Add(c => c.SyncUrl, true));
@@ -238,7 +240,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
         Addresses(script).Should().HaveCount(2).And.OnlyContain(a => a.StartsWith("http://localhost/tools/npk?plan=7#v=3&t="));
         Addresses(script)[^1].Should().Contain("L%3D37");
-        navigation.History.Should().HaveCount(visited, because: "the page's router and its guards are not involved");
+        navigation.Uri.Should().Be(opened, because: "the page's router and its guards are not involved");
         script.VerifyNotInvoke("load");
         script.VerifyNotInvoke("save");
     }
