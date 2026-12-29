@@ -162,8 +162,11 @@ Several honest reasons, in the order they are likely:
 
 ## My bag says 46% K₂O. What do I type?
 
-Divide first. Labels quote nutrients as **oxides**, and in the EU, Spain, Poland and Turkey that is
-required by law rather than being a convention — so it is not only phosphorus and potassium:
+46. Under **What the bag says** choose what is printed on it — P₂O₅ and K₂O with CaO, or with plain Ca, or the
+elements — and copy the figures as they are. The app converts them and shows what they come to.
+
+Labels quote nutrients as **oxides**, and in the EU, Spain, Poland and Turkey that is required by law rather than
+being a convention. If you have to do it by hand, for a target or in code:
 
 | On the bag | Divide by | To get |
 |---|---|---|
@@ -173,18 +176,30 @@ required by law rather than being a convention — so it is not only phosphorus 
 | MgO | 1.66 | Mg |
 | SO₃ | 2.5 | S |
 
-A 46% K₂O potassium nitrate is 38% K. Typing 46 overstates potassium by a fifth; on phosphorus the same
-mistake is a factor of 2.29.
+A 46% K₂O potassium nitrate is 38% K. Taking 46 for K overstates potassium by a fifth; on phosphorus the same
+mistake is a factor of 2.29. The app warns when a figure is higher than a salt of the element can have, but it cannot
+tell for every bag.
 
-Better still, use the **formula** tab when you can and let the app derive the percentages — that is what
-it is for, and it cannot make this mistake.
+For a pure salt without a label, type its formula under **Formula, tank, solubility** and leave the figures empty: the
+app works them out.
 
-## The formula tab says my salt "looks like a chelate"
+## Where are my own fertilizers kept?
+
+In this browser only, in a list of their own on the page **My fertilizers**. Clearing the site data deletes them, and
+Safari does so by itself after
+[seven days of using the browser without a visit to the site](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/).
+**Download file** on that page keeps them, and **Open file** brings them back or takes them to another device. The page
+reminds you until the list has been downloaded as it is.
+
+What you had typed in before there was such a page is on the list. The setup as it was then is still in the browser's
+storage, under `npktools.state.v1.backup`, until you press **Forget**.
+
+## The app says my formula "looks like a chelate"
 
 Because it does, and a formula cannot tell the app what matters. Iron EDTA — `C10H12N2O8FeNa` — parses
 fine and yields 7.6% nitrogen, but that nitrogen is holding the iron, not feeding the plant. Entered by formula, the
-salt would offer nitrogen it does not have, and the optimizer would count it. Describe a chelate by
-percentages instead, where the agent is named and the nitrogen is not claimed.
+salt would offer nitrogen it does not have, and the optimizer would count it. So nothing is filled in from such a
+formula. Enter the metal from the label and choose the agent beside it.
 
 ## "Tank B is at 136% of saturation"
 
@@ -285,18 +300,19 @@ connection: the app does not install itself for offline use.
 
 ## Why is the link so long?
 
-It carries the whole setup — the target, the water, the acid, the ticked salts, your own salts — in the
+It carries the whole setup — the target, the water, the acid, the ticked salts, your own fertilizers among them — in the
 address itself, so pasting it into another browser reproduces exactly what you were looking at. Nothing
 was uploaded anywhere to make that work.
 
 Salts are carried by a permanent id, so an old link opens with the same salts after new ones join the list.
 If a link was cut short on the way, the app applies what it can and asks you to check the target, the ticked
-salts, your own salts' percentages, the water and the acid. Open the whole link instead if you can.
+salts, your own fertilizers, the water and the acid. Open the whole link instead if you can.
 
 ## Does opening somebody's link replace my own setup?
 
 No. Their setup is shown under a notice at the top of the page, and nothing you change there is saved in
-this browser until you press **Keep this one**, which replaces yours. **Back to mine** returns to your
+this browser until you press **Keep this one**, which replaces yours. Your own fertilizers stay on your
+list even then, and theirs come beside them. **Back to mine** returns to your
 own. If this browser remembers nothing yet there is nothing to replace, and the link's setup is
 remembered straight away.
 

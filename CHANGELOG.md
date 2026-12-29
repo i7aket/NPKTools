@@ -14,9 +14,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   throws for a bad file; `Write` gives the same text for the same list. At most 200 KB and 200 fertilizers.
 - `<NpkCalculator Catalog="…" />` offers a list of your own instead of the 39 salts, which are
   `FertilizerCatalog.BuiltIn` to put on it as well.
+- **A page for your own fertilizers.** Type a bag in the way it is printed, P₂O₅ and K₂O included, and see at once what that is
+  in elements. Change it, copy it, delete it and take that back, tick what you have, search by name, brand or element. The
+  list goes into a file and comes back from one, and the page reminds you to download it: a browser can lose it.
+- `<NpkFertilizers StorageKey="…" />` is that page for your application. It shares the list with an `<NpkCalculator />` that has
+  the same key.
 
 ### Changed
 
+- **Breaking:** the fertilizers people add are `FertilizerDefinition`s. `CustomSalt` is gone, and so are
+  `CalculatorState.CustomSalts` (now `Fertilizers`) and `CalculatorModel.CustomSalts`, `TryAddCustomSalt` and
+  `RemoveCustomSalt` (now `Own`, `TryKeep` and `Remove`). `CalculatorModel.Apply` says whether all of the setup could be used.
+- Fertilizers you have typed in before are on the new list by themselves, and weigh out what they did. The setup as it was
+  before is copied first and stays in the browser. Links and files made before still open.
+- Your own fertilizers outlive "Forget", somebody else's link and somebody else's recipe file. They used to be replaced.
+- A density, a brand and a source can be kept with a fertilizer. Recipes are still in grams, for a liquid too.
+- The page says when the browser did not save the last change. It used to say nothing.
 - The calculator translates the name of a built-in salt only when it is the library's own. Under another name it is shown
   as given.
 

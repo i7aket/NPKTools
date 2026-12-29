@@ -752,13 +752,16 @@ ticked salt by its permanent id, `potassium-nitrate`, so it opens with the same 
 catalogue later. How many salts there were comes last, so a link cut short anywhere in a chat window asks you
 to check the setup instead of passing off part of it as the whole. Links written before the ids counted
 positions in the catalogue of their day; that list is frozen in `LegacyCatalogue.cs`, and they still open.
-Your own salts travel in the link. Pasting a link into an already-open tab applies it, which is the way a
+Your own fertilizers travel in the link when they are ticked, with the figures of their labels. Pasting a link into an already-open tab applies it, which is the way a
 shared link actually gets used.
 
 The file is the indented JSON behind **Download file**, with every field spelled out because someone may
 open it in a text editor years later. Files with the salts' old names still load. It is the one to use for a
 recipe you rely on.
 An unreadable file is refused with a message and leaves the setup on screen untouched.
+
+Fertilizers of your own have a page, **My fertilizers**, and a list that "Forget" does not touch. It has a
+[file](docs/fertilizer-format.md) of its own too: clearing the site data deletes the list like everything else, so download it.
 
 Nothing leaves the device. There is no account to sync to and no request to make.
 

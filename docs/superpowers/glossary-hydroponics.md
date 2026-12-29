@@ -567,6 +567,19 @@ beside every one of them on the page.
 | pl | rozpuszczalność |
 | tr | çözünürlük |
 
+**density** — of a liquid fertilizer, in kg/L: what turns its grams into millilitres. ⚠ The ordinary physical word in all
+seven, not checked against a safety data sheet of each market.
+
+| | |
+|---|---|
+| ru | плотность |
+| uk | густина — not `щільність`, which is the everyday word |
+| de | Dichte |
+| nl | dichtheid |
+| es | densidad |
+| pl | gęstość |
+| tr | yoğunluk |
+
 **saturated / saturation** — the point where no more will dissolve. The app warns when a concentrate
 is asked to hold more than that.
 
@@ -670,6 +683,9 @@ point of the sentence and must survive translation intact.
 | es | como elemento, no como óxido |
 | pl | jako pierwiastek, nie jako tlenek |
 | tr | element olarak, oksit olarak değil |
+
+The form for a fertilizer of one's own is the exception: it takes the figures as they are printed and asks which they are.
+P₂O₅, K₂O and CaO are written there as they are on the bag, in every language.
 
 ## The oxide convention is law, not custom, and it reaches further than P and K
 

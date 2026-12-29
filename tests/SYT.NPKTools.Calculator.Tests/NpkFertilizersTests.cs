@@ -432,6 +432,28 @@ public sealed partial class NpkFertilizersTests : BunitContext
         Stored[0].DensityKgPerL.Should().BeNull();
     }
 
+    /// <summary>
+    /// A built-in salt says what is in it that matters to a plant. That its figures look like an oxide, or are not those of its
+    /// formula, is advice for somebody typing them in: phosphoric acid is sold in water and is given without it.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AWarning_AboutTyping_IsForOnesOwnOnly()
+    {
+        IRenderedComponent<NpkFertilizers> page = Page();
+        string Row(string name) => page.FindAll(".npk-fertilizer-list li").Single(li => li.QuerySelector("strong")!.TextContent == name).TextContent;
+
+        Row("Urea").Should().Contain("urea nitrogen");
+        Row("Phosphoric Acid 100%").Should().NotContain("probably gives the oxide");
+        Row("Phosphoric Acid 85%").Should().NotContain("different figures");
+
+        Press(page, "Add fertilizer");
+        Press(page, "P, K, Ca");
+        Fill(page, "Bag", ("P", "52"));
+        page.Find("form").Submit();
+        Row("Bag").Should().Contain("probably gives the oxide");
+    }
+
     // ---------------------------------------------------------------- finding
 
     /// <summary>

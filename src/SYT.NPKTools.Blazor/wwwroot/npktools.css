@@ -655,6 +655,8 @@
 
 .npk.npk .npk-fertilizers-head h2 { margin: 0; font-size: 32px; font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
 .npk.npk .npk-fertilizers-head p { margin: 8px 0 0; max-width: 62ch; color: var(--npk-ink-muted); }
+.npk.npk .npk-fertilizers-head .npk-button-row > *,
+.npk.npk .npk-import .npk-button-row > * { flex: 1 1 auto; padding-inline: 14px; }
 .npk.npk .npk-fertilizers-file { margin-top: var(--npk-gap); }
 .npk.npk .npk-notice a { color: var(--npk-link); }
 
@@ -695,7 +697,8 @@
 .npk.npk .npk-fertilizer-form .npk-field .npk-card-note { margin: 2px 0 0; }
 
 /* The words above a figure take one line or two; the fields of a row still stand in line. */
-.npk.npk .npk-fertilizer-form .npk-field-grid > .npk-field > label { flex: 1 0 auto; }
+.npk.npk .npk-fertilizer-form .npk-field-grid > .npk-field > label { flex: 1 0 auto; overflow-wrap: anywhere; hyphens: auto; }
+.npk.npk .npk-fertilizer-form .npk-percent ~ .npk-card-note { min-height: 1.5em; }
 
 .npk.npk .npk-percent { position: relative; display: block; }
 .npk.npk .npk-percent > input { padding-right: 28px; }
@@ -730,7 +733,8 @@
 @container npk (min-width: 900px) {
   .npk.npk .npk-fertilizers-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
   .npk.npk .npk-fertilizers-head .npk-button-row { flex: none; }
-  .npk.npk .npk-fertilizers-head .npk-button-row > * { padding-inline: 14px; }
+  .npk.npk .npk-fertilizers-head .npk-button-row > *,
+  .npk.npk .npk-import .npk-button-row > * { flex: none; }
   .npk.npk .npk-editing { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 20px; align-items: start; }
 }
 

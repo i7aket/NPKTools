@@ -1,7 +1,7 @@
 # The fertilizer file
 
 A JSON file with fertilizers of your own: to keep them, to give them to somebody else, or to put them in the calculator on
-your page. This is version 1.
+your page. **Download file** and **Open file** on the page *My fertilizers* write and read it. This is version 1.
 
 ```json
 {

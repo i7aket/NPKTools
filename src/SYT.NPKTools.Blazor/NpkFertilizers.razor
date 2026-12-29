@@ -144,7 +144,7 @@ else if (_file is not null && !_downloaded)
                         }
                     </div>
                     <div class="npk-fertilizer-in"><Composition Of="salt" /></div>
-                    @foreach (FertilizerProblem warning in salt.Check().Where(p => !p.IsError && p.Kind != FertilizerProblemKind.SolubilityMissing))
+                    @foreach (FertilizerProblem warning in Warnings(salt, mine))
                     {
                         <div class="npk-notice npk-warn">
                             <Icon Kind="IconKind.Warning" />
@@ -346,6 +346,11 @@ else if (_file is not null && !_downloaded)
             : elements.Select(symbol => T[$"element.{symbol}"]).Concat([T.Salt(salt), salt.Name, salt.Formula, salt.Brand])
                 .Any(text => text?.Contains(word, StringComparison.CurrentCultureIgnoreCase) == true);
     }
+
+    // Whether a bag was read right is for whoever typed it in. A built-in salt is only what it is.
+    private static IEnumerable<FertilizerProblem> Warnings(FertilizerDefinition salt, bool mine) =>
+        salt.Check().Where(problem => problem.Kind is FertilizerProblemKind.HasUrea or FertilizerProblemKind.HighChloride
+            || (mine && !problem.IsError && problem.Kind != FertilizerProblemKind.SolubilityMissing));
 
     private bool Has(FertilizerDefinition salt) => Model.Selected.Contains(salt.Name.Trim());
 

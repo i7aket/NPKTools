@@ -18,8 +18,8 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html,
-body { overflow-x: hidden; }
+/* Not on the body as well: with both, the body is what scrolls, and nothing in it can stick to the edge of the window. */
+html { overflow-x: hidden; }
 
 body {
   margin: 0;
@@ -32,9 +32,6 @@ body {
 /* ---------------------------------------------------------------- header */
 
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

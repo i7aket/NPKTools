@@ -21,7 +21,8 @@ public class ConcentrateIntegrationTests
         model.Keep(OwnBags.Bag(
             " Shop calcium nitrate ",
             new("N-NO3", LabelBasis.Element, 11.86),
-            new("Ca", LabelBasis.Element, 16.97)) with { Tank = ConcentrateType.A, SolubilityGPerL = solubility });
+            new("Ca", LabelBasis.Element, 16.97)) with
+        { Tank = ConcentrateType.A, SolubilityGPerL = solubility });
         return model;
     }
 
