@@ -85,6 +85,10 @@
     private bool _inAddress;
     private string _path = string.Empty;
 
+    // Whether what was there before has been read. Until then an edit is written nowhere, or it would replace a setup
+    // nobody has seen.
+    private bool _read;
+
     private bool _gone;
     private IJSObjectReference? _module;
     private IJSObjectReference? _watch;
@@ -167,6 +171,7 @@
             ? null
             : CalculatorState.FromJson(await _module!.InvokeAsync<string?>("load", _key));
 
+        _read = true;
         _messageKey = null;
         if (!Model.Open(_inAddress ? fragment : null, saved))
         {
@@ -216,7 +221,7 @@
     {
         _copied = false;
 
-        if (_module is null || _gone)
+        if (_module is null || !_read || _gone)
         {
             return;
         }

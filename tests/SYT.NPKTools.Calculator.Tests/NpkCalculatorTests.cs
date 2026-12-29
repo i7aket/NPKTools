@@ -337,6 +337,33 @@ public sealed partial class NpkCalculatorTests : BunitContext
     }
 
     /// <summary>
+    /// On a server the setup under the key takes a while to arrive. An edit made before it does is not written over it,
+    /// and stays if there turns out to be nothing.
+    /// </summary>
+    /// <param name="remembered">What the browser has under the key.</param>
+    /// <param name="kept">What the page shows and the browser has in the end.</param>
+    [Theory]
+    [InlineData("N=99 L=42", "42")]
+    [InlineData(null, "37")]
+    [Trait("Category", "Unit")]
+    public void StorageKey_AnEditBeforeTheDraftIsRead_DoesNotReplaceIt(string? remembered, string kept)
+    {
+        BunitJSModuleInterop script = Browser();
+        JSRuntimeInvocationHandler<string?> draft = script.Setup<string?>("load", "mine");
+        IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p.Add(c => c.StorageKey, "mine").Add(c => c.SyncUrl, true));
+
+        Field(page, "liters").Change("37");
+        script.VerifyInvoke("load");
+        script.VerifyNotInvoke("save");
+        script.VerifyNotInvoke("address");
+
+        draft.SetResult(remembered is null ? null : State("t=" + Uri.EscapeDataString(remembered)).ToJson());
+        page.WaitForAssertion(() => script.VerifyInvoke("save"));
+        Field(page, "liters").GetAttribute("value").Should().Be(kept);
+        CalculatorState.FromJson((string)script.VerifyInvoke("save").Arguments[1]!)!.Target.Should().EndWith("L=" + kept);
+    }
+
+    /// <summary>
     /// A shared link is shown and not saved, "Back to mine" brings the reader's own setup, and "Forget" does not write
     /// it straight back.
     /// </summary>
@@ -411,6 +438,38 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
         IRenderedComponent<NpkCalculator> again = Render<NpkCalculator>(p => p.Add(c => c.InitialState, told[^1]));
         Plain(again.Markup).Should().Be(Plain(page.Markup));
+    }
+
+    /// <summary>
+    /// A page that takes its time over what it is told, to write it to a database say, holds up neither the language of
+    /// the calculator nor the saving of an edit, and one of its handlers does not wait for the other.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ASlowPage_HoldsNothingUp()
+    {
+        TaskCompletionSource never = new();
+        bool slow = false;
+        List<Recipe?> recipes = [];
+        List<CalculatorState> states = [];
+        BunitJSModuleInterop script = Browser();
+
+        IRenderedComponent<NpkCalculator> atOnce = Render<NpkCalculator>(p => p
+            .Add(c => c.Language, "de").Add(c => c.RecipeChanged, (Recipe? _) => never.Task));
+        atOnce.Find(".npk").GetAttribute("lang").Should().Be("de");
+
+        IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p
+            .Add(c => c.StorageKey, "mine")
+            .Add(c => c.SyncUrl, true)
+            .Add(c => c.RecipeChanged, (Recipe? recipe) => { recipes.Add(recipe); return slow ? never.Task : Task.CompletedTask; })
+            .Add(c => c.StateChanged, (CalculatorState state) => { states.Add(state); return never.Task; }));
+        slow = true;
+        Field(page, "liters").Change("37");
+
+        CalculatorState.FromJson((string)script.Invocations["save"][^1].Arguments[1]!)!.Target.Should().EndWith("L=37");
+        Addresses(script)[^1].Should().Contain("L%3D37");
+        states.Should().ContainSingle().Which.Target.Should().EndWith("L=37");
+        recipes[^1]!.Mix.WaterLiters.Should().Be(37);
     }
 
     /// <summary>

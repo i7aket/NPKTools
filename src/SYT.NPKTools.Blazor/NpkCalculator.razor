@@ -318,6 +318,8 @@
 
     protected override Task OnInitializedAsync()
     {
+        // OnParametersSet waits for all of this, the page's own handler of the first recipe included.
+        UseLanguage();
         if (InitialState is not null)
         {
             Model.Apply(InitialState);
@@ -326,7 +328,9 @@
         return Calculate();
     }
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => UseLanguage();
+
+    private void UseLanguage()
     {
         Language language = Localisation.Language.Match(Language ?? CultureInfo.CurrentUICulture.Name);
         if (language != T.Current)
@@ -338,20 +342,23 @@
     private Task Calculate()
     {
         Model.Recalculate();
-        return RecipeChanged.InvokeAsync(Model.Recipes.Count > 0 ? Model.Recipes[0].Found : null);
+        return TellRecipe();
     }
 
+    private Task TellRecipe() => RecipeChanged.InvokeAsync(Model.Recipes.Count > 0 ? Model.Recipes[0].Found : null);
+
     // Every edit recalculates and then persists, so the link in the address bar and the copy this
-    // browser remembers are never a step behind what is on screen.
+    // browser remembers are never a step behind what is on screen. The page hears of it after that: it may be slow,
+    // or fail, and the edit is safe by then. Both at once, so that a slow save there does not leave an old recipe up.
     private async Task Edited()
     {
-        await Calculate();
+        Model.Recalculate();
         if (_storage is not null)
         {
             await _storage.Persist();
         }
 
-        await StateChanged.InvokeAsync(Model.Capture());
+        await Task.WhenAll(StateChanged.InvokeAsync(Model.Capture()), TellRecipe());
     }
 
     private Task OnTargetChanged(ChangeEventArgs e)
