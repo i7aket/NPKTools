@@ -83,9 +83,9 @@ for sample in Server WebAssembly StaticSsr; do
   dotnet publish "$sample" --configuration Release --output "$app/$sample" -p:TreatWarningsAsErrors=true
 done
 
-(cd "$app/Server" && exec dotnet Server.dll --urls http://127.0.0.1:5201) &
+(cd "$app/Server" && exec dotnet Server.dll --urls http://127.0.0.1:5201 --Logging:LogLevel:Default=Warning) &
 "${PYTHON:-python3}" "$repo/scripts/serve.py" "$app/WebAssembly/wwwroot" 5202 2> /dev/null &
-(cd "$app/StaticSsr" && exec dotnet StaticSsr.dll --urls http://127.0.0.1:5203) &
+(cd "$app/StaticSsr" && exec dotnet StaticSsr.dll --urls http://127.0.0.1:5203 --Logging:LogLevel:Default=Warning) &
 # No sandbox: a build machine may forbid it, and the only pages opened are the three above.
 "${CHROME:-google-chrome}" --headless=new --no-sandbox --disable-gpu --no-first-run --remote-debugging-port=9222 \
   --user-data-dir="$app/chrome" about:blank 2> /dev/null &
