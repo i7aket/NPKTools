@@ -1,0 +1,142 @@
+/*
+  The site around the calculator: the page, the header, and the two messages that show when the calculator does not.
+  The calculator brings its own stylesheet, and the colours here are the same as there.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  --surface: light-dark(#FFFFFF, #0E1017);
+  --ink: light-dark(#0E1017, #F3F4F7);
+  --ink-muted: light-dark(#5A5D66, #AAB0BD);
+  --border: light-dark(#D9DBE0, #333948);
+  --field: light-dark(#7D818C, #7F8798);
+  --ring: light-dark(#4F669A, #9DB2E3);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body { overflow-x: hidden; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---------------------------------------------------------------- header */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--ink);
+}
+
+.app-header .brand-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  /* The mosaic runs to its own edge, so it needs a rule of its own to sit on a dark surface
+     rather than bleed into it. */
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.app-header .brand { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+
+/* The product name follows the brand, divided rather than merely spaced, so the two read as two
+   things instead of one long title. */
+.app-header h1 {
+  margin: 0;
+  padding-left: 12px;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  border-left: 1px solid var(--border);
+}
+
+.app-header .tagline { font-size: 14px; color: var(--ink-muted); }
+
+/* Sits at the end of the header and stays small: chosen once, then ignored. */
+.app-header .language {
+  min-height: 28px;
+  margin-left: auto;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--field);
+}
+
+.app-header .language:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+
+/* On a phone the tagline is the first thing worth dropping: the brand and the product name are
+   not, and three of them wrap into a header taller than the card below it. */
+@media (max-width: 560px) {
+  .app-header .tagline { display: none; }
+}
+
+@media (max-width: 620px) {
+  .app-header .language { margin-left: 0; }
+}
+
+@media (pointer: coarse) {
+  .app-header .language { min-height: 44px; }
+}
+
+.app-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+/* ---------------------------------------------------------------- boot & error */
+
+/*
+  The shell paints before the runtime downloads, so this text is the first thing on screen. Space is
+  reserved for it rather than letting the layout jump when the app mounts — the checklist calls for
+  CLS below 0.1, and a shifting first paint is the easiest way to fail that.
+*/
+.boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+#blazor-error-ui {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 10px 16px;
+  font-size: 14px;
+  color: #FFFFFF;
+  background: #B3261E;
+}
+
+#blazor-error-ui .reload { color: inherit; text-decoration: underline; }
+
+/* The recipe goes on paper without the site around it. */
+@media print {
+  .app-header { display: none; }
+  .app-main { padding: 0; }
+}

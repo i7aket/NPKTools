@@ -5,6 +5,11 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
+  <!-- The stylesheet is read as text: see StylesheetTests. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\SYT.NPKTools.Blazor\wwwroot\npktools.css" LogicalName="npktools.css" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\SYT.NPKTools.Blazor\SYT.NPKTools.Blazor.csproj" />
   </ItemGroup>

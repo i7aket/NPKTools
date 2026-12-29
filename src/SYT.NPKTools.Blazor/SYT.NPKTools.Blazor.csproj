@@ -2,8 +2,7 @@
 
   <PropertyGroup>
     <!--
-      Not a package yet. The stylesheet still has rules for the whole page, so it is not ready for
-      somebody else's site.
+      Not a package yet: it gets a release tag of its own first.
     -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>

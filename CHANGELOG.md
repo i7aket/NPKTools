@@ -12,12 +12,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `Language`, `InitialState`, `StateChanged`, `RecipeChanged`, `StorageKey`, `SyncUrl`, `Sections` and `Class`, all in
   `docs/architecture.md`. Unless asked to, it stores nothing and leaves the address alone. The library is not published
   yet.
+- **Its styles stay its own.** The stylesheet has no rule for the page around the calculator, and the page's rules for
+  buttons, tables and headings do not reach in. The layout follows the width of the calculator rather than of the window,
+  the theme follows the page's `color-scheme`, and the colours, the corners and the font are `--npk-*` variables.
+
+### Changed
+
+- On a touch screen every button, field and summary is at least 44 px high. The one that removes a salt of your own was 28.
+  With a mouse, checkboxes are 24 px instead of 20.
 
 ### Fixed
 
 - In an application with a decimal comma, such as a German one, fields with a fraction came up empty, and some figures had
   a comma. Every number has a dot now, whatever the culture of the application. The site was not affected.
 - The setup in the address no longer replaces the path and the query of the page it is on.
+- A screen reader now says which way of describing the water is chosen, and what the ✕ beside a salt of your own does.
 - After a reload the language list shows the language of the page. It said "English" above a page in Russian.
 
 ## [1.0.0-preview.5] - 2026-12-29

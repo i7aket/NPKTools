@@ -3,10 +3,10 @@
     because two implementations of the same grid drift apart within a month.
 *@
 
-<div class="field-grid" style="@(Columns is { } columns ? $"--cols:{columns}" : null)">
+<div class="npk-field-grid" style="@(Columns is { } columns ? $"--npk-cols:{columns}" : null)">
     @foreach (string element in Elements)
     {
-        <div class="field">
+        <div class="npk-field">
             <label for="@($"{Prefix}-{element}")">@element</label>
             <input id="@($"{Prefix}-{element}")" type="number" min="0" step="@Step"
                    value="@Numbers.Field(Value(element))" placeholder="@Placeholder"

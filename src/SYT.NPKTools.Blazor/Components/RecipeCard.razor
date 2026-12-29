@@ -9,17 +9,17 @@
     can be checked; the interpretation after that; and the concentrate last, because it is optional.
 *@
 
-<article class="recipe">
+<article class="npk-recipe">
 
-    <div class="recipe-head">
+    <div class="npk-recipe-head">
         <h2>@Title</h2>
         @if (Found.Status == RecipeStatus.Exact)
         {
-            <span class="pill exact">@T["recipe.exact"]</span>
+            <span class="npk-pill npk-exact">@T["recipe.exact"]</span>
         }
         else
         {
-            <span class="pill approximate">@T.Format("recipe.approximate", Percent(Found.WorstDeviation), Worst.Element)</span>
+            <span class="npk-pill npk-approximate">@T.Format("recipe.approximate", Percent(Found.WorstDeviation), Worst.Element)</span>
         }
     </div>
 
@@ -29,14 +29,14 @@
 
     @if (Recipe.Absent.Any())
     {
-        <div class="notice warn" role="status">
+        <div class="npk-notice npk-warn" role="status">
             <Icon Kind="IconKind.Warning" />
             <span>@T.Format("recipe.absent", string.Join(", ", Recipe.Absent))</span>
         </div>
     }
 
-    <div class="recipe-tables">
-        <table class="weigh">
+    <div class="npk-recipe-tables">
+        <table class="npk-weigh">
             <caption>@T.Format("recipe.weigh", Numbers.Show(Recipe.Mix.WaterLiters))</caption>
             <thead>
                 <tr>
@@ -51,13 +51,13 @@
                     <tr>
                         <td>
                             @T.Salt(salt)
-                            <span class="formula">@salt.Formula.Value</span>
+                            <span class="npk-formula">@salt.Formula.Value</span>
                             @if (SubstitutesFor(salt) is { Length: > 0 } others)
                             {
-                                <span class="substitute">@T.Format("recipe.substitute", others)</span>
+                                <span class="npk-substitute">@T.Format("recipe.substitute", others)</span>
                             }
                         </td>
-                        <td class="amount">@Numbers.Weight(salt.Weight.Value)</td>
+                        <td class="npk-amount">@Numbers.Weight(salt.Weight.Value)</td>
                         <td>@Tank(salt.Type)</td>
                     </tr>
                 }
@@ -66,14 +66,14 @@
                     <tr>
                         <td>
                             @BottleName(bottle)
-                            <span class="substitute">
+                            <span class="npk-substitute">
                                 @(bottle.Salts is [var only]
                                     ? Numbers.Weight(only.Weight.Value)
                                     : string.Join(", ", bottle.Salts.Select(salt => $"{T.Salt(salt)} {Numbers.Weight(salt.Weight.Value)}")))
                             </span>
                         </td>
                         @* mL, mg, g and mS/cm stay as they are: a unit is written the same in all eight. *@
-                        <td class="amount">@Numbers.Show(bottle.Millilitres) mL</td>
+                        <td class="npk-amount">@Numbers.Show(bottle.Millilitres) mL</td>
                         @* No tank: a salt goes into a bottle or into a concentrate, never both. *@
                         <td>—</td>
                     </tr>
@@ -81,7 +81,7 @@
             </tbody>
         </table>
 
-        <table class="result">
+        <table class="npk-result">
             <caption>@T["recipe.gives"]</caption>
             <thead>
                 <tr>
@@ -94,13 +94,13 @@
                 @foreach (RecipeElement row in Found.Elements)
                 {
                     <tr>
-                        <td><span class="element e-@row.Element">@row.Element</span></td>
+                        <td><span class="npk-element npk-e-@row.Element">@row.Element</span></td>
                         <td>@(row.Target is { } target ? Numbers.Show(target) : T["recipe.auto"])</td>
                         <td>
                             @Numbers.Show(row.Actual)
                             @if (row.Deviation is { } miss && Math.Abs(miss) > Tolerance)
                             {
-                                <span class="deviation">@((miss * 100).ToString("+0.#;−0.#", CultureInfo.InvariantCulture))%</span>
+                                <span class="npk-deviation">@((miss * 100).ToString("+0.#;−0.#", CultureInfo.InvariantCulture))%</span>
                             }
                         </td>
                     </tr>
@@ -111,7 +111,7 @@
 
     @if (Recipe.TooLittleToWeigh.Any())
     {
-        <div class="notice warn" role="status">
+        <div class="npk-notice npk-warn" role="status">
             <Icon Kind="IconKind.Warning" />
             <span>
                 @T.Format(
@@ -123,7 +123,7 @@
     }
 
     @* ------------------------------------------------------------------ interpretation *@
-    <div class="facts">
+    <div class="npk-facts">
         <div>
             <strong>@T.Format("recipe.ec", Ec(1), Ec(1 - RecipeView.EcMargin), Ec(1 + RecipeView.EcMargin))</strong>
             <span>@T["recipe.ec.note"]</span>
@@ -145,7 +145,7 @@
 
     @if (!Recipe.Conductivity.IsWithinValidatedRange)
     {
-        <div class="notice warn" role="status">
+        <div class="npk-notice npk-warn" role="status">
             <Icon Kind="IconKind.Warning" />
             <span>
                 <strong>@T["recipe.ecRange.lead"]</strong> @T["recipe.ecRange.body"]
@@ -156,10 +156,10 @@
     @* ------------------------------------------------------------------ stock bottles *@
     @if (Recipe.Bottles.Count > 0)
     {
-        <section class="stock">
+        <section class="npk-stock">
             <h3>@T["stock.title"]</h3>
             <p>@T["stock.how"]</p>
-            <div class="bottles">
+            <div class="npk-bottles">
                 @foreach (StockBottle bottle in Recipe.Bottles)
                 {
                     <table>
@@ -168,8 +168,8 @@
                             @foreach (Fertilizer salt in bottle.Salts)
                             {
                                 <tr>
-                                    <td>@T.Salt(salt) <span class="formula">@salt.Formula.Value</span></td>
-                                    <td class="amount">@Numbers.Weight(bottle.Grams(salt))</td>
+                                    <td>@T.Salt(salt) <span class="npk-formula">@salt.Formula.Value</span></td>
+                                    <td class="npk-amount">@Numbers.Weight(bottle.Grams(salt))</td>
                                 </tr>
                             }
                         </tbody>
@@ -178,12 +178,12 @@
             </div>
             @if (Recipe.Bottles.Min(bottle => bottle.ScaleNeeded) is var step && step < Recipe.ScaleGrams)
             {
-                <div class="notice warn" role="status">
+                <div class="npk-notice npk-warn" role="status">
                     <Icon Kind="IconKind.Warning" />
                     <span>@T.Format("stock.scales", Numbers.Show(step))</span>
                 </div>
             }
-            <p class="card-note">@T["stock.note"]</p>
+            <p class="npk-card-note">@T["stock.note"]</p>
         </section>
     }
 
@@ -198,7 +198,7 @@
             @* The tanks hold the whole recipe, so whoever makes both would dose the bottled salts twice. *@
             @if (Recipe.Bottles.Count > 0)
             {
-                <div class="notice warn" role="status">
+                <div class="npk-notice npk-warn" role="status">
                     <Icon Kind="IconKind.Warning" />
                     <span>
                         @T.Format("stock.orConcentrate", string.Join(", ", Recipe.Bottles.SelectMany(bottle => bottle.Salts).Select(T.Salt)))
@@ -206,7 +206,7 @@
                 </div>
             }
 
-            <div class="bottles">
+            <div class="npk-bottles">
                 @foreach (ConcentrateTank tank in plan.Tanks.Where(t => !t.IsEmpty))
                 {
                     <table>
@@ -216,7 +216,7 @@
                             {
                                 <tr>
                                     <td>@T.Salt(part.Fertilizer)</td>
-                                    <td class="amount">@Numbers.Show(part.GramsPerLiter) g/L</td>
+                                    <td class="npk-amount">@Numbers.Show(part.GramsPerLiter) g/L</td>
                                 </tr>
                             }
                         </tbody>
@@ -226,7 +226,7 @@
 
             @if (plan.MaxDilutionRatio is { } ceiling)
             {
-                <p class="card-note">
+                <p class="npk-card-note">
                     @T.Format("concentrate.ceiling", ceiling.ToString("F0", CultureInfo.InvariantCulture))
                     @if (plan.UnknownSolubility.Count > 0)
                     {
@@ -242,7 +242,7 @@
 
             @foreach (ConcentrateWarning warning in plan.Warnings)
             {
-                <div class="notice @(warning.Kind == ConcentrateWarningKind.TankInferred ? "info" : "error")"
+                <div class="npk-notice @(warning.Kind == ConcentrateWarningKind.TankInferred ? "npk-info" : "npk-error")"
                      role="@(warning.Kind == ConcentrateWarningKind.TankInferred ? "status" : "alert")">
                     <Icon Kind="@(warning.Kind == ConcentrateWarningKind.TankInferred ? IconKind.Info : IconKind.Error)" />
                     <span><strong>@T[$"concentrate.warn.{warning.Kind}"].</strong> @Explain(warning)</span>
@@ -254,29 +254,29 @@
     @* ------------------------------------------------------------------ for whoever wants the chemistry *@
     <details>
         <summary>@T["recipe.more"]</summary>
-        <div class="metrics">
-            <div class="metric">
-                <div class="label">TDS ×500</div>
-                <div class="value">@Recipe.Conductivity.AsTdsPpm().ToString("F0", CultureInfo.InvariantCulture) <span class="unit">ppm</span></div>
+        <div class="npk-metrics">
+            <div class="npk-metric">
+                <div class="npk-label">TDS ×500</div>
+                <div class="npk-value">@Recipe.Conductivity.AsTdsPpm().ToString("F0", CultureInfo.InvariantCulture) <span class="npk-unit">ppm</span></div>
             </div>
-            <div class="metric">
-                <div class="label">@T["recipe.metric.chargeBalance"]</div>
-                <div class="value">@Recipe.Ions.AcidEquivalents.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) <span class="unit">meq/L</span></div>
+            <div class="npk-metric">
+                <div class="npk-label">@T["recipe.metric.chargeBalance"]</div>
+                <div class="npk-value">@Recipe.Ions.AcidEquivalents.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) <span class="npk-unit">meq/L</span></div>
             </div>
-            <div class="metric">
-                <div class="label">@T["recipe.metric.ions"]</div>
-                <div class="value">@Recipe.Ions.Total.ToString("F1", CultureInfo.InvariantCulture) <span class="unit">meq/L</span></div>
+            <div class="npk-metric">
+                <div class="npk-label">@T["recipe.metric.ions"]</div>
+                <div class="npk-value">@Recipe.Ions.Total.ToString("F1", CultureInfo.InvariantCulture) <span class="npk-unit">meq/L</span></div>
             </div>
         </div>
 
-        <div class="chips">
+        <div class="npk-chips">
             @foreach ((string label, double? value) in Ratios())
             {
-                <span class="chip">@label @(value is null ? "—" : Numbers.Show(value.Value))</span>
+                <span class="npk-chip">@label @(value is null ? "—" : Numbers.Show(value.Value))</span>
             }
         </div>
 
-        <div class="table-scroll"><table>
+        <div class="npk-table-scroll"><table>
                 <thead>
                     <tr>
                         <th scope="col">@T["recipe.th.element"]</th>
@@ -342,7 +342,7 @@
         Recipe.Conductivity.MilliSiemensPerCm < 1 ? "F2" : "F1", CultureInfo.InvariantCulture);
 
     private static MarkupString Tank(ConcentrateType tank) =>
-        new(tank == ConcentrateType.None ? "—" : $"<span class=\"tank-mark\">{tank}</span>");
+        new(tank == ConcentrateType.None ? "—" : $"<span class=\"npk-tank-mark\">{tank}</span>");
 
     private string BottleName(StockBottle bottle) =>
         bottle.Salts is [var only] ? T.Format("stock.single", T.Salt(only)) : T["stock.shared"];

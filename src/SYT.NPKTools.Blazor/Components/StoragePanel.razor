@@ -7,12 +7,12 @@
 @inject IJSRuntime Js
 @implements IAsyncDisposable
 
-<section class="card">
+<section class="npk-card">
     <h2>@T["storage.title"]</h2>
 
     @if (StaysOnDevice)
     {
-        <p class="card-note" style="margin-top:0">@T["storage.note"]</p>
+        <p class="npk-card-note" style="margin-top:0">@T["storage.note"]</p>
     }
 
     @*
@@ -20,16 +20,16 @@
         "Upload": nothing is uploaded anywhere, and the note directly above promises exactly that.
         What each one is for is spelled out under "Which one to use" below.
     *@
-    <div class="button-row">
+    <div class="npk-button-row">
         @if (_inAddress)
         {
             <button @onclick="CopyLink">@(_copied ? T["storage.copied"] : T["storage.link"])</button>
         }
-        <a class="download" href="@DataUrl()" download="npktools-recipe.json">@T["storage.download"]</a>
-        <button class="secondary" @onclick="() => _loading = !_loading">@T["storage.open"]</button>
+        <a class="npk-download" href="@DataUrl()" download="npktools-recipe.json">@T["storage.download"]</a>
+        <button class="npk-secondary" @onclick="() => _loading = !_loading">@T["storage.open"]</button>
         @if (_key is not null)
         {
-            <button class="secondary" @onclick="Forget">@T["storage.forget"]</button>
+            <button class="npk-secondary" @onclick="Forget">@T["storage.forget"]</button>
         }
     </div>
 
@@ -42,7 +42,7 @@
 
     @if (_messageKey is { } messageKey)
     {
-        <div class="notice @_messageKind" role="status">
+        <div class="npk-notice npk-@_messageKind" role="status">
             <Icon Kind="@(_messageKind == "error" ? IconKind.Error : IconKind.Info)" />
             <span>@T.Format(messageKey, _messageArgument ?? string.Empty)</span>
         </div>
@@ -59,11 +59,11 @@
                 the bold sat on the subject of a sentence — "<strong>The link</strong> carries…" — and a
                 sentence a translator cannot reorder is a sentence they cannot translate.
             *@
-            <p class="card-note">
+            <p class="npk-card-note">
                 <strong>@T["storage.auto.lead"]</strong> @T["storage.auto.body"]
             </p>
-            <p class="card-note">@T["storage.link.note"]</p>
-            <p class="card-note">@T["storage.file.note"]</p>
+            <p class="npk-card-note">@T["storage.link.note"]</p>
+            <p class="npk-card-note">@T["storage.file.note"]</p>
         </details>
     }
 </section>
