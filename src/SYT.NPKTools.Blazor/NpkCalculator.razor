@@ -19,6 +19,8 @@
     </div>
 }
 
+@{ TargetPreset? preset = Model.ChosenPreset; }
+
 @* Three blocks rather than two columns, so that on a phone the recipe comes straight after the target instead of
    below the water, the salts and everything else. The stylesheet puts the first and the last side by side with it
    where there is room. *@
@@ -26,7 +28,32 @@
 
     <section class="card calc-target">
         <h2>@T["target.title"]</h2>
-        <div class="field-grid" style="--cols:2; margin-bottom:var(--grid-gap)">
+        <div class="field">
+            <label for="preset">@T["target.preset"]</label>
+            <select id="preset" value="@(preset?.Id ?? "")" @onchange="OnPresetChanged">
+                @* Only there while it is true: choosing it would change nothing. *@
+                @if (preset is null)
+                {
+                    <option value="">@T["target.preset.own"]</option>
+                }
+                @foreach (TargetPreset ready in TargetPreset.All)
+                {
+                    <option value="@ready.Id">@T[$"target.preset.{ready.Id}"]</option>
+                }
+            </select>
+        </div>
+        @if (preset is not null)
+        {
+            <p class="card-note">
+                @T[$"target.preset.{preset.Id}.note"]
+                @if (preset.Source is { } source)
+                {
+                    @(" ")
+                    <a href="@source" target="_blank" rel="noopener">@T["target.preset.source"]</a>
+                }
+            </p>
+        }
+        <div class="field-grid" style="--cols:2; margin:var(--grid-gap) 0">
             <div class="field">
                 <label for="liters">@T["target.litres"]</label>
                 <input id="liters" type="number" min="0" step="1" value="@Model.Liters"
@@ -226,6 +253,12 @@
     private Task OnTargetChanged(ChangeEventArgs e)
     {
         Model.TargetText = e.Value?.ToString() ?? string.Empty;
+        return Edited();
+    }
+
+    private Task OnPresetChanged(ChangeEventArgs e)
+    {
+        Model.ChoosePreset(e.Value?.ToString());
         return Edited();
     }
 

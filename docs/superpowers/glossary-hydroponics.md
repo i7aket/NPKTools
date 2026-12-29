@@ -480,6 +480,31 @@ entry in the file I would not ship without a Turkish agronomist reading it.
 | pl | pożywka |
 | tr | besin çözeltisi |
 
+**rock wool** ⚠ — the inert slab tomatoes are grown on. In the interface only as the name of a ready-made target.
+
+| | |
+|---|---|
+| ru | минеральная вата |
+| uk | мінеральна вата |
+| de | Steinwolle |
+| nl | steenwol |
+| es | lana de roca |
+| pl | wełna mineralna |
+| tr | kaya yünü |
+
+**ready-made target** ⚠ — a target somebody else worked out, chosen instead of typed. Not a recipe: the recipe is the
+grams.
+
+| | |
+|---|---|
+| ru | готовая цель |
+| uk | готова ціль |
+| de | fertiges Zielprofil |
+| nl | kant-en-klaar streefprofiel |
+| es | objetivo preparado |
+| pl | gotowy profil |
+| tr | hazır hedef |
+
 **concentrate (stock solution), tanks A and B** — the strong solution made up in advance and diluted
 at feeding. Two tanks because calcium precipitates with sulfate and phosphate. `A` and `B` stay as
 letters.

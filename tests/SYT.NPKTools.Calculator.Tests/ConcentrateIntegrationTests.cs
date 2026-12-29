@@ -14,7 +14,8 @@ public class ConcentrateIntegrationTests
     // The start screen with every calcium source unticked but the grower's own bag, so each recipe holds it.
     private static CalculatorModel WithOwnCalciumNitrate(double? solubility)
     {
-        CalculatorModel model = new();
+        // Macronutrients only: two of the salts for the others have no published solubility either.
+        CalculatorModel model = new() { TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 L=100" };
         model.Selected.ExceptWith(model.Catalogue.Where(f => f.Calcium.Value > 0).Select(f => f.Name.Value));
         model.TryAddCustomSalt(
             new CustomSalt

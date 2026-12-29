@@ -15,6 +15,7 @@ public interface IFertilizerOptimizationService
 {
     /// <summary>
     /// Finds optimization solutions for macro nutrients based on the specified target ppm values.
+    /// Sulfur the target does not name is left open, unlike N, P, K, Ca, Mg and Cl, which are then kept at zero.
     /// </summary>
     /// <param name="target">The target PPM values for macro nutrients.</param>
     /// <param name="cancellationToken">Token used to cancel the search.</param>

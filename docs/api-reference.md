@@ -211,6 +211,11 @@ differ too: none of the figures is a promise for yours. No recipe has been check
 `Mn`, `Zn`, `B`, `Mo`, `Cl`, `Si`, `Se`, `Na`) plus `Liters`. `IPpmTargetParser.Parse` reads
 `"N=150 P=50 K=210 L=100"`; `L` is the reservoir volume. **`Unset`** lists the elements the string or the builder
 did not mention. Their value reads as 0, but `RecipeFinder` leaves them free, where `S=0` means no sulfur at all.
+`FindMacroSolutions` does so for sulfur only.
+
+**`TargetPreset`** — four ready-made targets (`Starter`, `Hoagland`, `Steiner`, `Tomato`, and `All`), each with `Id`,
+`Label`, `Elements` (a string for the parser, without the volume) and `Source`, the address of the publication, null for a
+guideline. [The FAQ](faq.md#where-do-the-ready-made-targets-come-from) has the figures and what is ours in them.
 
 **`WaterProfile`** — built with `WaterProfileBuilder`, and the piece other calculators do not have:
 

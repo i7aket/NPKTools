@@ -27,8 +27,28 @@ foreach (Fertilizer salt in recipe)
 ```
 
 `L=100` in the target string is the reservoir volume in litres. `Solutions` is a list — every entry hits
-the target, and they differ in which salts they use, so the choice between them is about what you have
+the target, sulfur included, and they differ in which salts they use, so the choice between them is about what you have
 and what you would rather spend.
+
+## A ready-made target, from the bags you have
+
+```csharp
+IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder()
+    .CalciumNitrateGreenhouse().PotassiumNitrate().Mkp().MagnesiumSulfate().Sop().Mag()
+    .IronEdta().ManganeseSulfate().ZincSulfate().CopperSulfate().BoricAcid().SodiumMolybdate()
+    .Build();
+
+RecipeResult result = RecipeFinder.Find(new RecipeRequest
+{
+    Target = NpkTools.CreateTargetParser().Parse($"{TargetPreset.Tomato.Elements} L=100"),
+    Fertilizers = shelf,
+});
+
+result.Recipes[0].Status;   // Exact, for each of TargetPreset.All in pure water
+```
+
+Macro and micro are in one recipe. None of the presets names sulfur, and `TargetPreset.Source` is null for the two that
+are a guideline: [the FAQ](faq.md#where-do-the-ready-made-targets-come-from) says why.
 
 ## What the water already supplies comes off the target
 
@@ -101,7 +121,8 @@ foreach (RecipeElement element in recipe.Elements)
 
 Four bags and an iron chelate cannot reach this target. Rather than say "no recipe", the finder spreads the miss:
 nitrogen and phosphorus 8.8 % over, potassium and calcium 8.8 % under, magnesium and iron exact. Sulfur is not in
-the target, so it is left free and listed without a deviation; `S=0` would have kept the magnesium sulfate out.
+the target, so it is left free and listed without a deviation; `S=0` would have kept the magnesium sulfate out,
+and all the magnesium with it.
 
 Pass `Water` and `Acid` in the request instead of calling `AdjustFor` first. And read `recipe.Warnings` before you
 mix: they name what is over a [safety limit](api-reference.md#safety-limits), even in an exact recipe.
@@ -126,17 +147,22 @@ Fertilizer[] shelf =
 ];
 
 IFertilizerOptimizationService optimizer = NpkTools.CreateOptimizationService(shelf);
+PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 L=100");
 Solutions recipes = optimizer.FindMacroSolutions(target);
 ```
 
 **Six salts, and that is not an accident.** The first four — calcium nitrate, potassium nitrate,
-magnesium sulfate and MKP — cannot hit this six-element target at all, and writing this example is how
+magnesium sulfate and MKP — cannot hit this target at all, and writing this example is how
 that was found out. Adding potassium sulfate as the fifth gives one recipe; ammonium nitrate as the sixth
-gives two. By default every element the target names is solved as an *exact* equality, so six numbers need
-about six independent knobs, and four salts whose elements are pairwise tied leave the problem
+gives two. By default every element the target names is solved as an *exact* equality, so five numbers need
+about five independent knobs, and four salts whose elements are pairwise tied leave the problem
 over-constrained rather than short of an ingredient.
 
-If your own shelf "cannot" solve, that is usually why. Two ways out: add a salt that supplies one element
+**Naming sulfur as well leaves no recipe**: with `S=65` in that target even the six salts have no exact mix. Leave it out
+and it comes along with the magnesium and the potassium.
+
+If your own shelf "cannot" solve, that is usually why. Three ways out: use `RecipeFinder`, which gives the closest mix; add
+a salt that supplies one element
 more independently — potassium sulfate is the classic, because it frees potassium from nitrogen — or
 **lower** `RangeFactor` in `SolutionFinderSettings` below its default of 1, which turns the equalities
 into ranges. Note the direction: 1 is the tightest it goes, and a value above 1 is rejected.

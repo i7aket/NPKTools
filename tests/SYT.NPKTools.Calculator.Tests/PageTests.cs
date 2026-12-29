@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 using NSubstitute;
 using SYT.NPKTools.Blazor;
 using SYT.NPKTools.Blazor.Localisation;
+using SYT.NPKTools.Nutrients;
 using Xunit;
 
 namespace SYT.NPKTools.Calculator.Tests;
@@ -22,6 +23,8 @@ public partial class PageTests
     /// <summary>Four bags: calcium and potassium nitrate, monopotassium phosphate, magnesium sulfate.</summary>
     private static readonly string[] FourBags =
         ["calcium-nitrate-greenhouse", "potassium-nitrate", "monopotassium-phosphate", "magnesium-sulfate"];
+
+    private const string MacroOnly = "N=150 P=50 K=210 Ca=160 Mg=50 L=100";
 
     private const string Everything =
         "N=150 P=50 K=210 Ca=160 Mg=50 Fe=2 Cu=0.05 Mn=0.5 Zn=0.05 B=0.5 Mo=0.05";
@@ -116,10 +119,48 @@ public partial class PageTests
     [Trait("Category", "Unit")]
     public async Task FourBags_GiveTheNearestRecipeAndNameTheFifthBag()
     {
-        string recipe = Recipes(await Render(shelf: FourBags));
+        string recipe = Recipes(await Render(MacroOnly, FourBags));
 
         recipe.Should().Contain("largest miss 8.8%")
             .And.Contain("Add one bag: Potassium Sulfate (SOP). With it this target is met exactly.");
+    }
+
+    /// <summary>
+    /// A ready-made target says where its figures are from, and one without a source we have read says so.
+    /// </summary>
+    /// <param name="id">The preset.</param>
+    /// <param name="note">What the note must own up to.</param>
+    /// <param name="source">The start of the link, or null when there must be none.</param>
+    [Theory]
+    [InlineData("Starter", "not a published formula", null)]
+    [InlineData("Hoagland", "1950, page 31", "https://archive.org/details/watercultureme3450hoag")]
+    [InlineData("Steiner", "We have not checked them against his paper", null)]
+    [InlineData("Tomato", "Eurofins manual, page 56", "https://cdnmedia.eurofins.com/")]
+    [Trait("Category", "Unit")]
+    public async Task AReadyMadeTarget_SaysWhereItIsFrom(string id, string note, string? source)
+    {
+        string html = await Render($"{TargetPreset.All.Single(p => p.Id == id).Elements} L=100");
+        string card = html[..html.IndexOf("id=\"liters\"", StringComparison.Ordinal)];
+
+        card.Should().MatchRegex($"<option value=\"{id}\" selected").And.Contain(note).And.NotContain("Your own");
+        if (source is null)
+        {
+            card.Should().NotContain("<a ");
+        }
+        else
+        {
+            card.Should().Contain($"<a href=\"{source}");
+        }
+    }
+
+    /// <summary>Figures of the grower's own do not pass for somebody else's formula.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task ATargetOfYourOwn_IsNotCalledReadyMade()
+    {
+        string html = await Render(MacroOnly);
+
+        html.Should().MatchRegex("id=\"preset\"[^>]*><option value(=\"\")?( selected)?>Your own").And.NotContain("published formula");
     }
 
     /// <summary>A shelf that meets the target needs no advice.</summary>
@@ -172,8 +213,8 @@ public partial class PageTests
     [Trait("Category", "Unit")]
     public async Task MissingNutrients_AreNamed()
     {
-        Recipes(await Render()).Should().Contain("Not in this solution at all: Fe, Mn, Zn, Cu, B, Mo.");
-        Recipes(await Render($"{Everything} L=100")).Should().NotContain("Not in this solution at all");
+        Recipes(await Render(MacroOnly)).Should().Contain("Not in this solution at all: Fe, Mn, Zn, Cu, B, Mo.");
+        Recipes(await Render()).Should().NotContain("Not in this solution at all");
     }
 
     /// <summary>
@@ -255,7 +296,7 @@ public partial class PageTests
     [Trait("Category", "Unit")]
     public async Task Salts_AreNamedInTheLanguageOfThePage()
     {
-        string recipe = Recipes(await Render(shelf: FourBags, language: "ru"));
+        string recipe = Recipes(await Render(MacroOnly, FourBags, "ru"));
 
         recipe.Should().Contain("Добавьте один мешок: Сульфат калия.").And.Contain("Калиевая селитра").And.Contain("KNO₃");
     }
@@ -279,7 +320,8 @@ public partial class PageTests
         string page =
             await Render($"{Everything} L=1", language: language) +
             await Render("N=150 P=50 K=210 Ca=160 Mg=50 Fe=2 B=10 L=100", FourBags, language) +
-            await Render("Fe=2 L=100", FourBags, language);
+            await Render("Fe=2 L=100", FourBags, language) +
+            string.Concat(await Task.WhenAll(TargetPreset.All.Select(p => Render($"{p.Elements} L=100", language: language))));
 
         page.Should().NotMatchRegex(@"\{\d\}").And.NotMatchRegex(@">\s*(target|recipe|recipes|stock|salt|error)\.[a-z]+[\w.-]*\s*<");
     }

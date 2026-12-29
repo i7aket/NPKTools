@@ -96,8 +96,8 @@ public class AddNpkToolsTests
             .FindMacroSolutions(new PpmTargetBuilder().AddN(150).AddP(50).AddK(200).Build());
 
         Assert.Empty(solutions);
-        // 18 macro bundles, solved once honouring the sulfur target and once ignoring it.
-        Assert.Equal(36, custom.CallCount);
+        // 18 macro bundles, each solved once.
+        Assert.Equal(18, custom.CallCount);
     }
 
     [Fact]

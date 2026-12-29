@@ -5,8 +5,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-preview.5] - 2026-12-29
+
+**A new search.** `RecipeFinder` works out macro and micro together, says how close it comes and keeps to safety limits,
+and the calculator is built on it. Coming from preview.4, read the entries marked **Breaking** first: some salts have new
+names, `FindMacroSolutions` returns fewer recipes, and the EC of a finished solution reads 11% lower.
+
+### Known issues
+
+- **No recipe from this library has been mixed and measured.** The EC is compared with published solutions only: take it as
+  give or take 10%, and do not add salt to reach it.
+- **The older search, `FindMacroSolutions`, still picks urea**, because it weighs the least and has no limits. Use
+  `RecipeFinder`, or leave urea out of the collection you pass.
+
 ### Added
 
+- **Ready-made targets**: general purpose, Hoagland's solution 1, Steiner, and tomato on rock wool. Choose one above the
+  target in the calculator, or take it from `TargetPreset`. Each comes out exactly from the salts ticked at the start in
+  pure water, and says where it is from: Hoagland and tomato have a source, the other two are a guideline and say so.
 - Real bags in the catalogue: greenhouse calcium nitrate (14.4% nitrate and 1.1% ammonium nitrogen, 19% Ca),
   phosphoric acid at 75% and 85%, Fe-DTPA 11.6% and Fe-EDDHA 6%. `FertilizerCollectionBuilder.All()` returns the
   whole catalogue, 39 salts. The preset bundles still search the same 34.
@@ -30,7 +46,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   an acidified reservoir.
 - `ConductivityEstimate.FinishedSolutionFactor`, see below.
 - `PpmTarget.Unset` tells an element the target does not mention from one it wants at zero. The parser, the builder
-  and `AdjustFor` keep it. The previous search, `FindMacroSolutions`, reads both as zero, as before.
+  and `AdjustFor` keep it.
 
 - The calculator has a new recipe card, and the answer comes first: one recipe, "Exact" or "Approximate: largest miss
   8.8%", and the others behind a button. On a phone the recipe stands above the list of salts.
@@ -53,6 +69,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **Breaking: every recipe from `FindMacroSolutions` meets the sulfur target.** The search ran a second time without it and
+  mixed those recipes in with the exact ones, up to 92% off. Now a target that names sulfur is met on sulfur too, so there
+  are fewer recipes, and with a few salts of your own often none: leave sulfur out of the target, or use `RecipeFinder`. A
+  target that does not name sulfur leaves it open. One that says `S=0` gets no sulfur, and often no
+  recipe; it used to get some.
+- The calculator opens with micronutrients in the target. The first recipe had no iron, manganese, zinc, copper, boron or
+  molybdenum, and said so. A setup you saved keeps its target, so if yours has none, choose a ready-made one.
+- The README starts with `RecipeFinder`.
 - The calculator's interface moved from `web/` to a Razor class library, `src/SYT.NPKTools.Blazor`, and the site is a
   shell around it. Saved setups and links open as before. The library is not
   published yet.
