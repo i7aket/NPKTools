@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
@@ -279,6 +280,51 @@ public class DocumentedExamplesTests
 
         Recipes(6, NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100"))
             .Should().BeEmpty(because: "the sixth figure asks for more than six bags can balance");
+    }
+
+    /// <summary>
+    /// The shelf of six salts in the README, which has more than one recipe only while sulfur is left out.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheReadmeOwnShelf()
+    {
+        IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder()
+            .CalciumNitrateGreenhouse().PotassiumNitrate().MagnesiumSulfate().Mkp().Sop().Mag()
+            .Build();
+        IPpmTargetParser parser = NpkTools.CreateTargetParser();
+        IFertilizerOptimizationService service = NpkTools.CreateOptimizationService(shelf);
+
+        service.FindMacroSolutions(parser.Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100")).Should().HaveCount(2);
+        service.FindMacroSolutions(parser.Parse("N=150 P=50 K=200 Ca=100 Mg=50 S=60 L=100")).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The table in the README of which salt brought what.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheReadmeBreakdown()
+    {
+        PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100");
+        Solution mix = NpkTools.CreateOptimizationService().FindMacroSolutions(target)[0];
+
+        mix.Breakdown(NpkTools.CreatePpmCalculator()).ToDictionary(
+            part => part.Fertilizer.CatalogueId!,
+            part => string.Join(' ', new[]
+            {
+                part.Fertilizer.Weight.Value, part.Contribution.Nitrogen.Value, part.Contribution.Phosphorus.Value,
+                part.Contribution.Potassium.Value, part.Contribution.Calcium.Value, part.Contribution.Magnesium.Value,
+                part.Contribution.Sulfur.Value,
+            }.Select(value => value.ToString("F1", CultureInfo.InvariantCulture)))).Should().Equal(
+            new Dictionary<string, string>
+            {
+                ["calcium-nitrate-pure"] = "58.9 69.9 0.0 0.0 100.0 0.0 0.0",
+                ["potassium-nitrate"] = "35.4 49.0 0.0 136.9 0.0 0.0 0.0",
+                ["magnesium-sulfate"] = "23.4 0.0 0.0 0.0 0.0 23.0 30.4",
+                ["monopotassium-phosphate"] = "22.0 0.0 50.0 63.1 0.0 0.0 0.0",
+                ["magnesium-nitrate"] = "28.4 31.1 0.0 0.0 0.0 27.0 0.0",
+            });
     }
 
     /// <summary>

@@ -11,7 +11,7 @@ namespace SYT.NPKTools.Optimization;
 /// <para>
 /// Fertilizer optimization problems are small. A macronutrient bundle produces at most 16 variables
 /// (one per candidate fertilizer) and 7 range constraints (one per constrained element), and a full
-/// preset search solves 40 such problems. A dense tableau is the right data structure at that size;
+/// preset search solves 22 such problems. A dense tableau is the right data structure at that size;
 /// the sparse, scaled machinery of a production solver buys nothing here.
 /// </para>
 /// <para>

@@ -187,7 +187,8 @@ foreach (FertilizerContribution part in mix.Breakdown(calculator))
 }
 ```
 
-This answers what a bare recipe cannot — which salt is responsible for the sulfur you did not ask for:
+This answers what a bare recipe cannot — which salt is responsible for the sulfur you did not ask for. Here is the first
+recipe for the target above with `S=60` left out, `N=150 P=50 K=200 Ca=100 Mg=50 L=100`:
 
 ```
 salt                                     g      N      P      K     Ca     Mg      S
@@ -397,15 +398,20 @@ solution is.
 
 ## Use the salts you already have
 
-The preset catalogue offers eighteen macro bundles and therefore a dozen recipes to compare. Someone
+The preset catalogue offers eighteen macro bundles and therefore several recipes to compare. Someone
 working from their own shelf used to get one, because one list of salts is one bundle. Now the bundles
 are generated:
 
 ```csharp
-Fertilizer[] shelf = [calciumNitrate, potassiumNitrate, magnesiumSulfate, mkp, sop, mag];
+IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder()
+    .CalciumNitrateGreenhouse().PotassiumNitrate().MagnesiumSulfate().Mkp().Sop().Mag()
+    .Build();
+
+// No sulfur in this target: with S=60 these six salts have no exact mix, and the list is empty.
+PpmTarget target = parser.Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100");
 
 IFertilizerOptimizationService service = NpkTools.CreateOptimizationService(shelf);
-Solutions recipes = service.FindMacroSolutions(target);   // several, not one
+Solutions recipes = service.FindMacroSolutions(target);   // two, not one
 ```
 
 The first bundle holds everything on the shelf; each of the others leaves out one salt. That is the
