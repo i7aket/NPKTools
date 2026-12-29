@@ -8,16 +8,16 @@
     useful — what matters for a chelate is which agent holds the metal, not which atoms are present.
 *@
 
-<div class="segmented" role="group" aria-label="@T["salt.form.aria"]">
-    <button type="button" class="@(_byFormula ? "on" : null)" @onclick="() => _byFormula = true">
+<div class="npk-segmented" role="group" aria-label="@T["salt.form.aria"]">
+    <button type="button" aria-pressed="@(_byFormula ? "true" : "false")" @onclick="() => _byFormula = true">
         @T["salt.form.byFormula"]
     </button>
-    <button type="button" class="@(_byFormula ? null : "on")" @onclick="() => _byFormula = false">
+    <button type="button" aria-pressed="@(_byFormula ? "false" : "true")" @onclick="() => _byFormula = false">
         @T["salt.form.byPercentages"]
     </button>
 </div>
 
-<div class="field">
+<div class="npk-field">
     <label for="@Id-cs-name">@T["salt.form.name"]</label>
     <input id="@Id-cs-name" type="text" value="@_name"
            @onchange="e => _name = e.Value?.ToString() ?? string.Empty" />
@@ -25,7 +25,7 @@
 
 @if (_byFormula)
 {
-    <div class="field" style="margin-top:var(--grid-gap)">
+    <div class="npk-field" style="margin-top:var(--npk-gap)">
         <label for="@Id-cs-formula">@T["salt.form.formula"]</label>
         <input id="@Id-cs-formula" type="text" value="@_formula" placeholder="KNO3, Ca(NO3)2*4H2O"
                @onchange="OnFormulaChanged" />
@@ -33,7 +33,7 @@
 
     @if (_parsed is { } parsed)
     {
-        <p class="card-note">
+        <p class="npk-card-note">
             @T.Format(
                 "salt.form.molarMass",
                 parsed.MolarMass.ToString("F2", CultureInfo.InvariantCulture),
@@ -42,7 +42,7 @@
 
         @if (FormulaComposition.LooksChelated(parsed))
         {
-            <div class="notice warn" role="status">
+            <div class="npk-notice npk-warn" role="status">
                 <Icon Kind="IconKind.Warning" />
                 <span>
                     <strong>@T["salt.form.chelate.lead"]</strong>
@@ -54,10 +54,10 @@
 }
 else
 {
-    <div class="field-grid" style="margin-top:var(--grid-gap); --cols:3">
+    <div class="npk-field-grid" style="margin-top:var(--npk-gap); --npk-cols:3">
         @foreach (string form in CustomSalt.Forms)
         {
-            <div class="field">
+            <div class="npk-field">
                 <label for="@Id-cs-@form">@form</label>
                 <input id="@Id-cs-@form" type="number" min="0" step="0.01"
                        value="@Numbers.Field(_percentages.GetValueOrDefault(form))"
@@ -65,18 +65,18 @@ else
             </div>
         }
     </div>
-    <p class="card-note">@T["salt.form.percentages.note"]</p>
+    <p class="npk-card-note">@T["salt.form.percentages.note"]</p>
 }
 
-<div class="field-grid" style="margin-top:var(--grid-gap); --cols:2">
-    <div class="field">
+<div class="npk-field-grid" style="margin-top:var(--npk-gap); --npk-cols:2">
+    <div class="npk-field">
         <label for="@Id-cs-tank">@T["salt.form.tank"]</label>
         <select id="@Id-cs-tank" value="@_tank" @onchange="OnTankChanged">
             <option value="@ConcentrateType.A">@T["salt.form.tank.a"]</option>
             <option value="@ConcentrateType.B">@T["salt.form.tank.b"]</option>
         </select>
     </div>
-    <div class="field">
+    <div class="npk-field">
         <label for="@Id-cs-sol">@T["salt.form.solubility"]</label>
         <input id="@Id-cs-sol" type="number" min="0" step="1" value="@Numbers.Field(_solubility)"
                @onchange="OnSolubilityChanged" />
@@ -85,15 +85,15 @@ else
 
 @if (_problem is { } problem)
 {
-    <div class="notice error" role="alert">
+    <div class="npk-notice npk-error" role="alert">
         <Icon Kind="IconKind.Error" />
         <span>@T.Format(problem.Key, [.. problem.Values])</span>
     </div>
 }
 
-<div class="button-row">
+<div class="npk-button-row">
     <button @onclick="Save">@T["salts.add"]</button>
-    <button class="secondary" @onclick="() => Cancelled.InvokeAsync()">@T["salt.form.cancel"]</button>
+    <button class="npk-secondary" @onclick="() => Cancelled.InvokeAsync()">@T["salt.form.cancel"]</button>
 </div>
 
 @code {

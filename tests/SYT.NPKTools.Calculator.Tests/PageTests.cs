@@ -192,7 +192,7 @@ public partial class PageTests
         string html = await Render();
 
         html.IndexOf("-t-N\"", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("<article", StringComparison.Ordinal));
-        html.IndexOf("<article", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("class=\"salt-list\"", StringComparison.Ordinal));
+        html.IndexOf("<article", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("class=\"npk-salt-list\"", StringComparison.Ordinal));
     }
 
     /// <summary>The nitrogen by form, and the EC with the margin it is known to.</summary>

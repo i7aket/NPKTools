@@ -12,13 +12,13 @@
    somebody editing a link has to know before they start that it is not being saved over their own. *@
 @if (Model.IsSharedLink)
 {
-    <div class="notice info shared-link" role="status">
+    <div class="npk-notice npk-info npk-shared-link" role="status">
         <Icon Kind="IconKind.Info" />
         <div>
             <span>@T["storage.shared.note"]</span>
-            <div class="button-row">
+            <div class="npk-button-row">
                 <button @onclick="() => _storage!.Keep()">@T["storage.shared.keep"]</button>
-                <button class="secondary" @onclick="() => _storage!.OpenOwn()">@T["storage.shared.own"]</button>
+                <button class="npk-secondary" @onclick="() => _storage!.OpenOwn()">@T["storage.shared.own"]</button>
             </div>
         </div>
     </div>
@@ -29,11 +29,11 @@
 @* Three blocks rather than two columns, so that on a phone the recipe comes straight after the target instead of
    below the water, the salts and everything else. The stylesheet puts the first and the last side by side with it
    where there is room. *@
-<div class="calculator">
+<div class="npk-calculator">
 
-    <section class="card calc-target">
+    <section class="npk-card npk-calc-target">
         <h2>@T["target.title"]</h2>
-        <div class="field">
+        <div class="npk-field">
             <label for="@_id-preset">@T["target.preset"]</label>
             <select id="@_id-preset" value="@(preset?.Id ?? "")" @onchange="OnPresetChanged">
                 @* Only there while it is true: choosing it would change nothing. *@
@@ -49,7 +49,7 @@
         </div>
         @if (preset is not null)
         {
-            <p class="card-note">
+            <p class="npk-card-note">
                 @T[$"target.preset.{preset.Id}.note"]
                 @if (preset.Source is { } source)
                 {
@@ -58,13 +58,13 @@
                 }
             </p>
         }
-        <div class="field-grid" style="--cols:2; margin:var(--grid-gap) 0">
-            <div class="field">
+        <div class="npk-field-grid" style="--npk-cols:2; margin:var(--npk-gap) 0">
+            <div class="npk-field">
                 <label for="@_id-liters">@T["target.litres"]</label>
                 <input id="@_id-liters" type="number" min="0" step="1" value="@Numbers.Field(Model.Liters)"
                        @onchange="OnLitersChanged" />
             </div>
-            <div class="field">
+            <div class="npk-field">
                 <label for="@_id-scales">@T["target.scales"]</label>
                 <select id="@_id-scales" value="@Number(Model.ScaleGrams)" @onchange="OnScalesChanged">
                     @foreach (double step in CalculatorModel.ScaleSteps)
@@ -77,35 +77,35 @@
         <ElementGrid Elements="ElementGroups.Macro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
                      Prefix="@($"{_id}-t")" Step="1" Columns="3" Changed="OnElementChanged" />
 
-        <details class="extra" open="@AnyMicro">
+        <details class="npk-extra" open="@AnyMicro">
             <summary>@T["target.micro.title"]</summary>
             <ElementGrid Elements="ElementGroups.Micro" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
                          Prefix="@($"{_id}-t")" Step="0.01" Columns="4" Changed="OnElementChanged" />
-            <div class="group-divider">@T["target.counterIons"]</div>
-            <p class="card-note" style="margin-top:0">
+            <div class="npk-group-divider">@T["target.counterIons"]</div>
+            <p class="npk-card-note" style="margin-top:0">
                 @T["target.counterIons.note"]
             </p>
             <ElementGrid Elements="ElementGroups.CounterIons" Value="e => Model.TargetFields[e]" Placeholder="@T["recipe.auto"]"
                          Prefix="@($"{_id}-t")" Step="0.1" Columns="2" Changed="OnElementChanged" />
         </details>
-        <p class="card-note">@T["target.blank.note"]</p>
+        <p class="npk-card-note">@T["target.blank.note"]</p>
 
-        <details class="extra">
+        <details class="npk-extra">
             <summary>@T["target.asString"]</summary>
-            <input class="target-input" type="text" value="@Model.TargetText"
+            <input class="npk-target-input" type="text" value="@Model.TargetText"
                    @onchange="OnTargetChanged" aria-label="@T["target.asString.aria"]" />
             @* One key, not three fragments around a <code> element: word order differs across
                the eight languages, and the code styling is not worth making a sentence
                untranslatable. *@
-            <p class="card-note">@T["target.asString.note"]</p>
+            <p class="npk-card-note">@T["target.asString.note"]</p>
         </details>
     </section>
 
     @* ------------------------------------------------------------------ results *@
-    <div class="calc-results">
+    <div class="npk-calc-results">
         @if (Model.ErrorKey is { } errorKey)
         {
-            <div class="notice error" role="alert">
+            <div class="npk-notice npk-error" role="alert">
                 <Icon Kind="IconKind.Error" />
                 <span>
                     <strong>@T["target.cannotSolve"]</strong>
@@ -117,12 +117,12 @@
         }
         else if (Model.NothingToAdd)
         {
-            <div class="card empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
+            <div class="npk-card npk-empty" role="status">@T["recipes.empty.nothingToAdd"]</div>
             <LimitNotices Warnings="Model.WaterWarnings" />
         }
         else if (Model.Recipes.Count == 0)
         {
-            <div class="card empty">@T["recipes.empty.noRun"]</div>
+            <div class="npk-card npk-empty">@T["recipes.empty.noRun"]</div>
         }
         else
         {
@@ -130,14 +130,14 @@
                         Title="@T.Format("recipe.title", Numbers.Show(Model.Recipes[0].Mix.WaterLiters))">
                 @if (Model.UncoveredElements.Count > 0)
                 {
-                    <div class="notice warn" role="status">
+                    <div class="npk-notice npk-warn" role="status">
                         <Icon Kind="IconKind.Warning" />
                         <span>@T.Format("recipe.unsupplied", string.Join(", ", Model.UncoveredElements))</span>
                     </div>
                 }
                 @if (Model.OutOfReach.Count > 0)
                 {
-                    <div class="notice warn" role="status">
+                    <div class="npk-notice npk-warn" role="status">
                         <Icon Kind="IconKind.Warning" />
                         <span>@T.Format("recipe.outOfReach", string.Join(", ", Model.OutOfReach))</span>
                     </div>
@@ -145,11 +145,11 @@
                 @AdviceNotice
             </RecipeCard>
 
-            <div class="button-row results-actions">
-                <button class="secondary" @onclick="Print">@T["recipe.print"]</button>
+            <div class="npk-button-row npk-results-actions">
+                <button class="npk-secondary" @onclick="Print">@T["recipe.print"]</button>
                 @if (Model.Recipes.Count > 1)
                 {
-                    <button class="secondary" aria-expanded="@(_others ? "true" : "false")" @onclick="() => _others = !_others">
+                    <button class="npk-secondary" aria-expanded="@(_others ? "true" : "false")" @onclick="() => _others = !_others">
                         @(_others ? T["recipes.other.hide"] : T.Plural("recipes.other", Model.Recipes.Count - 1))
                     </button>
                 }
@@ -166,7 +166,7 @@
         }
     </div>
 
-    <div class="calc-rest stack">
+    <div class="npk-calc-rest npk-stack">
 
         @if (Shows(CalculatorSections.Water) || Model.Mode != WaterInputMode.Osmosis)
         {
@@ -182,19 +182,19 @@
 
         @if (Shows(CalculatorSections.Concentrate))
         {
-            <section class="card">
+            <section class="npk-card">
                 <h2>@T["concentrate.title"]</h2>
-                <div class="field">
+                <div class="npk-field">
                     <label for="@_id-conc">@T["concentrate.litres"]</label>
                     <input id="@_id-conc" type="number" min="0" step="0.1" value="@Numbers.Field(Model.ConcentrateLiters)"
                            @onchange="OnConcentrateChanged" />
                 </div>
-                <p class="card-note">
+                <p class="npk-card-note">
                     @T["concentrate.note"]
                 </p>
                 @if (Model.Liters > 0 && Model.ConcentrateTooLarge)
                 {
-                    <div class="notice warn" role="status">
+                    <div class="npk-notice npk-warn" role="status">
                         <Icon Kind="IconKind.Warning" />
                         <span>
                             @T.Format(
@@ -301,7 +301,7 @@
     private RenderFragment AdviceNotice => @<text>
         @if (Model.Advice is { } advice)
         {
-            <div class="notice advice" role="status">
+            <div class="npk-notice npk-advice" role="status">
                 <Icon Kind="IconKind.Info" />
                 <span>@T.Format(advice.MakesExact ? "recipe.advice.exact" : "recipe.advice.closer", T.Salt(advice.Salt))</span>
             </div>

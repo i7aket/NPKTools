@@ -45,7 +45,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
     private static IElement Field(IRenderedComponent<IComponent> page, string name) => page.Find($"[id$='-{name}']");
 
     private static string Titles(IRenderedComponent<IComponent> page) =>
-        string.Join('|', page.FindAll(".card > h2").Select(h => h.TextContent));
+        string.Join('|', page.FindAll(".npk-card > h2").Select(h => h.TextContent));
 
     private BunitJSModuleInterop Browser(string key = "mine", CalculatorState? remembered = null)
     {
@@ -98,7 +98,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
         Field(first, "liters").Change("37");
         Field(first, "t-N").Change("111");
-        first.FindAll(".salt-row input")[0].Change(true);
+        first.FindAll(".npk-salt-row input")[0].Change(true);
         first.Render(p => p.Add(c => c.Language, "ru"));
 
         first.Markup.Should().Contain("Рецепт на 37").And.NotContain("Recipe for");
@@ -140,9 +140,9 @@ public sealed partial class NpkCalculatorTests : BunitContext
     // The form for a salt of one's own, by percentages, which has the most fields.
     private static void OpenSaltForms(IRenderedComponent<IComponent> page)
     {
-        for (int i = 0; i < page.FindAll(".salt-list").Count; i++)
+        for (int i = 0; i < page.FindAll(".npk-salt-list").Count; i++)
         {
-            page.FindAll(".salt-list")[i].ParentElement!.QuerySelectorAll(".button-row button")[2].Click();
+            page.FindAll(".npk-salt-list")[i].ParentElement!.QuerySelectorAll(".npk-button-row button")[2].Click();
         }
 
         for (int i = 0; i < page.FindAll("[id$='-cs-name']").Count; i++)
@@ -177,7 +177,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
                 }.With(State(setup + "&c=0.5"))));
 
             // A formula first, for the molar mass and the breakdown, then the percentages.
-            page.FindAll(".salt-list")[0].ParentElement!.QuerySelectorAll(".button-row button")[2].Click();
+            page.FindAll(".npk-salt-list")[0].ParentElement!.QuerySelectorAll(".npk-button-row button")[2].Click();
             Field(page, "cs-formula").Change("Ca(NO3)2*4H2O");
             Field(page, "cs-sol").Change("12.5");
             string byFormula = page.Markup;
@@ -216,7 +216,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
         JSInterop.Invocations.Should().BeEmpty();
         navigation.Uri.Should().Be(address);
         page.Markup.Should().Contain("Recipe for 37 L");
-        page.FindAll(".button-row button, .button-row a").Select(b => b.TextContent.Trim())
+        page.FindAll(".npk-button-row button, .npk-button-row a").Select(b => b.TextContent.Trim())
             .Should().Contain(["Download", "Open"]).And.NotContain(["Link", "Forget"]);
         page.Markup.Should().NotContain("This browser remembers").And.NotContain("Everything stays on this device");
     }
@@ -380,17 +380,17 @@ public sealed partial class NpkCalculatorTests : BunitContext
             .Add(c => c.Language, "en").Add(c => c.StorageKey, "mine").Add(c => c.SyncUrl, true).Add(c => c.StateChanged, told.Add));
 
         Field(page, "liters").GetAttribute("value").Should().Be("42");
-        page.FindAll(".shared-link").Should().HaveCount(1);
+        page.FindAll(".npk-shared-link").Should().HaveCount(1);
         script.VerifyNotInvoke("save");
         told.Should().BeEmpty(because: "following a link is not an edit, and a page that saves would lose its own");
 
-        page.FindAll(".shared-link button")[1].Click();
+        page.FindAll(".npk-shared-link button")[1].Click();
         Field(page, "liters").GetAttribute("value").Should().Be("70");
-        page.FindAll(".shared-link").Should().BeEmpty();
+        page.FindAll(".npk-shared-link").Should().BeEmpty();
         told.Should().ContainSingle().Which.Target.Should().Be("N=150 L=70");
         int saved = script.Invocations["save"].Count;
 
-        page.FindAll(".button-row button").Single(b => b.TextContent == "Forget").Click();
+        page.FindAll(".npk-button-row button").Single(b => b.TextContent == "Forget").Click();
         script.VerifyInvoke("clear").Arguments.Should().Equal("mine");
         script.Invocations["save"].Should().HaveCount(saved);
         told.Should().ContainSingle();
@@ -433,7 +433,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
         Field(page, "liters").Change("37");
         Field(page, "t-N").Change("111");
-        page.FindAll(".salt-row input")[0].Change(true);
+        page.FindAll(".npk-salt-row input")[0].Change(true);
         told.Should().HaveCount(3);
 
         IRenderedComponent<NpkCalculator> again = Render<NpkCalculator>(p => p.Add(c => c.InitialState, told[^1]));
@@ -543,9 +543,9 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
         Titles(all).Should().Contain("Source water").And.Contain("Concentrate");
         Titles(bare).Should().Be(Titles(all).Replace("Source water|", "").Replace("Concentrate|", ""));
-        all.Find(".recipe").TextContent.Should().Contain("Concentrate");
-        bare.Find(".recipe").TextContent.Should().NotContain("Concentrate");
-        bare.Find(".weigh").InnerHtml.Should().Be(all.Find(".weigh").InnerHtml);
+        all.Find(".npk-recipe").TextContent.Should().Contain("Concentrate");
+        bare.Find(".npk-recipe").TextContent.Should().NotContain("Concentrate");
+        bare.Find(".npk-weigh").InnerHtml.Should().Be(all.Find(".npk-weigh").InnerHtml);
         bare.FindAll(".npk.wide").Should().HaveCount(1);
     }
 

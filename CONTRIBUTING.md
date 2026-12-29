@@ -100,6 +100,10 @@ translated:
 - **Counts go through `Translations.Plural`**, never string concatenation. Russian, Ukrainian and
   Polish take three forms, and Polish disagrees with Russian about 21.
 
+**Styles are in two files.** `npktools.css` in the library goes to other people's pages: every rule is under `.npk`, every
+class and variable starts with `npk`, colours come in pairs through `light-dark()`, and width is asked with `@container`,
+never `@media`. `StylesheetTests` fails otherwise. What belongs to the site — the header, `body` — is in its own `app.css`.
+
 Terminology comes from [`docs/superpowers/glossary-hydroponics.md`](docs/superpowers/glossary-hydroponics.md),
 which was checked term by term against extension services, fertilizer registration certificates and
 labelling law — and which also records what could **not** be verified. Do not translate a new string

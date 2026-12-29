@@ -9,17 +9,17 @@
 
 @if (Model.Alkalinity > 0)
 {
-    <section class="card">
+    <section class="npk-card">
         <h2>@T["acid.title"]</h2>
 
-        <label class="salt-row" style="padding-left:0">
+        <label class="npk-salt-row" style="padding-left:0">
             <input type="checkbox" checked="@Model.AcidEnabled" @onchange="OnEnabledChanged" />
             <span>@T.Format("acid.enable", Model.Alkalinity.ToString("F2", CultureInfo.InvariantCulture))</span>
         </label>
 
         @if (Model.AcidEnabled)
         {
-            <div class="field" style="margin-top:var(--grid-gap)">
+            <div class="npk-field" style="margin-top:var(--npk-gap)">
                 <label for="@Id-acid">@T["acid.acid"]</label>
                 <select id="@Id-acid" value="@(Model.AcidId ?? string.Empty)" @onchange="OnAcidChanged">
                     <option value="">@T["acid.choose"]</option>
@@ -32,26 +32,26 @@
 
             @if (Model.ChosenAcid is not { } chosen)
             {
-                <div class="notice info" role="status">
+                <div class="npk-notice npk-info" role="status">
                     <Icon Kind="IconKind.Info" />
                     <span>@T["acid.unchosen"]</span>
                 </div>
             }
             else if (CalculatorModel.EuLimitPercent(chosen) is { } limit)
             {
-                <div class="notice warn" role="status">
+                <div class="npk-notice npk-warn" role="status">
                     <Icon Kind="IconKind.Warning" />
                     <span>@T.Format("acid.euLimit", limit.ToString("0", CultureInfo.InvariantCulture))</span>
                 </div>
             }
 
-            <div class="field-grid" style="margin-top:var(--grid-gap)">
-                <div class="field">
+            <div class="npk-field-grid" style="margin-top:var(--npk-gap)">
+                <div class="npk-field">
                     <label for="@Id-ph-water">@T["acid.waterPh"]</label>
                     <input id="@Id-ph-water" type="number" min="0" max="14" step="0.1"
                            value="@Numbers.Field(Model.WaterPh)" @onchange="OnWaterPhChanged" />
                 </div>
-                <div class="field">
+                <div class="npk-field">
                     <label for="@Id-ph-target">@T["acid.targetPh"]</label>
                     <input id="@Id-ph-target" type="number" min="0" max="14" step="0.1"
                            value="@Numbers.Field(Model.TargetPh)" @onchange="OnTargetPhChanged" />
@@ -60,29 +60,29 @@
 
             @if (Model.Acid is { } plan)
             {
-                <div class="metrics" style="margin-top:8px">
-                    <div class="metric">
-                        <div class="label">@T["acid.metric.volume"]</div>
-                        <div class="value">@plan.Millilitres.ToString("F1", CultureInfo.InvariantCulture) <span class="unit">mL</span></div>
+                <div class="npk-metrics" style="margin-top:8px">
+                    <div class="npk-metric">
+                        <div class="npk-label">@T["acid.metric.volume"]</div>
+                        <div class="npk-value">@plan.Millilitres.ToString("F1", CultureInfo.InvariantCulture) <span class="npk-unit">mL</span></div>
                     </div>
-                    <div class="metric">
-                        <div class="label">@T["acid.metric.strength"]</div>
-                        <div class="value">@plan.MilliequivalentsPerLitre.ToString("F2", CultureInfo.InvariantCulture) <span class="unit">meq/L</span></div>
+                    <div class="npk-metric">
+                        <div class="npk-label">@T["acid.metric.strength"]</div>
+                        <div class="npk-value">@plan.MilliequivalentsPerLitre.ToString("F2", CultureInfo.InvariantCulture) <span class="npk-unit">meq/L</span></div>
                     </div>
-                    <div class="metric">
-                        <div class="label">@T.Format("acid.metric.adds", plan.NutrientSymbol)</div>
-                        <div class="value">@plan.NutrientPpm.ToString("F0", CultureInfo.InvariantCulture) <span class="unit">ppm</span></div>
+                    <div class="npk-metric">
+                        <div class="npk-label">@T.Format("acid.metric.adds", plan.NutrientSymbol)</div>
+                        <div class="npk-value">@plan.NutrientPpm.ToString("F0", CultureInfo.InvariantCulture) <span class="npk-unit">ppm</span></div>
                     </div>
                 </div>
 
-                <div class="notice warn">
+                <div class="npk-notice npk-warn">
                     <Icon Kind="IconKind.Warning" />
                     <span>@T["acid.safety"]</span>
                 </div>
 
                 @if (Overshoots(plan))
                 {
-                    <div class="notice warn" role="status">
+                    <div class="npk-notice npk-warn" role="status">
                         <Icon Kind="IconKind.Warning" />
                         <span>
                             <strong>@T.Format("acid.overshoot.lead", plan.NutrientSymbol)</strong>
@@ -101,7 +101,7 @@
                     </div>
                 }
 
-                <p class="card-note">
+                <p class="npk-card-note">
                     @T.Format(
                         "acid.note",
                         plan.NutrientSymbol,

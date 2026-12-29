@@ -222,6 +222,7 @@ survives clearing site data. There is no server, so there is nothing else it cou
 ```razor
 @using SYT.NPKTools.Blazor
 
+<link rel="stylesheet" href="_content/SYT.NPKTools.Blazor/npktools.css" />
 <NpkCalculator Language="de" InitialState="_saved" StateChanged="Save" RecipeChanged="Show" />
 ```
 
@@ -246,6 +247,35 @@ follows it instead.
 
 Numbers have a decimal point whatever the culture of the application. The words "everything stays on this device" are shown
 only in WebAssembly, and only if the page does not listen to the calculator: otherwise nobody here can promise it.
+
+### How it looks there
+
+The stylesheet has rules for the calculator only, so it can load before or after the page's own. The page's rules for
+buttons, tables or headings stop at the calculator, and so do its font and letter spacing. A rule of the page that is more
+specific than ours still gets in, such as `#content button { … }` or anything `!important`.
+
+- **Width.** The layout follows the width of the calculator, not of the window. From 960 px the recipe stands beside the
+  fields, below that everything is in one column.
+- **Light or dark** follows the CSS property `color-scheme` where the calculator stands. A page that never sets it gets a
+  light calculator, whatever the visitor's system prefers. Bootstrap sets it with `data-bs-theme="dark"`. If your page has a
+  dark theme and does not set it, say so: `.my-dark-theme .npk { color-scheme: dark; }`. On paper it is always light.
+- **Variables.** Set them on `.npk`. On `:root` they do nothing, because the calculator has values of its own.
+
+```css
+.npk { --npk-brand: #1E40AF; --npk-on-brand: #FFFFFF; --npk-radius: 8px; }
+```
+
+| Variable | Unless set | What it colours |
+|---|---|---|
+| `--npk-brand`, `--npk-on-brand` | orange, ink | Buttons, and the words on them. Change both together. |
+| `--npk-link` | blue | Links, summaries and the focus ring |
+| `--npk-surface`, `--npk-ink` | white, near black; the reverse when dark | The background and the words. `light-dark(#fff, #111)` gives one for each theme. |
+| `--npk-radius` | `0px` | Corners |
+| `--npk-font` | the system's | The typeface |
+
+With the colours as they are, axe finds nothing against WCAG 2.2 AA in either theme. With your own, keep 4.5 to 1 between
+words and what is behind them. Buttons are at least 24 px high, and 44 px where the pointer is a finger. The colours need a
+browser from May 2024 or later (`light-dark()`); an older one shows the calculator without them.
 
 ## Where to read next
 
