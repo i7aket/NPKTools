@@ -1,4 +1,5 @@
 using System.Globalization;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
@@ -20,12 +21,26 @@ public sealed class CalculatorModel
     private readonly IPpmTargetParser _parser = NpkTools.CreateTargetParser();
 
     /// <summary>Opens on the starter target, the usual salts and osmosis water.</summary>
-    public CalculatorModel()
+    /// <param name="catalog">The salts on offer, or null for the library's own.</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <see cref="FertilizerCatalog.Check"/> finds an error in <paramref name="catalog"/>.
+    /// </exception>
+    public CalculatorModel(IReadOnlyList<FertilizerDefinition>? catalog = null)
     {
-        _builtIns =
-            [.. new FertilizerCollectionBuilder().All().Build().OrderBy(f => f.Name.Value, StringComparer.Ordinal)];
-        Selected =
-            [.. _builtIns.Where(f => UsualSalts.Contains(f.CatalogueId)).Select(f => f.Name.Value)];
+        IReadOnlyList<Fertilizer> salts;
+        if (catalog is null)
+        {
+            salts = new FertilizerCollectionBuilder().All().Build();
+        }
+        else
+        {
+            salts = FertilizerCatalog.ToFertilizers(catalog);
+            _usual = [.. UsualSalts, .. UsualOf(catalog)];
+            _solubility = SolubilityOf(catalog);
+        }
+
+        _builtIns = [.. salts.OrderBy(f => f.Name.Value, StringComparer.Ordinal)];
+        Selected = [.. _builtIns.Where(f => _usual.Contains(f.CatalogueId)).Select(f => f.Name.Value)];
 
         ChoosePreset(TargetPreset.Starter.Id);
     }
@@ -57,11 +72,39 @@ public sealed class CalculatorModel
         "sodium-molybdate",
     ];
 
+    // What a site offers of its own is there to be used, save for the two things left out above. A salt of the library
+    // is ticked or not as in any other calculator.
+    private static IEnumerable<string> UsualOf(IReadOnlyList<FertilizerDefinition> catalog)
+    {
+        HashSet<int?> unwanted =
+        [
+            .. FertilizerCatalog.Check(catalog)
+                .Where(problem => problem.Kind is FertilizerProblemKind.HasUrea or FertilizerProblemKind.HighChloride)
+                .Select(problem => problem.Item),
+        ];
+        return catalog.Where((_, index) => !unwanted.Contains(index)).Select(salt => salt.Id)
+            .Except(FertilizerCatalog.BuiltIn.Select(salt => salt.Id));
+    }
+
+    // The published figures go by the salt and not by its name: anybody can call a mix "Potassium Nitrate".
+    private static SolubilityTable SolubilityOf(IReadOnlyList<FertilizerDefinition> catalog)
+    {
+        double? Published(string id) =>
+            FertilizerCatalog.BuiltIn.FirstOrDefault(salt => salt.Id == id) is { } salt ? SolubilityTable.Default.Limit(salt.Name) : null;
+
+        return new(catalog
+            .Select(salt => (Name: salt.Name.Trim(), Limit: salt.SolubilityGPerL ?? Published(salt.Id)))
+            .Where(salt => salt.Limit is not null)
+            .Select(salt => KeyValuePair.Create(salt.Name, salt.Limit!.Value)));
+    }
+
+    private readonly string[] _usual = UsualSalts;
+    private readonly SolubilityTable _solubility = SolubilityTable.Default;
     private readonly IReadOnlyList<Fertilizer> _builtIns;
     private readonly List<CustomSalt> _customSalts = [];
     private readonly List<Fertilizer> _materialised = [];
 
-    /// <summary>Every salt on offer: the library's, then the grower's own.</summary>
+    /// <summary>Every salt on offer: the library's or the site's, then the grower's own.</summary>
     public IReadOnlyList<Fertilizer> Catalogue => [.. _builtIns, .. _materialised];
 
     /// <summary>The salts the grower described themselves.</summary>
@@ -613,8 +656,8 @@ public sealed class CalculatorModel
             IsExact(result) ? 0 : result.Recipes.Count > 0 ? result.Recipes[0].WorstDeviation : double.PositiveInfinity);
 
         (SaltAdvice Advice, (int Unsupplied, double Miss) Score)? best = _builtIns
-            .Where(salt => UsualSalts.Contains(salt.CatalogueId) && !Selected.Contains(salt.Name.Value))
-            .OrderBy(salt => Array.IndexOf(UsualSalts, salt.CatalogueId))
+            .Where(salt => _usual.Contains(salt.CatalogueId) && !Selected.Contains(salt.Name.Value))
+            .OrderBy(salt => Array.IndexOf(_usual, salt.CatalogueId))
             .Select(salt => (Salt: salt, Result: RecipeFinder.Find(request with { Fertilizers = [.. request.Fertilizers, salt] })))
             .Select(tried => ((SaltAdvice, (int, double))?)(new SaltAdvice(tried.Salt, IsExact(tried.Result)), Score(tried.Result)))
             .MinBy(tried => tried!.Value.Item2);
@@ -630,7 +673,7 @@ public sealed class CalculatorModel
     private const double WorthBuying = 0.01;
 
     /// <summary>
-    /// Names of the library's own salts, in display order, without the grower's.
+    /// Names of the salts on offer from the start, the library's or the site's, without the grower's.
     /// </summary>
     public IReadOnlyList<string> BuiltInNames => [.. _builtIns.Select(f => f.Name.Value)];
 
@@ -865,7 +908,7 @@ public sealed class CalculatorModel
     private SolubilityTable Solubility() => _customSalts
         .Where(salt => salt.SolubilityGramsPerLitre > 0)
         .Aggregate(
-            SolubilityTable.Default,
+            _solubility,
             (table, salt) => table.With(salt.Name.Trim(), salt.SolubilityGramsPerLitre!.Value));
 
     private RecipeView Describe(Recipe recipe)

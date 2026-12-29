@@ -60,7 +60,7 @@ public sealed class Translations
     public string this[string key] => Text(key) ?? key;
 
     /// <summary>
-    /// A salt's name: in the language shown for one of the catalogue's, as it was typed for the grower's own.
+    /// A salt's name: in the language shown for one of the catalogue's, as it was typed for any other.
     /// </summary>
     /// <param name="salt">The salt.</param>
     /// <returns>The name to show. The calculation goes by <see cref="Fertilizer.Name"/>, which is English.</returns>
@@ -69,7 +69,11 @@ public sealed class Translations
     {
         ArgumentNullException.ThrowIfNull(salt);
 
-        return Text($"salt.name.{salt.CatalogueId}") ?? salt.Name.Value;
+        // A site may have a name of its own for a salt of the catalogue, the one on the bag it sells.
+        string key = $"salt.name.{salt.CatalogueId}";
+        return ByLanguage[Language.Default.Tag].TryGetValue(key, out JsonElement english) && english.ValueEquals(salt.Name.Value)
+            ? this[key]
+            : salt.Name.Value;
     }
 
     /// <summary>

@@ -5,6 +5,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Fertilizers by their labels.** `FertilizerDefinition` takes the figures as they are printed, in elements or in oxides, and
+  turns them into a `Fertilizer`. It says what cannot be right and what is worth a second look: an oxide typed in as an
+  element, a total that includes the chelated part, a formula that gives another figure, urea, chloride.
+- **A file for them**, JSON, version 1, in `docs/fertilizer-format.md`. `FertilizerCatalog.Read` checks all of it and never
+  throws for a bad file; `Write` gives the same text for the same list. At most 200 KB and 200 fertilizers.
+- `<NpkCalculator Catalog="…" />` offers a list of your own instead of the 39 salts, which are
+  `FertilizerCatalog.BuiltIn` to put on it as well.
+
+### Changed
+
+- The calculator translates the name of a built-in salt only when it is the library's own. Under another name it is shown
+  as given.
+
 ## [SYT.NPKTools.Blazor 1.0.0-preview.1] - 2026-12-29
 
 The first version of the calculator as a package. `SYT.NPKTools` and `SYT.NPKTools.DependencyInjection` stay at
