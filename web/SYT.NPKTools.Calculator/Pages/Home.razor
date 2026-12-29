@@ -3,10 +3,12 @@
 
 <PageTitle>@T["page.title"]</PageTitle>
 
-@* The key is the one the site has always used: another would lose the setups people have saved. *@
-<NpkCalculator Language="@T.Current.Tag" StorageKey="npktools.state.v1" SyncUrl="true" />
+<NpkCalculator Language="@T.Current.Tag" StorageKey="@StorageKey" SyncUrl="true" />
 
 @code {
+    // The one the site has always used: another would lose the setups people have saved.
+    internal const string StorageKey = "npktools.state.v1";
+
     [CascadingParameter]
     private Translations T { get; set; } = default!;
 

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using SYT.NPKTools.Blazor;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
 using Xunit;
@@ -17,14 +18,10 @@ public class ConcentrateIntegrationTests
         // Macronutrients only: two of the salts for the others have no published solubility either.
         CalculatorModel model = new() { TargetText = "N=150 P=50 K=210 Ca=160 Mg=50 L=100" };
         model.Selected.ExceptWith(model.Catalogue.Where(f => f.Calcium.Value > 0).Select(f => f.Name.Value));
-        model.TryAddCustomSalt(
-            new CustomSalt
-            {
-                Name = " Shop calcium nitrate ",
-                Formula = "Ca(NO3)2*4H2O",
-                SolubilityGramsPerLitre = solubility,
-            },
-            out _).Should().BeTrue();
+        model.Keep(OwnBags.Bag(
+            " Shop calcium nitrate ",
+            new("N-NO3", LabelBasis.Element, 11.86),
+            new("Ca", LabelBasis.Element, 16.97)) with { Tank = ConcentrateType.A, SolubilityGPerL = solubility });
         return model;
     }
 
@@ -68,17 +65,13 @@ public class ConcentrateIntegrationTests
     }
 
     /// <summary>
-    /// No figure, or one that a hand-edited file made impossible, leaves the salt unchecked rather than
-    /// breaking the page.
+    /// Without a figure the salt is reported as unchecked, rather than passed.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData(0d)]
-    [InlineData(-5d)]
+    [Fact]
     [Trait("Category", "Unit")]
-    public void Recalculate_WithoutAUsableSolubility_ReportsTheSaltAsUnchecked(double? solubility)
+    public void Recalculate_WithoutASolubility_ReportsTheSaltAsUnchecked()
     {
-        CalculatorModel model = WithOwnCalciumNitrate(solubility);
+        CalculatorModel model = WithOwnCalciumNitrate(solubility: null);
 
         model.Recalculate();
 
@@ -90,13 +83,13 @@ public class ConcentrateIntegrationTests
     /// </summary>
     [Fact]
     [Trait("Category", "Unit")]
-    public void ToFragment_CarriesTheSolubilityOfACustomSalt()
+    public void ToFragment_CarriesTheSolubilityOfAnOwnSalt()
     {
         string fragment = WithOwnCalciumNitrate(solubility: 312.5).Capture().ToFragment();
 
         (CalculatorState? read, _) = CalculatorState.FromFragment(fragment);
 
-        read!.CustomSalts.Should().ContainSingle().Which.SolubilityGramsPerLitre.Should().Be(312.5);
+        read!.Fertilizers.Should().ContainSingle().Which.SolubilityGPerL.Should().Be(312.5);
     }
 
     /// <summary>
@@ -109,9 +102,9 @@ public class ConcentrateIntegrationTests
         (CalculatorState? read, _) = CalculatorState.FromFragment(
             "v=2&t=K%3D200%20L%3D100&cs=" + Uri.EscapeDataString("Shop nitrate~KNO3~A~"));
 
-        CustomSalt salt = read!.CustomSalts.Should().ContainSingle().Subject;
+        FertilizerDefinition salt = read!.Fertilizers.Should().ContainSingle().Subject;
         salt.Formula.Should().Be("KNO3");
-        salt.SolubilityGramsPerLitre.Should().BeNull();
+        salt.SolubilityGPerL.Should().BeNull();
     }
 
     /// <summary>

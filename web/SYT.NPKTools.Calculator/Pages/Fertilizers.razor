@@ -1,0 +1,19 @@
+@page "/fertilizers"
+@implements IDisposable
+
+<PageTitle>@T["page.title.fertilizers"]</PageTitle>
+
+@* The same key as on the first page, which is how the calculator there knows these fertilizers. *@
+<NpkFertilizers Language="@T.Current.Tag" StorageKey="@Home.StorageKey" />
+
+@code {
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
+    // Redrawn when the language changes; see NotFound.razor.
+    protected override void OnInitialized() => T.Changed += Redraw;
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => T.Changed -= Redraw;
+}

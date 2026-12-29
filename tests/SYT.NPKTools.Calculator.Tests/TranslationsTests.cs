@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using SYT.NPKTools.Blazor;
 using SYT.NPKTools.Blazor.Localisation;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
@@ -187,6 +188,7 @@ public class TranslationsTests
     [InlineData("storage.msg.notARecipe")]
     [InlineData("storage.msg.loaded")]
     [InlineData("storage.msg.forgotten")]
+    [InlineData("storage.msg.notSaved")]
     [Trait("Category", "Unit")]
     public void StorageNotices_HaveWords(string key)
     {
@@ -291,6 +293,34 @@ public class TranslationsTests
         foreach (FormulaProblemKind kind in Enum.GetValues<FormulaProblemKind>())
         {
             t[$"salt.error.{kind}"].Should().NotBe($"salt.error.{kind}");
+        }
+    }
+
+    /// <summary>
+    /// Everything that can be wrong with a fertilizer or a file of them has words, apart from the two that nobody is shown:
+    /// a value no form or file can give, and a missing solubility, which the concentrate reports itself.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryFertilizerProblemKind_HasWords()
+    {
+        Translations t = new();
+
+        Enum.GetValues<FertilizerProblemKind>().Where(kind => t[$"fertilizer.problem.{kind}"] == $"fertilizer.problem.{kind}")
+            .Should().BeEquivalentTo([FertilizerProblemKind.ValueUnknown, FertilizerProblemKind.SolubilityMissing]);
+    }
+
+    /// <summary>The two limits of a list are written into sixteen sentences.</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void FertilizerListLimits_AreTheRealOnesInEveryLanguage()
+    {
+        Translations t = new();
+        foreach (Language language in Language.All)
+        {
+            t.Use(language);
+            t["fertilizer.problem.TooManyItems"].Should().Contain($"{FertilizerCatalog.MaxItems}", because: language.Tag);
+            t["fertilizer.problem.FileTooLarge"].Should().Contain($"{FertilizerCatalog.MaxBytes / 1024} ", because: language.Tag);
         }
     }
 

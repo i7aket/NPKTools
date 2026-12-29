@@ -23,9 +23,7 @@ public class DraftTests
     private static CalculatorModel Edited()
     {
         CalculatorModel model = new();
-        model.TryAddCustomSalt(
-            new CustomSalt { Name = "Shop KNO3", Formula = "KNO3", SolubilityGramsPerLitre = 316 },
-            out _).Should().BeTrue();
+        model.Keep(OwnBags.Kno3() with { SolubilityGPerL = 316 });
 
         foreach (string name in model.BuiltInNames.Where(model.Selected.Contains).Take(3))
         {
@@ -48,7 +46,7 @@ public class DraftTests
         after.Open("#" + Link(before), Stored(before)).Should().BeTrue();
 
         after.Selected.Should().BeEquivalentTo(before.Selected);
-        after.CustomSalts.Should().BeEquivalentTo(before.CustomSalts);
+        after.Own.Should().BeEquivalentTo(before.Own);
         after.IsSharedLink.Should().BeFalse("it is the grower's own setup, whichever copy it came from");
     }
 
@@ -65,7 +63,7 @@ public class DraftTests
         after.Open(Link(before), saved: null).Should().BeTrue();
 
         after.Selected.Should().BeEquivalentTo(before.Selected);
-        after.CustomSalts.Should().BeEquivalentTo(before.CustomSalts);
+        after.Own.Should().BeEquivalentTo(before.Own);
     }
 
     /// <summary>
@@ -83,7 +81,7 @@ public class DraftTests
         receiver.Open(Link(sender), saved: null).Should().BeTrue();
 
         receiver.Selected.Should().BeEquivalentTo(sender.Selected);
-        receiver.CustomSalts.Should().BeEmpty();
+        receiver.Own.Should().BeEmpty();
     }
 
     /// <summary>
@@ -226,13 +224,12 @@ public class DraftTests
     public void Open_ForASaltNamedWithTheSeparator_KeepsIt()
     {
         CalculatorModel before = new();
-        before.TryAddCustomSalt(new CustomSalt { Name = "KNO3 ~13%", Formula = "KNO3" }, out _)
-            .Should().BeTrue();
+        before.Keep(OwnBags.Kno3("KNO3 ~13%"));
 
         CalculatorModel after = new();
         after.Open(Link(before), saved: null);
 
-        after.CustomSalts.Should().ContainSingle().Which.Name.Should().Be("KNO3 ~13%");
+        after.Own.Should().ContainSingle().Which.Name.Should().Be("KNO3 ~13%");
         after.Selected.Should().Contain("KNO3 ~13%");
     }
 
@@ -244,8 +241,7 @@ public class DraftTests
     public void Open_ForASaltNamedWithASpaceAtTheEnd_KeepsItTicked()
     {
         CalculatorModel before = new();
-        before.TryAddCustomSalt(new CustomSalt { Name = "Shop KNO3 ", Formula = "KNO3" }, out _)
-            .Should().BeTrue();
+        before.Keep(OwnBags.Kno3("Shop KNO3 "));
 
         CalculatorModel after = new();
         after.Open(Link(before), saved: null);
@@ -274,7 +270,7 @@ public class DraftTests
             "#v=2&t=N%3D150%20L%3D50"
             + "&n=36&x=0.34&c=1&wm=Osmosis&wp=CalciumBicarbonateModerate&we=0&wu=MilliSiemensPerCm&ay=Nitric60&ap=5.8&aw=7.6&cs=One~KNO3~A~&cs=Two~KCl~A~",
             saved: null).Should().BeTrue();
-        custom.Capture().Salts.Should().BeEquivalentTo([.. old.Skip(1), "Two"]);
+        custom.Capture().Salts.Should().BeEquivalentTo([.. old.Skip(1), custom.Own.Single(own => own.Name == "Two").Id]);
     }
 
     /// <summary>

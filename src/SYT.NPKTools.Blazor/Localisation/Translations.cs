@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Fertilizers;
 
 namespace SYT.NPKTools.Blazor.Localisation;
@@ -69,12 +70,32 @@ public sealed class Translations
     {
         ArgumentNullException.ThrowIfNull(salt);
 
-        // A site may have a name of its own for a salt of the catalogue, the one on the bag it sells.
-        string key = $"salt.name.{salt.CatalogueId}";
-        return ByLanguage[Language.Default.Tag].TryGetValue(key, out JsonElement english) && english.ValueEquals(salt.Name.Value)
-            ? this[key]
-            : salt.Name.Value;
+        return Salt(salt.CatalogueId, salt.Name.Value);
     }
+
+    /// <summary>The same for a label.</summary>
+    internal string Salt(FertilizerDefinition salt) => Salt(salt.Id, salt.Name.Trim());
+
+    // A site may have a name of its own for a salt of the catalogue, the one on the bag it sells.
+    private string Salt(string? id, string name)
+    {
+        string key = $"salt.name.{id}";
+        return ByLanguage[Language.Default.Tag].TryGetValue(key, out JsonElement english) && english.ValueEquals(name)
+            ? this[key]
+            : name;
+    }
+
+    /// <summary>The sentence for something found wrong with a fertilizer or a file of them.</summary>
+    internal string Problem(FertilizerProblem problem) => Format(
+        $"fertilizer.problem.{problem.Kind}",
+        problem.Kind switch
+        {
+            FertilizerProblemKind.SameComposition or FertilizerProblemKind.IdOfBuiltIn
+                when FertilizerCatalog.BuiltIn.FirstOrDefault(salt => salt.Name == problem.Value) is { } salt => Salt(salt),
+            _ => string.Join(
+                ", ",
+                (problem.Value ?? string.Empty).Split(", ").Select(word => LabelLine.Nutrients.Contains(word) ? this[$"element.{word}"] : word)),
+        });
 
     /// <summary>
     /// Shows the interface in a different language.

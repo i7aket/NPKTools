@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Fertilizers;
 
 namespace SYT.NPKTools.Blazor;
@@ -46,12 +47,11 @@ public sealed class CalculatorState
     public Dictionary<string, double> Water { get; set; } = [];
 
     /// <summary>
-    /// The ticked salts, or null when the state says nothing about them: a built-in salt by its
-    /// <see cref="Fertilizer.CatalogueId"/>, one of <see cref="CustomSalts"/> by its name.
+    /// The ticked salts by id, <see cref="Fertilizer.CatalogueId"/> or <see cref="FertilizerDefinition.Id"/>, or null when
+    /// the state says nothing about them.
     /// </summary>
     /// <remarks>
-    /// Files written before the ids existed name the built-in ones too; <see cref="LegacyCatalogue.ToId"/>
-    /// reads those.
+    /// Files written before the ids existed name the built-in ones; <see cref="LegacyCatalogue.ToId"/> reads those.
     /// </remarks>
     [JsonPropertyName("salts")]
     public List<string>? Salts { get; set; }
@@ -104,9 +104,35 @@ public sealed class CalculatorState
     [JsonPropertyName("waterPh")]
     public double? WaterPh { get; set; }
 
-    /// <summary>Salts the grower described themselves. Absent from links written before they existed.</summary>
-    [JsonPropertyName("customSalts")]
-    public List<CustomSalt> CustomSalts { get; set; } = [];
+    /// <summary>
+    /// The fertilizers the grower described themselves, ticked or not. A list with an error in it cannot be written: see
+    /// <see cref="FertilizerCatalog.Check"/>.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<FertilizerDefinition> Fertilizers { get; set; } = [];
+
+    /// <summary><see cref="Fertilizers"/> in the format of the fertilizer file, which has a version of its own.</summary>
+    [JsonInclude, JsonPropertyName("fertilizers")]
+    internal JsonElement? FertilizerList
+    {
+        get => Fertilizers.Count == 0 ? null : JsonElement.Parse(FertilizerCatalog.Write(Fertilizers));
+        set => Fertilizers = value is null ? [] : FertilizerCatalog.Read(value.Value.GetRawText()) is { HasErrors: false } file ? file.Items : [];
+    }
+
+    /// <summary>What <see cref="Fertilizers"/> were in files written before it. <see cref="FromJson"/> moves them there.</summary>
+    [JsonInclude, JsonPropertyName("customSalts")]
+    internal List<CustomSalt?>? CustomSalts { get; set; }
+
+    /// <summary>Whether the file was one with <see cref="CustomSalts"/> in it.</summary>
+    [JsonIgnore]
+    internal bool HadCustomSalts { get; private set; }
+
+    /// <summary>
+    /// The link to the setup that the page of fertilizers has since changed. Whoever goes back to that address is not
+    /// following somebody else's link.
+    /// </summary>
+    [JsonInclude, JsonPropertyName("replaces")]
+    internal string? Replaces { get; set; }
 
     // ---------------------------------------------------------------- file
 
@@ -130,13 +156,31 @@ public sealed class CalculatorState
 
         try
         {
-            return JsonSerializer.Deserialize<CalculatorState>(json, JsonOptions);
+            CalculatorState? state = JsonSerializer.Deserialize<CalculatorState>(json, JsonOptions);
+            state?.MoveCustomSalts();
+            return state;
         }
         catch (JsonException)
         {
             // A file someone picked by mistake is an everyday event, not an error worth a stack trace.
             return null;
         }
+    }
+
+    // They were ticked by name. An entry with the name of one of them means that one, and not a built-in salt.
+    private void MoveCustomSalts()
+    {
+        foreach (CustomSalt salt in (CustomSalts ?? []).OfType<CustomSalt>())
+        {
+            HadCustomSalts = true;
+            if (salt.ToDefinition() is { } own)
+            {
+                Fertilizers = [.. Fertilizers, own];
+                Salts = Salts?.ConvertAll(entry => entry == salt.Name ? own.Id : entry);
+            }
+        }
+
+        CustomSalts = null;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -179,21 +223,21 @@ public sealed class CalculatorState
             builder.Append("&w=").Append(Uri.EscapeDataString(waterPart));
         }
 
+        // Those left out of the recipe stay at home, or somebody with fifty bags would have an address nobody can paste.
+        FertilizerDefinition[] ticked = [.. Fertilizers.Where(own => Salts?.Contains(own.Id) != false)];
+
         string count = string.Empty;
         if (Salts is not null)
         {
             // The ticked ones rather than the missing ones: a salt the catalogue gains later must not turn
             // up ticked in a link that never knew it. Sorted, so the same shelf is always the same link.
-            List<string> own = [.. CustomSalts.Select(salt => salt.Name)];
             List<string> ids =
-                [.. Salts.Except(own).Select(LegacyCatalogue.ToId).Distinct().Order(StringComparer.Ordinal)];
+            [
+                .. Salts.Except(Fertilizers.Select(own => own.Id)).Select(LegacyCatalogue.ToId).Distinct()
+                    .Order(StringComparer.Ordinal),
+            ];
             builder.Append("&s=").Append(string.Join(".", ids.Select(Uri.EscapeDataString)));
-
-            // The link carries its own custom salts, so their order here cannot change under it.
-            IEnumerable<int> unticked = Enumerable.Range(0, own.Count).Where(index => !Salts.Contains(own[index]));
-            Append(builder, "x", string.Join(".", unticked));
-
-            count = $"&n={ids.Count + own.Count}";
+            count = $"&n={ids.Count + ticked.Length}";
         }
 
         if (ConcentrateLiters is { } litres)
@@ -221,26 +265,11 @@ public sealed class CalculatorState
         Append(builder, "ap", TargetPh);
         Append(builder, "aw", WaterPh);
 
-        // One entry per custom salt, rather than one packed key, so a link stays legible when it is
-        // truncated in a chat window and so a salt can be lost without taking the others with it.
-        foreach (CustomSalt salt in CustomSalts)
+        // One entry for each, rather than one packed key, so a link stays legible when it is
+        // truncated in a chat window and so a fertilizer can be lost without taking the others with it.
+        foreach (FertilizerDefinition own in ticked)
         {
-            string forms = string.Join(
-                ";",
-                salt.Percentages.Where(p => p.Value > 0)
-                    .OrderBy(p => p.Key, StringComparer.Ordinal)
-                    .Select(p => $"{p.Key}:{p.Value.ToString("R", CultureInfo.InvariantCulture)}"));
-
-            // The separator is legal in a name and nowhere else, so that is the only place it is escaped.
-            string name = salt.Name.Replace("~", "%7E", StringComparison.Ordinal);
-            string entry = string.Join('~', name, salt.Formula ?? string.Empty, salt.Tank, forms);
-            if (salt.SolubilityGramsPerLitre is { } solubility)
-            {
-                // Last, where a version that does not know the field ignores it.
-                entry += $"~{solubility.ToString("R", CultureInfo.InvariantCulture)}";
-            }
-
-            builder.Append("&cs=").Append(Uri.EscapeDataString(entry));
+            Append(builder, "f", OwnFertilizers.WriteEntry(own));
         }
 
         // Nothing may follow it: a field after the count could be cut off, or cut in half, without a word.
@@ -265,9 +294,10 @@ public sealed class CalculatorState
 
         Dictionary<string, string> parts = new(StringComparer.Ordinal);
 
-        // Custom salts are the one repeated key, so they are collected as they go by. The dictionary
-        // below keeps only the last value for a key, which would silently drop all but one.
-        List<string> customEntries = [];
+        // Fertilizers of somebody's own are the one repeated key, so they are collected as they go by. The dictionary
+        // below keeps only the last value for a key, which would silently drop all but one. "cs" is how links had them
+        // before labels.
+        List<(string Id, FertilizerDefinition? Fertilizer)> own = [];
 
         foreach (string pair in fragment.TrimStart('#').Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -280,9 +310,15 @@ public sealed class CalculatorState
             string key = pair[..split];
             string value = Uri.UnescapeDataString(pair[(split + 1)..]);
 
-            if (key == "cs")
+            if (key == "f")
             {
-                customEntries.Add(value);
+                own.Add((value.Split('~')[0], OwnFertilizers.ReadEntry(value)));
+            }
+            else if (key == "cs")
+            {
+                CustomSalt salt = ReadCustomSalt(value);
+                FertilizerDefinition? moved = salt.ToDefinition();
+                own.Add((moved?.Id ?? salt.Name!, moved));
             }
             else
             {
@@ -310,50 +346,8 @@ public sealed class CalculatorState
             AcidId = parts.GetValueOrDefault("ay"),
             TargetPh = Number(parts, "ap"),
             WaterPh = Number(parts, "aw"),
+            Fertilizers = [.. own.Select(entry => entry.Fertilizer).OfType<FertilizerDefinition>()],
         };
-
-        List<string> own = [];
-        foreach (string entry in customEntries)
-        {
-            string[] fields = entry.Split('~');
-            string name = fields[0].Replace("%7E", "~", StringComparison.Ordinal);
-
-            // Counted even when the rest turns out to be unreadable, so the salts after it keep theirs.
-            own.Add(name);
-            if (fields.Length < 3)
-            {
-                continue;
-            }
-
-            CustomSalt salt = new()
-            {
-                Name = name,
-                Formula = string.IsNullOrWhiteSpace(fields[1]) ? null : fields[1],
-                Tank = Enum.TryParse(fields[2], out ConcentrateType tank) ? tank : ConcentrateType.A,
-            };
-
-            if (fields.Length > 3)
-            {
-                foreach (string form in fields[3].Split(';', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    string[] halves = form.Split(':', 2);
-                    if (halves.Length == 2 &&
-                        TryNumber(halves[1], out double percent))
-                    {
-                        salt.Percentages[halves[0]] = percent;
-                    }
-                }
-            }
-
-            if (fields.Length > 4 &&
-                TryNumber(fields[4], out double solubility) &&
-                solubility > 0)
-            {
-                salt.SolubilityGramsPerLitre = solubility;
-            }
-
-            state.CustomSalts.Add(salt);
-        }
 
         if (parts.TryGetValue("w", out string? water))
         {
@@ -399,15 +393,16 @@ public sealed class CalculatorState
                 return (state, false);
             }
 
+            // One that could not be read is ticked all the same, so that whoever opens the link hears of it.
             string[] ids = shelf.Split('.', StringSplitOptions.RemoveEmptyEntries);
-            state.Salts = [.. ids, .. own.Where((_, index) => !excluded.Contains(index))];
+            state.Salts = [.. ids, .. own.Select(entry => entry.Id).Where((_, index) => !excluded.Contains(index))];
             return (state, count == ids.Length + own.Count);
         }
 
         // Versions 1 and 2 counted positions in the catalogue of their day, own salts after it. A count that
         // does not match says nothing about which salts were meant, so the shelf is left out. Names rather than
         // ids, as in the files of that time: no salt of somebody's own could have one of these.
-        List<string> positions = [.. LegacyCatalogue.Salts.Select(salt => salt.Name), .. own];
+        List<string> positions = [.. LegacyCatalogue.Salts.Select(salt => salt.Name), .. own.Select(entry => entry.Id)];
         if (count != positions.Count)
         {
             return (state, false);
@@ -415,6 +410,30 @@ public sealed class CalculatorState
 
         state.Salts = [.. positions.Where((_, index) => !excluded.Contains(index))];
         return (state, true);
+    }
+
+    // Name, formula, tank, percentages, and in later links the solubility.
+    private static CustomSalt ReadCustomSalt(string entry)
+    {
+        string[] fields = entry.Split('~');
+        CustomSalt salt = new()
+        {
+            Name = fields[0].Replace("%7E", "~", StringComparison.Ordinal),
+            Formula = fields.ElementAtOrDefault(1),
+            Tank = Enum.TryParse(fields.ElementAtOrDefault(2), out ConcentrateType tank) ? tank : ConcentrateType.A,
+            SolubilityGramsPerLitre = TryNumber(fields.ElementAtOrDefault(4), out double solubility) ? solubility : null,
+        };
+
+        foreach (string form in fields.ElementAtOrDefault(3)?.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? [])
+        {
+            string[] halves = form.Split(':', 2);
+            if (halves.Length == 2 && TryNumber(halves[1], out double percent))
+            {
+                salt.Percentages![halves[0]] = percent;
+            }
+        }
+
+        return salt;
     }
 
     private static void Append(StringBuilder builder, string key, string? value)
@@ -437,7 +456,7 @@ public sealed class CalculatorState
     }
 
     // "1e999" parses, as infinity, and JSON has no way to write that: the page would throw on the next save.
-    private static bool TryNumber(string raw, out double value) =>
+    private static bool TryNumber(string? raw, out double value) =>
         double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
 
     private static double? Number(Dictionary<string, string> parts, string key) =>

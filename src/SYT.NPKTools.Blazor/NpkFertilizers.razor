@@ -1,0 +1,508 @@
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+@*
+    The grower's bags. The calculator with the same StorageKey takes its salts from here: what is ticked on this page is
+    ticked there. See NpkCalculator for why the model and the language are not services.
+*@
+<CascadingValue Value="Model" IsFixed="true">
+<CascadingValue Value="T" IsFixed="true">
+<CascadingValue Value="_id" Name="Id" IsFixed="true">
+<div class="@($"npk {Class}".TrimEnd())" lang="@T.Current.Tag">
+
+@* Off until the list has been read: a fertilizer added before that would be lost, or written over the others. *@
+<fieldset disabled="@(!_ready)">
+
+<div class="npk-fertilizers-head">
+    <div>
+        <h2>@T["fertilizers.title"]</h2>
+        <p>@T["fertilizers.intro"]</p>
+    </div>
+    <div class="npk-button-row">
+        <button type="button" @ref="_add" @onclick="Add">@T["salts.add"]</button>
+        @if (_file is { } file)
+        {
+            <a class="npk-download" href="@DataUrl(file)" download="npktools-fertilizers.json"
+               @onclick="() => OnDownloaded(file)">@T["fertilizers.download"]</a>
+        }
+        <button type="button" class="npk-secondary" aria-expanded="@(_opening ? "true" : "false")"
+                @onclick="() => _opening = !_opening">@T["fertilizers.open"]</button>
+    </div>
+</div>
+
+@if (_opening)
+{
+    <div class="npk-field npk-fertilizers-file">
+        <label for="@_id-file">@T["fertilizers.choose"]</label>
+        <InputFile id="@($"{_id}-file")" OnChange="OnFilePicked" accept=".json,application/json" />
+    </div>
+}
+
+@if (_unreadable is not null)
+{
+    <div class="npk-notice npk-error" role="alert">
+        <Icon Kind="IconKind.Error" />
+        <span>@T["fertilizers.unreadable"] <a href="@DataUrl(_unreadable)" download="npktools-fertilizers-unreadable.json">@T["fertilizers.unreadable.download"]</a></span>
+    </div>
+}
+
+@if (!_saved)
+{
+    <div class="npk-notice npk-error" role="alert">
+        <Icon Kind="IconKind.Error" />
+        <span>@T["storage.msg.notSaved"]</span>
+    </div>
+}
+else if (_file is not null && !_downloaded)
+{
+    <div class="npk-notice npk-info npk-reminder">
+        <Icon Kind="IconKind.Info" />
+        <span>@T["fertilizers.reminder"]</span>
+    </div>
+}
+
+@if (_fileProblem is { } wrong)
+{
+    <div class="npk-notice npk-error" role="alert">
+        <Icon Kind="IconKind.Error" />
+        <span>@T.Format("fertilizers.import.refused", wrong)</span>
+    </div>
+}
+
+@if (_import is { } import)
+{
+    <section class="npk-card npk-import" aria-labelledby="@_id-import">
+        <h2 id="@_id-import" tabindex="-1" @ref="_importTitle">@T.Format("fertilizers.import.title", _fileName)</h2>
+        @if (import.Added.Count > 0)
+        {
+            <p>@T.Format("fertilizers.import.added", Names(import.Added))</p>
+        }
+        @if (import.Replaced.Count > 0)
+        {
+            <p>@T.Format("fertilizers.import.replaced", Names(import.Replaced.Select(pair => pair.Mine)))</p>
+        }
+        @if (import.Same > 0)
+        {
+            <p>@T.Format("fertilizers.import.same", Numbers.Show(import.Same))</p>
+        }
+        <div class="npk-button-row">
+            <button type="button" @onclick="Import">@T["fertilizers.import.accept"]</button>
+            <button type="button" class="npk-secondary" @onclick="CloseImport">@T["salt.form.cancel"]</button>
+        </div>
+    </section>
+}
+
+<div class="npk-fertilizers @(_editing ? "npk-editing" : null)">
+    <div class="npk-fertilizers-shelf">
+        <div class="npk-fertilizers-tools">
+            <div class="npk-field">
+                <label for="@_id-search">@T["fertilizers.search"]</label>
+                <input id="@_id-search" type="search" @ref="_searchField" value="@_search" placeholder="@T["fertilizers.search.example"]"
+                       @oninput="e => _search = e.Value?.ToString() ?? string.Empty" />
+            </div>
+            <div class="npk-segmented" role="group" aria-label="@T["fertilizers.show"]">
+                @foreach (Filter filter in Enum.GetValues<Filter>())
+                {
+                    <button type="button" aria-pressed="@(_filter == filter ? "true" : "false")" @onclick="() => _filter = filter">
+                        @T[$"fertilizers.show.{filter}"]
+                    </button>
+                }
+            </div>
+        </div>
+
+        @{ (FertilizerDefinition Salt, bool Mine)[] shown = [.. Shown()]; }
+        <p class="npk-card-note" role="status">@T.Format("fertilizers.shown", Numbers.Show(shown.Length))</p>
+
+        <ul class="npk-fertilizer-list">
+            @foreach ((FertilizerDefinition salt, bool mine) in shown)
+            {
+                string name = T.Salt(salt);
+                <li @key="salt.Id" class="@(_editing && _replaces == salt.Id ? "npk-chosen" : null)">
+                    <label class="npk-salt-row">
+                        <input type="checkbox" checked="@Has(salt)" aria-label="@T.Format("fertilizers.have", name)"
+                               @onchange="e => OnToggled(salt, e)" />
+                        <strong>@name</strong>
+                    </label>
+                    <div class="npk-fertilizer-about">
+                        <span>@T[mine ? "fertilizers.mine" : "fertilizers.builtIn"]</span>
+                        @if (!string.IsNullOrWhiteSpace(salt.Brand))
+                        {
+                            <span>@salt.Brand</span>
+                        }
+                        @if (salt.Formula is not null)
+                        {
+                            <span>@salt.Formula</span>
+                        }
+                        <span>@(salt.Tank is { } tank ? T.Format("fertilizers.tank", tank.ToString()) : T["fertilizers.tank.auto"])</span>
+                        @if (salt.Kind == FertilizerKind.Liquid)
+                        {
+                            <span>
+                                @(salt.DensityKgPerL is { } density
+                                    ? T.Format("fertilizers.liquid", Numbers.Show(density))
+                                    : T["fertilizer.kind.Liquid"])
+                            </span>
+                        }
+                    </div>
+                    <div class="npk-fertilizer-in"><Composition Of="salt" /></div>
+                    @foreach (FertilizerProblem warning in salt.Check().Where(p => !p.IsError && p.Kind != FertilizerProblemKind.SolubilityMissing))
+                    {
+                        <div class="npk-notice npk-warn">
+                            <Icon Kind="IconKind.Warning" />
+                            <span>@T.Problem(warning)</span>
+                        </div>
+                    }
+                    <div class="npk-button-row">
+                        @if (mine)
+                        {
+                            <button type="button" class="npk-secondary" aria-label="@T.Format("fertilizers.edit.aria", name)"
+                                    @ref="_edit[salt.Id]" @onclick="() => Edit(salt)">@T["fertilizers.edit"]</button>
+                        }
+                        <button type="button" class="npk-secondary" aria-label="@T.Format("fertilizers.copy.aria", name)"
+                                @ref="_copy[salt.Id]" @onclick="() => Copy(salt)">@T["fertilizers.copy"]</button>
+                        @if (mine)
+                        {
+                            <button type="button" class="npk-secondary" aria-label="@T.Format("fertilizers.delete.aria", name)"
+                                    @onclick="() => Delete(salt)">@T["fertilizers.delete"]</button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (shown.Length == 0)
+        {
+            <div class="npk-card npk-empty">@T["fertilizers.nothing"]</div>
+        }
+    </div>
+
+    @if (_editing)
+    {
+        <section class="npk-card npk-fertilizers-form" aria-labelledby="@_id-form">
+            <h2 id="@_id-form">@T[_replaces is null ? "fertilizers.new" : "fertilizers.change"]</h2>
+            <FertilizerForm @key="_formNumber" Start="_start" Replaces="@_replaces" Saved="OnSaved" Cancelled="() => Close(_from)" />
+        </section>
+    }
+</div>
+
+@* The box is there before there is anything in it, or a screen reader says nothing when there is. *@
+<div class="npk-toast" role="status">
+    @if (_done is { } done)
+    {
+        <div>
+            <span>@T.Format(done, _about)</span>
+            @if (Model.CanUndo)
+            {
+                <button type="button" @ref="_undo" @onclick="Undo">@T["fertilizers.undo"]</button>
+            }
+        </div>
+    }
+</div>
+</fieldset>
+</div>
+</CascadingValue>
+</CascadingValue>
+</CascadingValue>
+
+@code {
+    /// <summary>The language. See <see cref="NpkCalculator.Language"/>.</summary>
+    [Parameter]
+    public string? Language { get; set; }
+
+    /// <summary>
+    /// The key in the browser's local storage. Give it the <see cref="NpkCalculator.StorageKey"/> of the calculator that is
+    /// to use the fertilizers.
+    /// </summary>
+    /// <remarks>Read once, when the page appears.</remarks>
+    [Parameter, EditorRequired]
+    public string StorageKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The fertilizers there are to choose from beside the grower's own, the same as <see cref="NpkCalculator.Catalog"/>.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<FertilizerDefinition>? Catalog { get; set; }
+
+    /// <summary>CSS classes to add to the element around the list.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    private enum Filter
+    {
+        All,
+        Mine,
+        Have,
+    }
+
+    private CalculatorModel Model { get; set; } = default!;
+
+    private Translations T { get; } = new();
+
+    // See NpkCalculator.
+    private readonly string _id = $"npk-{Guid.NewGuid():N}"[..12];
+
+    private IJSObjectReference? _module;
+    private SetupStore? _store;
+    private bool _gone;
+    private bool _ready;
+    private string? _linkBefore;
+    private string? _unreadable;
+    private bool _saved = true;
+
+    // The list as a file, null while it is empty, and whether somebody has downloaded it since it last changed.
+    private string? _file;
+    private bool _downloaded;
+
+    private string _search = string.Empty;
+    private Filter _filter;
+
+    private bool _editing;
+    private int _formNumber;
+    private FertilizerDefinition? _start;
+    private string? _replaces;
+
+    private bool _opening;
+    private string _fileName = string.Empty;
+    private IReadOnlyList<FertilizerDefinition> _arrived = [];
+    private OwnImport? _import;
+    private string? _fileProblem;
+
+    // What has just been done, as the key of a sentence, and to which fertilizer.
+    private string? _done;
+    private string _about = string.Empty;
+
+    private readonly Dictionary<string, ElementReference> _edit = [];
+    private readonly Dictionary<string, ElementReference> _copy = [];
+    private ElementReference _add;
+    private ElementReference _undo;
+    private ElementReference _searchField;
+    private ElementReference _importTitle;
+
+    // The button the form was opened with, to go back to.
+    private Func<ElementReference> _from = default!;
+
+    // Where the cursor goes after the next redraw. The button that was pressed is often no longer there.
+    private Func<ElementReference>? _focus;
+
+    protected override void OnInitialized()
+    {
+        T.Follow(Language);
+        Model = new(Catalog);
+        _from = () => _add;
+    }
+
+    protected override void OnParametersSet() => T.Follow(Language);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is { } focus)
+        {
+            _focus = null;
+            await focus().FocusAsync();
+        }
+
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/SYT.NPKTools.Blazor/storage.js");
+        if (_gone)
+        {
+            await Drop();
+            return;
+        }
+
+        _store = new(_module, StorageKey);
+        CalculatorState? setup = await _store.Load();
+        Model.Open(null, setup, _store.Own);
+        _unreadable = _store.Unreadable;
+
+        // Whoever goes back to the calculator from here has the address of the setup as it was, and it is still theirs.
+        _linkBefore = setup?.Replaces ?? setup?.ToFragment();
+        await LookAtTheFile();
+        _ready = true;
+        StateHasChanged();
+    }
+
+    // ---------------------------------------------------------------- the list
+
+    private IEnumerable<(FertilizerDefinition Salt, bool Mine)> Shown()
+    {
+        IEnumerable<(FertilizerDefinition Salt, bool Mine)> all = Model.Own.Select(salt => (salt, true));
+        if (_filter != Filter.Mine)
+        {
+            all = all.Concat(Model.Offered.OrderBy(T.Salt, StringComparer.OrdinalIgnoreCase).Select(salt => (salt, false)));
+        }
+
+        string[] words = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return all.Where(row => (_filter != Filter.Have || Has(row.Salt)) && words.All(word => IsAbout(row.Salt, word)));
+    }
+
+    // The symbol of an element means the element: every second name has a "k" in it.
+    private bool IsAbout(FertilizerDefinition salt, string word)
+    {
+        string[] elements = [.. OwnFertilizers.ElementsOf(salt).Select(part => part.Symbol)];
+        return ElementGroups.All.Contains(word, StringComparer.OrdinalIgnoreCase)
+            ? elements.Contains(word, StringComparer.OrdinalIgnoreCase)
+            : elements.Select(symbol => T[$"element.{symbol}"]).Concat([T.Salt(salt), salt.Name, salt.Formula, salt.Brand])
+                .Any(text => text?.Contains(word, StringComparison.CurrentCultureIgnoreCase) == true);
+    }
+
+    private bool Has(FertilizerDefinition salt) => Model.Selected.Contains(salt.Name.Trim());
+
+    private Task OnToggled(FertilizerDefinition salt, ChangeEventArgs e)
+    {
+        if (e.Value is true)
+        {
+            Model.Selected.Add(salt.Name.Trim());
+        }
+        else
+        {
+            Model.Selected.Remove(salt.Name.Trim());
+
+            // Off this list goes its row, with the cursor in it.
+            _focus = _filter == Filter.Have ? () => _searchField : null;
+        }
+
+        return Save();
+    }
+
+    private async Task Save()
+    {
+        CalculatorState setup = Model.Capture();
+        setup.Replaces = _linkBefore;
+        await LookAtTheFile();
+        _saved = await _store!.Save(setup);
+    }
+
+    // ---------------------------------------------------------------- one of them
+
+    private void Add()
+    {
+        _from = () => _add;
+        Open(null, null);
+    }
+
+    private void Edit(FertilizerDefinition salt)
+    {
+        _from = () => _edit[salt.Id];
+        Open(salt, salt.Id);
+    }
+
+    private void Copy(FertilizerDefinition salt)
+    {
+        IEnumerable<string> taken = Model.Own.Concat(Model.Offered).SelectMany(other => new[] { other.Name, T.Salt(other) });
+        _from = () => _copy[salt.Id];
+        Open(salt with { Name = OwnFertilizers.FreeName(T.Salt(salt), taken) }, null);
+    }
+
+    private void Open(FertilizerDefinition? start, string? replaces)
+    {
+        (_start, _replaces, _editing, _done) = (start, replaces, true, null);
+        _formNumber++;
+    }
+
+    private void Close(Func<ElementReference> next) => (_editing, _focus) = (false, next);
+
+    private Task OnSaved(FertilizerDefinition saved)
+    {
+        (_done, _about) = ("fertilizers.saved", saved.Name);
+        (_search, _filter) = (string.Empty, Filter.All);
+        Close(() => _edit[saved.Id]);
+        return Save();
+    }
+
+    private Task Delete(FertilizerDefinition salt)
+    {
+        if (_replaces == salt.Id)
+        {
+            _editing = false;
+        }
+
+        Model.Remove(salt.Id);
+        (_done, _about, _focus) = ("fertilizers.deleted", salt.Name, () => _undo);
+        return Save();
+    }
+
+    private Task Undo()
+    {
+        Model.Undo();
+        (_done, _focus, _editing) = (null, () => _add, false);
+        return Save();
+    }
+
+    // ---------------------------------------------------------------- the file
+
+    private static string DataUrl(string json) => $"data:application/json;charset=utf-8,{Uri.EscapeDataString(json)}";
+
+    private async Task LookAtTheFile()
+    {
+        _file = Model.Own.Count > 0 ? FertilizerCatalog.Write(Model.Own) : null;
+        _downloaded = _file is null || await _store!.IsDownloaded(_file);
+    }
+
+    private async Task OnDownloaded(string file) => _downloaded = await _store!.Downloaded(file);
+
+    private async Task OnFilePicked(InputFileChangeEventArgs e)
+    {
+        (_import, _fileProblem, _done, _fileName) = (null, null, null, e.File.Name);
+
+        FertilizerFile file = new([], [new(FertilizerProblemKind.FileTooLarge, "The file is too large.")]);
+        if (e.File.Size <= FertilizerCatalog.MaxBytes)
+        {
+            using StreamReader reader = new(e.File.OpenReadStream(FertilizerCatalog.MaxBytes));
+            file = FertilizerCatalog.Read(await reader.ReadToEndAsync());
+        }
+
+        OwnImport? import = file.HasErrors ? null : Model.Preview(file.Items);
+        if (file.Problems.FirstOrDefault(problem => problem.IsError) is { } error)
+        {
+            _fileProblem = error.Item is { } item ? $"{file.Items[item].Name}: {T.Problem(error)}" : T.Problem(error);
+        }
+        else if (import!.Problem is { } tooMuch)
+        {
+            _fileProblem = T.Problem(tooMuch);
+        }
+        else if (import.Added.Count + import.Replaced.Count == 0)
+        {
+            (_done, _about, _opening) = ("fertilizers.import.nothing", _fileName, false);
+        }
+        else
+        {
+            (_arrived, _import, _opening, _focus) = (file.Items, import, false, () => _importTitle);
+        }
+    }
+
+    private static string Names(IEnumerable<FertilizerDefinition> salts) => string.Join(", ", salts.Select(salt => salt.Name));
+
+    private void CloseImport() => (_import, _focus) = (null, () => _add);
+
+    private Task Import()
+    {
+        Model.Import(_arrived);
+        (_import, _editing, _done, _about, _focus) = (null, false, "fertilizers.imported", _fileName, () => _undo);
+        return Save();
+    }
+
+    // ----------------------------------------------------------------
+
+    public ValueTask DisposeAsync()
+    {
+        _gone = true;
+        return Drop();
+    }
+
+    private async ValueTask Drop()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is going away; the module went with it.
+            }
+        }
+    }
+}
