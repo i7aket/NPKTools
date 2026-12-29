@@ -252,7 +252,8 @@ only in WebAssembly, and only if the page does not listen to the calculator: oth
 
 The stylesheet has rules for the calculator only, so it can load before or after the page's own. The page's rules for
 buttons, tables or headings stop at the calculator, and so do its font and letter spacing. A rule of the page that is more
-specific than ours still gets in, such as `#content button { … }` or anything `!important`.
+specific than ours still gets in, such as `#content button { … }`, anything `!important`, or the colour Pico gives an open
+`<summary>`.
 
 - **Width.** The layout follows the width of the calculator, not of the window. From 960 px the recipe stands beside the
   fields, below that everything is in one column.
