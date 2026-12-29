@@ -93,6 +93,12 @@
 }
 
 /*
+  To Chrome and Safari the lang attribute is a style as well, and `all` takes it away. Turkish is the one of the eight
+  that shows it: its capital i keeps the dot.
+*/
+.npk:lang(tr) { -webkit-locale: "tr"; }
+
+/*
   What a page says about every table, label or button stays outside too. Not for the icons: their attributes are
   drawing instructions, and `revert` takes those for the page's as well.
 

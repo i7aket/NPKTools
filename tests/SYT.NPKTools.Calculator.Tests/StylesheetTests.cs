@@ -48,7 +48,7 @@ public sealed partial class StylesheetTests : BunitContext
         string[] selectors = [.. Preludes.Where(p => p[0] != '@').SelectMany(p => Comma().Split(p)).Select(s => s.Trim())];
 
         selectors.Should().HaveCountGreaterThan(100)
-            .And.OnlyContain(s => s == ":where(.npk)" || s == ".npk" || s.StartsWith(".npk.npk ", StringComparison.Ordinal));
+            .And.OnlyContain(s => s == ":where(.npk)" || s == ".npk" || s == ".npk:lang(tr)" || s.StartsWith(".npk.npk ", StringComparison.Ordinal));
     }
 
     /// <summary>
