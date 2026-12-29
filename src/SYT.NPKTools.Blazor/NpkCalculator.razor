@@ -259,6 +259,18 @@
     public CalculatorState? InitialState { get; set; }
 
     /// <summary>
+    /// The fertilizers to choose from, such as the ones you sell, or null for the 39 salts of the library.
+    /// </summary>
+    /// <remarks>
+    /// Read once, when the calculator appears, so render it after the list has arrived. It takes the place of the library's
+    /// salts; <c>[.. FertilizerCatalog.BuiltIn, .. yours]</c> offers both, in an array if the page is static. A list with an
+    /// error is an <see cref="ArgumentException"/>: ask <see cref="FertilizerCatalog.Check"/> first if it comes from
+    /// somebody else.
+    /// </remarks>
+    [Parameter]
+    public IReadOnlyList<FertilizerDefinition>? Catalog { get; set; }
+
+    /// <summary>
     /// Raised after every change somebody makes, with the whole setup, to keep it wherever you like.
     /// </summary>
     /// <remarks>
@@ -303,7 +315,8 @@
     [Parameter]
     public string? Class { get; set; }
 
-    private CalculatorModel Model { get; } = new();
+    // Made in OnInitializedAsync, before anything is rendered.
+    private CalculatorModel Model { get; set; } = default!;
 
     private Translations T { get; } = new();
 
@@ -349,6 +362,7 @@
     {
         // OnParametersSet waits for all of this, the page's own handler of the first recipe included.
         T.Follow(Language);
+        Model = new(Catalog);
         if (InitialState is not null)
         {
             Model.Apply(InitialState);

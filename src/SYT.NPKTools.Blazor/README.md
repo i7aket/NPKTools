@@ -32,6 +32,9 @@ there. On a page of a Blazor Web App without one, the calculator is a ready-made
 It speaks English, German, Dutch, Spanish, Polish, Turkish, Russian and Ukrainian, and takes the language of the page unless
 you give it one with `Language="de"`. It stores nothing and leaves the address alone unless you ask it to.
 
+It offers 39 common salts. To offer the fertilizers you sell, give it
+[a list of your own](https://github.com/i7aket/NPKTools/blob/main/docs/architecture.md#fertilizers-of-your-own) with `Catalog`.
+
 ## Only a recipe
 
 `NpkRecipe` shows a recipe your code has worked out. It needs no render mode and no JavaScript:

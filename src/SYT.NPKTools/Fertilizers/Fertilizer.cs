@@ -18,8 +18,8 @@ public sealed class Fertilizer : FertilizerAttributes
     public FertilizerReferenceId RefId { get; }
 
     /// <summary>
-    /// Gets the permanent identifier of a salt from the built-in catalogue, such as <c>potassium-nitrate</c>, or
-    /// null for a salt described by the caller.
+    /// Gets the permanent identifier of a salt from a catalogue, such as <c>potassium-nitrate</c> of the built-in one or
+    /// the <see cref="Catalog.FertilizerDefinition.Id"/> of a definition, or null for a salt described in any other way.
     /// </summary>
     /// <remarks>
     /// The value to store in a link or a file. <see cref="Name"/> is wording and may be improved, and

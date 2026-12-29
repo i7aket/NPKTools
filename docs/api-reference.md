@@ -272,8 +272,8 @@ IReadOnlyList<Fertilizer> shelf = new FertilizerCollectionBuilder()
   differ: compare the percentage in the salt's name with your bag. No sodium is recorded for Fe-DTPA and
   Fe-EDDHA, because the source gives no figure; the four EDTA chelates do carry theirs.
 
-**`Fertilizer.CatalogueId`** is the permanent id of a built-in salt, `potassium-nitrate`, and null for one you
-described yourself. Store that in a link or a file: `Name` is wording and changes, `RefId` is new on every
+**`Fertilizer.CatalogueId`** is the permanent id of a built-in salt, `potassium-nitrate`, or of a
+`FertilizerDefinition`, and null for one you described in any other way. Store that in a link or a file: `Name` is wording and changes, `RefId` is new on every
 build.
 
 **`ChemicalFormula`** derives the percentages instead of trusting typed ones:
@@ -295,6 +295,37 @@ longer than `ChemicalFormula.MaxLength` (200 characters, a guideline rather than
 `SuggestTank(formula)`, and `LooksChelated(formula)`. The last one matters: iron EDTA parses fine and
 yields 7.6% nitrogen that is holding the metal rather than feeding the plant, and a formula cannot tell the
 two apart.
+
+### From the label
+
+**`FertilizerDefinition`** is a fertilizer as its label has it, in elements or in oxides. **`FertilizerCatalog`** keeps lists
+of them in a file, described in [fertilizer-format.md](fertilizer-format.md).
+
+```csharp
+FertilizerDefinition feed = new()
+{
+    Id = "tomato-feed",
+    Name = "Tomato feed",
+    Label =
+    [
+        new("N-NO3", LabelBasis.Element, 4),
+        new("P", LabelBasis.Oxide, 18),                  // P2O5
+        new("K", LabelBasis.Oxide, 38),                  // K2O
+        new("Fe", LabelBasis.Element, 0.4, "DTPA"),
+    ],
+};
+
+IReadOnlyList<FertilizerProblem> problems = feed.Check();   // errors first, then warnings
+Fertilizer salt = feed.ToFertilizer();                      // throws if there is an error
+
+static IReadOnlyList<FertilizerDefinition> FertilizerCatalog.BuiltIn { get; }
+static FertilizerFile FertilizerCatalog.Read(string json);                       // never throws for a bad file
+static string FertilizerCatalog.Write(IReadOnlyList<FertilizerDefinition> fertilizers);
+static IReadOnlyList<FertilizerProblem> FertilizerCatalog.Check(IReadOnlyList<FertilizerDefinition> fertilizers);
+static IReadOnlyList<Fertilizer> FertilizerCatalog.ToFertilizers(IReadOnlyList<FertilizerDefinition> fertilizers);
+```
+
+`FertilizerProblem` has a `Kind` to write your own sentence for, `IsError`, the `Value` it is about, and in a list the `Item`.
 
 ## Acid
 

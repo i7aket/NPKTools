@@ -4,4 +4,9 @@
     <ProjectReference Include="..\..\src\SYT.NPKTools\SYT.NPKTools.csproj" />
   </ItemGroup>
 
+  <!-- The example on this page is read and written: see FertilizerCatalogTests. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\fertilizer-format.md" LogicalName="fertilizer-format.md" />
+  </ItemGroup>
+
 </Project>

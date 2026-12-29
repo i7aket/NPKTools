@@ -239,7 +239,9 @@ public class TranslationsTests
         IReadOnlyList<Fertilizer> salts = new CalculatorModel().Catalogue;
 
         Translations.KeysFor(Language.Default).Should().Contain(salts.Select(salt => $"salt.name.{salt.CatalogueId}"));
-        salts.Should().OnlyContain(salt => t.Salt(salt) == salt.Name.Value);
+
+        // The text itself. Salt() gives the library's name whenever the two differ, and the translations are lost.
+        salts.Select(salt => t[$"salt.name.{salt.CatalogueId}"]).Should().Equal(salts.Select(salt => salt.Name.Value));
 
         foreach (Language language in Language.All)
         {

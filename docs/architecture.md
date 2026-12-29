@@ -143,6 +143,7 @@ Misses are solved for in thousandths of a target, because the managed solver's t
 | `SYT.NPKTools` | `NpkTools` — the static factory for everything but `RecipeFinder` — plus `Solution`, `Solutions`, the curated catalogue, the bundle repositories and both service interfaces |
 | `SYT.NPKTools.Nutrients` | the domain: `Ppm`, `PpmTarget`, `WaterProfile`, `Acid`, `AcidDose`, `ElementGroups`, `NutrientRatios`, `IonBalance`, conductivity |
 | `SYT.NPKTools.Fertilizers` | what a salt is: `Fertilizer`, `FertilizerBuilder`, `ChemicalFormula`, `FormulaComposition` |
+| `SYT.NPKTools.Catalog` | fertilizers by their labels: `FertilizerDefinition`, its checks, and `FertilizerCatalog`, which reads and writes [the file](fertilizer-format.md) |
 | `SYT.NPKTools.Recipes` | `RecipeFinder`, its request, its result and `RecipeLimits` |
 | `SYT.NPKTools.Optimization` | the search: contracts, the simplex solver, the problem mapper, settings |
 | `SYT.NPKTools.Concentrates` | A/B tanks, solubility, saturation, `ConcentratePlan` and its warnings |
@@ -238,6 +239,7 @@ to an interactive component.
 |---|---|---|
 | `Language` | the language the page is rendered in (`CultureInfo.CurrentUICulture`), else English | One of the eight, as `de` or `de-AT`. It never changes the culture of the application. |
 | `InitialState` | the starter example | What to open with. Read once. |
+| `Catalog` | the 39 salts of the library | The fertilizers to choose from, see [below](#fertilizers-of-your-own). Read once. |
 | `StateChanged` | | The whole setup after every edit, to store where you like. Not raised by opening a link. |
 | `RecipeChanged` | | The recipe after every calculation, and **null when there is none**. Take the old one off the page then. |
 | `StorageKey` | nothing is stored | Keeps the setup in the browser's local storage under this key. Read once. |
@@ -264,6 +266,50 @@ follows it instead.
 
 Numbers have a decimal point whatever the culture of the application. The words "everything stays on this device" are shown
 only in WebAssembly, and only if the page does not listen to the calculator: otherwise nobody here can promise it.
+
+### Fertilizers of your own
+
+A shop wants the calculator to offer what it sells. `Catalog` takes a list of `FertilizerDefinition`, put together in code or
+read from a [file](fertilizer-format.md):
+
+```razor
+@using SYT.NPKTools.Blazor
+@using SYT.NPKTools.Catalog
+
+<NpkCalculator Catalog="_salts" />
+
+@code {
+    private readonly FertilizerDefinition[] _salts =
+    [
+        .. FertilizerCatalog.BuiltIn,   // leave this out to offer only your own
+        new()
+        {
+            Id = "shop-calcium-nitrate",
+            Name = "Shop calcium nitrate",
+            Label =
+            [
+                new("N-NO3", LabelBasis.Element, 14.4),
+                new("N-NH4", LabelBasis.Element, 1.1),
+                new("Ca", LabelBasis.Oxide, 26.5),
+            ],
+        },
+    ];
+}
+```
+
+- **The list takes the place of the built-in salts.** Visitors can still add their own on top.
+- **It is read once**, when the calculator appears. If it has to be loaded, wait: `@if (_salts is not null)`.
+- **An error in it is an `ArgumentException`**, and there is no calculator. Ask `FertilizerCatalog.Check` first if somebody
+  else writes the list. Read its warnings too: they find an oxide typed in as an element.
+- **What is ticked at first**: of the built-in salts the same ones as always, of yours all but those with urea or with 3% of
+  chloride or more. The hint about what to buy keeps to the same salts.
+- **An `Id` is for good.** Links and saved setups have it in them. Drop a fertilizer, and a link with it opens without it and
+  says so. Give its id to another composition, and old recipes change without a word.
+- **Names are shown as you write them**, in every language. Built-in salts under their own names are translated.
+- **Without `SolubilityGPerL`** the calculator says it could not check the concentrate for that fertilizer.
+- **Make it an array**, as here, if the page is static and only the calculator interactive. Blazor hands the list over as JSON
+  and cannot read it back into the type that `[.. a, .. b]` makes for an `IReadOnlyList`.
+- 200 fertilizers are the most, and with that many the calculation takes several times as long as with the built-in ones.
 
 ### How it looks there
 
