@@ -38,6 +38,11 @@
   width: -moz-available;
   width: -webkit-fill-available;
 
+  /* Where the box round it asks how wide it would like to be, as a <dialog> or a float does, it says one phone column
+     and not nothing. That is a wish and no minimum, or it would stick out of a grid narrower than that. */
+  contain-intrinsic-inline-size: 300px;
+  min-width: 0;
+
   /* The variables a page may set; docs/architecture.md lists them. Light first, then dark. */
   --npk-brand: #FD630B;
   --npk-on-brand: #0E1017;

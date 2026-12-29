@@ -256,7 +256,8 @@ specific than ours still gets in, such as `#content button { … }`, anything `!
 `<summary>`.
 
 - **Width.** The layout follows the width of the calculator, not of the window. From 960 px the recipe stands beside the
-  fields, below that everything is in one column.
+  fields, below that everything is in one column. In a box that is as wide as what is in it, such as a `<dialog>`, a float
+  or Bootstrap's `.col-auto`, it is one column of 300 px: give the box a width of its own, `dialog { width: 90vw; }`.
 - **Light or dark** follows the CSS property `color-scheme` where the calculator stands. A page that never sets it gets a
   light calculator, whatever the visitor's system prefers. Bootstrap sets it with `data-bs-theme="dark"`. If your page has a
   dark theme and does not set it, say so: `.my-dark-theme .npk { color-scheme: dark; }`. On paper it is always light.

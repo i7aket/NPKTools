@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Bunit;
 using SYT.NPKTools.Blazor;
+using SYT.NPKTools.Blazor.Localisation;
 using Xunit;
 
 namespace SYT.NPKTools.Calculator.Tests;
@@ -61,6 +62,58 @@ public sealed partial class StylesheetTests : BunitContext
         Preludes.Where(p => p[0] == '@').Should().Contain(p => p.StartsWith("@container npk ", StringComparison.Ordinal))
             .And.OnlyContain(p => p.StartsWith("@container ", StringComparison.Ordinal)
                 || p == "@media (pointer: coarse)" || p == "@media (prefers-reduced-motion: reduce)" || p == "@media print");
+    }
+
+    /// <summary>
+    /// A container has no width of its own, so in a dialog or a float, which take theirs from what is inside, the
+    /// calculator would be nothing wide. It has to say one, and still fit a grid that is narrower.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AsAContainer_ItStillHasAWidthToAskFor()
+    {
+        string guest = Css[Css.IndexOf(":where(.npk) {", StringComparison.Ordinal)..];
+        guest = guest[..guest.IndexOf('}', StringComparison.Ordinal)];
+
+        guest.Should().MatchRegex(@"\scontain-intrinsic-inline-size:\s*[1-9]\d*px;").And.MatchRegex(@"\smin-width:\s*0;");
+    }
+
+    /// <summary>
+    /// The chosen button of a row is told apart by aria-pressed alone, by a screen reader and by the stylesheet, and
+    /// the choice moves with the click.
+    /// </summary>
+    /// <param name="group">The name of the row.</param>
+    /// <param name="buttons">How many there are.</param>
+    [Theory]
+    [InlineData("water.mode.aria", 4)]
+    [InlineData("salt.form.aria", 2)]
+    [Trait("Category", "Unit")]
+    public void TheChosenButton_SaysItIsPressed(string group, int buttons)
+    {
+        IRenderedComponent<NpkCalculator> page = Full();
+        string selector = $".npk-segmented[aria-label='{new Translations()[group]}'] > button";
+
+        page.FindAll(selector).Should().HaveCount(buttons);
+        for (int i = 0; i < buttons; i++)
+        {
+            page.FindAll(selector)[i].Click();
+
+            page.FindAll(selector).Select(b => b.GetAttribute("aria-pressed"))
+                .Should().Equal(Enumerable.Range(0, buttons).Select(n => n == i ? "true" : "false"));
+        }
+
+        Css.Should().Contain(".npk-segmented > button[aria-pressed=\"true\"]");
+    }
+
+    /// <summary>The ✕ beside a salt of the grower's own has a name: a screen reader would say "multiplication x".</summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheCrossBesideASaltOfYourOwn_HasAName()
+    {
+        IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p.Add(
+            c => c.InitialState, CalculatorState.FromFragment("v=3&s=potassium-nitrate&n=1&cs=My%20bag~KNO3~A~").State));
+
+        page.Find("button.npk-tiny").GetAttribute("aria-label").Should().Be(new Translations()["salts.remove"]);
     }
 
     /// <summary>
