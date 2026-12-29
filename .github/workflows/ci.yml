@@ -65,8 +65,9 @@ jobs:
           path: ./TestResults
           if-no-files-found: warn
 
+  # Beside the tests and not after them: it takes nothing from them, and when GitHub has no macOS machine to give,
+  # the samples would go unchecked. A red test still makes the whole run red.
   pack:
-    needs: build-and-test
     runs-on: ubuntu-latest
 
     steps:
