@@ -240,6 +240,10 @@ to an interactive component.
 | `Sections` | all | Leaves out the water, the acid or the concentrate. Water or acid that is in use is shown all the same. |
 | `Class` | | CSS classes for the element around it. |
 
+With `SyncUrl` a link pasted into the open page opens there. A link on the page itself that changes only the `#` does not:
+Blazor follows it and tells nobody. Give it `data-enhance-nav="false"`, or navigate with `forceLoad: true`, and the browser
+follows it instead.
+
 Numbers have a decimal point whatever the culture of the application. The words "everything stays on this device" are shown
 only in WebAssembly, and only if the page does not listen to the calculator: otherwise nobody here can promise it.
 
