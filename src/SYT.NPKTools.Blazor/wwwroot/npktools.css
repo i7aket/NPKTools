@@ -95,15 +95,20 @@
 /*
   What a page says about every table, label or button stays outside too. Not for the icons: their attributes are
   drawing instructions, and `revert` takes those for the page's as well.
+
+  The class is written twice here and in every rule after it, and it is the same class. It outranks rules such as
+  `input:not([type="checkbox"])`, which would beat a single one, and `table th:not([align])`, which would tie with it.
 */
-.npk :not(svg, svg *),
-.npk :not(svg, svg *)::before,
-.npk :not(svg, svg *)::after {
+.npk.npk :not(svg, svg *),
+.npk.npk :not(svg, svg *)::before,
+.npk.npk :not(svg, svg *)::after {
   all: revert;
   box-sizing: border-box;
 }
 
-.npk svg { fill: none; }
+.npk.npk ::file-selector-button { all: revert; }
+
+.npk.npk svg { fill: none; }
 
 /* ---------------------------------------------------------------- layout */
 
@@ -111,7 +116,7 @@
   In the order they are read: the target, the recipe, and then the water, the acid and the salts, which are filled in
   once and left. A phone shows them like that; a wide block puts the recipe beside the other two.
 */
-.npk .npk-calculator {
+.npk.npk .npk-calculator {
   display: grid;
   /* minmax(0,1fr) rather than 1fr: a bare fr floors at min-content, so one wide recipe table would push the
      whole page past the edge of a phone screen. */
@@ -120,31 +125,31 @@
 }
 
 @container npk (min-width: 960px) {
-  .npk .npk-calculator {
+  .npk.npk .npk-calculator {
     grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 20px;
   }
 
-  .npk .npk-calc-results { grid-column: 2; grid-row: 1 / span 2; }
+  .npk.npk .npk-calc-results { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-.npk .npk-stack { display: flex; flex-direction: column; gap: var(--npk-gap); }
+.npk.npk .npk-stack { display: flex; flex-direction: column; gap: var(--npk-gap); }
 
 /* A grid item's automatic minimum size is min-content, so a column refuses to be narrower than its
    widest child no matter how small the tracks get. This is the rule that actually stops the page
    scrolling sideways on a phone; minmax(0,1fr) on the tracks alone does not. */
-.npk .npk-calculator > *,
-.npk .npk-stack > * { min-width: 0; }
+.npk.npk .npk-calculator > *,
+.npk.npk .npk-stack > * { min-width: 0; }
 
 /* ---------------------------------------------------------------- cards */
 
 /* Every card measures itself, so a grid narrows because its own card is narrow. The two columns are nothing like
    each other, and only the card knows which one it is in. */
-.npk .npk-card,
-.npk .npk-recipe { container-type: inline-size; }
+.npk.npk .npk-card,
+.npk.npk .npk-recipe { container-type: inline-size; }
 
-.npk .npk-card {
+.npk.npk .npk-card {
   padding: var(--npk-padding);
   background: var(--npk-surface);
   border: 1px solid var(--npk-border);
@@ -152,8 +157,8 @@
   border-radius: var(--npk-radius);
 }
 
-.npk .npk-card > h2,
-.npk .npk-recipe h2 {
+.npk.npk .npk-card > h2,
+.npk.npk .npk-recipe h2 {
   margin: 0 0 12px;
   font-size: 22px;
   font-weight: 900;
@@ -161,15 +166,15 @@
   letter-spacing: -0.02em;
 }
 
-.npk .npk-recipe h3 { margin: 0 0 6px; font-size: var(--npk-text-lg); font-weight: 900; line-height: 1.2; }
+.npk.npk .npk-recipe h3 { margin: 0 0 6px; font-size: var(--npk-text-lg); font-weight: 900; line-height: 1.2; }
 
-.npk .npk-card-note {
+.npk.npk .npk-card-note {
   margin: 8px 0 0;
   font-size: var(--npk-text-xs);
   color: var(--npk-ink-muted);
 }
 
-.npk .npk-card-note a { color: var(--npk-link); }
+.npk.npk .npk-card-note a { color: var(--npk-link); }
 
 /* ---------------------------------------------------------------- forms */
 
@@ -177,23 +182,23 @@
    grid-template-columns could not be beaten without !important. minmax(0,1fr) rather than 1fr,
    because a bare 1fr floors at min-content and lets long labels push the card wider than the
    screen. */
-.npk .npk-field-grid {
+.npk.npk .npk-field-grid {
   display: grid;
   grid-template-columns: repeat(var(--npk-cols, 4), minmax(0, 1fr));
   gap: var(--npk-gap);
 }
 
-.npk .npk-field { display: flex; flex-direction: column; gap: 2px; }
+.npk.npk .npk-field { display: flex; flex-direction: column; gap: 2px; }
 
-.npk .npk-field label {
+.npk.npk .npk-field label {
   font-size: var(--npk-text-xs);
   font-weight: 600;
   color: var(--npk-ink-muted);
 }
 
-.npk input[type="text"],
-.npk input[type="number"],
-.npk select {
+.npk.npk input[type="text"],
+.npk.npk input[type="number"],
+.npk.npk select {
   width: 100%;
   min-height: 40px;
   padding: 4px 8px;
@@ -207,27 +212,27 @@
   border-radius: var(--npk-radius);
 }
 
-.npk input[type="text"],
-.npk input[type="number"] { transition: border-color var(--npk-transition); }
+.npk.npk input[type="text"],
+.npk.npk input[type="number"] { transition: border-color var(--npk-transition); }
 
-.npk input::placeholder { color: var(--npk-ink-muted); opacity: 1; }
+.npk.npk input::placeholder { color: var(--npk-ink-muted); opacity: 1; }
 
-.npk input:focus-visible,
-.npk select:focus-visible,
-.npk button:focus-visible,
-.npk a:focus-visible,
-.npk summary:focus-visible {
+.npk.npk input:focus-visible,
+.npk.npk select:focus-visible,
+.npk.npk button:focus-visible,
+.npk.npk a:focus-visible,
+.npk.npk summary:focus-visible {
   outline: 3px solid var(--npk-ring);
   outline-offset: 1px;
 }
 
-.npk input[type="text"]:hover,
-.npk input[type="number"]:hover { border-color: var(--npk-ink); }
+.npk.npk input[type="text"]:hover,
+.npk.npk input[type="number"]:hover { border-color: var(--npk-ink); }
 
-.npk input[type="file"] { max-width: 100%; min-height: 24px; }
+.npk.npk input[type="file"] { max-width: 100%; min-height: 24px; }
 
-.npk button,
-.npk .npk-download {
+.npk.npk button,
+.npk.npk .npk-download {
   min-height: 36px;
   padding: 0 14px;
   font-family: inherit;
@@ -241,25 +246,25 @@
   transition: opacity var(--npk-transition);
 }
 
-.npk button:hover,
-.npk .npk-download:hover { opacity: 0.88; }
+.npk.npk button:hover,
+.npk.npk .npk-download:hover { opacity: 0.88; }
 
-.npk button.npk-secondary,
-.npk .npk-download {
+.npk.npk button.npk-secondary,
+.npk.npk .npk-download {
   color: var(--npk-ink);
   background: transparent;
   border-color: var(--npk-rule);
 }
 
 /* A real anchor, so the browser handles the download without any script. */
-.npk .npk-download {
+.npk.npk .npk-download {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
 }
 
 /* A row action, sized so it does not compete with the salt's own name. */
-.npk button.npk-tiny {
+.npk.npk button.npk-tiny {
   min-width: 28px;
   min-height: 28px;
   margin-left: auto;
@@ -270,14 +275,14 @@
 
 /* ---------------------------------------------------------------- salt picker */
 
-.npk .npk-salt-list {
+.npk.npk .npk-salt-list {
   max-height: 340px;
   overflow-y: auto;
   border: 1px solid var(--npk-border);
   border-radius: var(--npk-radius);
 }
 
-.npk .npk-salt-row {
+.npk.npk .npk-salt-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -288,9 +293,9 @@
   transition: background var(--npk-transition);
 }
 
-.npk .npk-salt-row:hover { background: var(--npk-muted); }
+.npk.npk .npk-salt-row:hover { background: var(--npk-muted); }
 
-.npk .npk-salt-row input {
+.npk.npk .npk-salt-row input {
   flex: none;
   width: 24px;
   height: 24px;
@@ -298,7 +303,7 @@
   cursor: pointer;
 }
 
-.npk .npk-salt-row .npk-formula {
+.npk.npk .npk-salt-row .npk-formula {
   margin-left: auto;
 
   /* A long formula wraps; it used to squeeze the salt's name until its words broke in two. */
@@ -307,9 +312,9 @@
   text-align: right;
 }
 
-.npk .npk-salt-row .npk-tiny + .npk-formula { margin-left: 8px; }
+.npk.npk .npk-salt-row .npk-tiny + .npk-formula { margin-left: 8px; }
 
-.npk .npk-salt-group {
+.npk.npk .npk-salt-group {
   position: sticky;
   top: 0;
   padding: 4px 8px;
@@ -323,11 +328,11 @@
 
 /* ---------------------------------------------------------------- tables */
 
-.npk table { width: 100%; border-collapse: collapse; font-size: var(--npk-text-sm); }
+.npk.npk table { width: 100%; border-collapse: collapse; font-size: var(--npk-text-sm); }
 
-.npk caption { padding: 0 0 4px; font-weight: 700; text-align: left; }
+.npk.npk caption { padding: 0 0 4px; font-weight: 700; text-align: left; }
 
-.npk thead th {
+.npk.npk thead th {
   padding: 4px 0 4px 10px;
   font-size: var(--npk-text-xs);
   font-weight: 600;
@@ -337,9 +342,9 @@
   border-bottom: 2px solid var(--npk-rule);
 }
 
-.npk thead th:first-child { padding-left: 0; text-align: left; }
+.npk.npk thead th:first-child { padding-left: 0; text-align: left; }
 
-.npk tbody td {
+.npk.npk tbody td {
   height: var(--npk-row);
   padding: 6px 0 6px 10px;
   text-align: right;
@@ -348,67 +353,67 @@
   white-space: nowrap;
 }
 
-.npk tbody td:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.npk.npk tbody td:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 
-.npk .npk-table-scroll { overflow-x: auto; }
+.npk.npk .npk-table-scroll { overflow-x: auto; }
 
 /* ---------------------------------------------------------------- metrics */
 
-.npk .npk-metrics {
+.npk.npk .npk-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--npk-gap);
 }
 
 @container (min-width: 460px) {
-  .npk .npk-metrics { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+  .npk.npk .npk-metrics { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 }
 
-.npk .npk-metric {
+.npk.npk .npk-metric {
   padding: 8px 10px;
   background: var(--npk-surface);
   border: 1px solid var(--npk-border);
 }
 
-.npk .npk-metric .npk-label { font-size: var(--npk-text-xs); color: var(--npk-ink-muted); }
+.npk.npk .npk-metric .npk-label { font-size: var(--npk-text-xs); color: var(--npk-ink-muted); }
 
-.npk .npk-metric .npk-value {
+.npk.npk .npk-metric .npk-value {
   font-size: var(--npk-text-lg);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
-.npk .npk-metric .npk-unit { font-size: var(--npk-text-xs); font-weight: 400; color: var(--npk-ink-muted); }
+.npk.npk .npk-metric .npk-unit { font-size: var(--npk-text-xs); font-weight: 400; color: var(--npk-ink-muted); }
 
 /* ---------------------------------------------------------------- recipes */
 
-.npk .npk-recipe {
+.npk.npk .npk-recipe {
   padding: var(--npk-padding);
   background: var(--npk-surface);
   border: 2px solid var(--npk-rule);
   border-radius: var(--npk-radius);
 }
 
-.npk .npk-recipe + .npk-recipe,
-.npk .npk-results-actions + .npk-recipe { margin-top: var(--npk-gap); }
+.npk.npk .npk-recipe + .npk-recipe,
+.npk.npk .npk-results-actions + .npk-recipe { margin-top: var(--npk-gap); }
 
-.npk .npk-recipe-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.npk .npk-recipe-head h2 { margin: 0; overflow-wrap: anywhere; }
+.npk.npk .npk-recipe-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.npk.npk .npk-recipe-head h2 { margin: 0; overflow-wrap: anywhere; }
 
-.npk .npk-pill { padding: 4px 12px; font-size: var(--npk-text-sm); font-weight: 700; color: #0E1017; }
-.npk .npk-pill.npk-exact { background: #9BE0B6; }
-.npk .npk-pill.npk-approximate { background: var(--npk-warning); }
+.npk.npk .npk-pill { padding: 4px 12px; font-size: var(--npk-text-sm); font-weight: 700; color: #0E1017; }
+.npk.npk .npk-pill.npk-exact { background: #9BE0B6; }
+.npk.npk .npk-pill.npk-approximate { background: var(--npk-warning); }
 
-.npk .npk-recipe-tables { display: grid; gap: 24px; margin-top: 16px; align-items: start; }
-.npk .npk-recipe-tables table { font-size: 15px; }
+.npk.npk .npk-recipe-tables { display: grid; gap: 24px; margin-top: 16px; align-items: start; }
+.npk.npk .npk-recipe-tables table { font-size: 15px; }
 
 /* What a person acts on, so the largest figures on the page. */
-.npk .npk-amount { font-size: 19px; font-weight: 800; }
+.npk.npk .npk-amount { font-size: 19px; font-weight: 800; }
 
-.npk .npk-formula { color: var(--npk-ink-muted); font-size: var(--npk-text-xs); }
-.npk .npk-substitute { display: block; font-size: var(--npk-text-xs); color: var(--npk-ink-muted); }
+.npk.npk .npk-formula { color: var(--npk-ink-muted); font-size: var(--npk-text-xs); }
+.npk.npk .npk-substitute { display: block; font-size: var(--npk-text-xs); color: var(--npk-ink-muted); }
 
-.npk .npk-tank-mark {
+.npk.npk .npk-tank-mark {
   display: inline-grid;
   place-items: center;
   width: 26px;
@@ -418,7 +423,7 @@
   border: 2px solid var(--npk-rule);
 }
 
-.npk .npk-element {
+.npk.npk .npk-element {
   display: inline-block;
   min-width: 34px;
   padding: 1px 6px;
@@ -428,38 +433,38 @@
   background: var(--npk-micro);
 }
 
-.npk .npk-element.npk-e-N { background: var(--npk-n); }
-.npk .npk-element.npk-e-P { background: var(--npk-p); }
-.npk .npk-element.npk-e-K { background: var(--npk-k); }
-.npk .npk-element.npk-e-Ca { background: var(--npk-ca); }
-.npk .npk-element.npk-e-Mg { background: var(--npk-mg); }
-.npk .npk-element.npk-e-S { background: var(--npk-s); }
+.npk.npk .npk-element.npk-e-N { background: var(--npk-n); }
+.npk.npk .npk-element.npk-e-P { background: var(--npk-p); }
+.npk.npk .npk-element.npk-e-K { background: var(--npk-k); }
+.npk.npk .npk-element.npk-e-Ca { background: var(--npk-ca); }
+.npk.npk .npk-element.npk-e-Mg { background: var(--npk-mg); }
+.npk.npk .npk-element.npk-e-S { background: var(--npk-s); }
 
-.npk .npk-deviation { margin-left: 6px; font-weight: 700; color: var(--npk-warning-ink); }
+.npk.npk .npk-deviation { margin-left: 6px; font-weight: 700; color: var(--npk-warning-ink); }
 
-.npk .npk-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 16px; }
-.npk .npk-facts > div { flex: 1 1 240px; }
-.npk .npk-facts strong { display: block; font-size: var(--npk-text-lg); font-weight: 800; }
-.npk .npk-facts span { font-size: var(--npk-text-sm); color: var(--npk-ink-muted); }
+.npk.npk .npk-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 16px; }
+.npk.npk .npk-facts > div { flex: 1 1 240px; }
+.npk.npk .npk-facts strong { display: block; font-size: var(--npk-text-lg); font-weight: 800; }
+.npk.npk .npk-facts span { font-size: var(--npk-text-sm); color: var(--npk-ink-muted); }
 
-.npk .npk-stock { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--npk-border); }
-.npk .npk-stock p { margin: 0 0 12px; max-width: 70ch; font-size: var(--npk-text-sm); }
-.npk .npk-stock .npk-card-note { margin: 12px 0 0; }
-.npk .npk-bottles { display: grid; gap: 16px 24px; align-items: start; }
+.npk.npk .npk-stock { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--npk-border); }
+.npk.npk .npk-stock p { margin: 0 0 12px; max-width: 70ch; font-size: var(--npk-text-sm); }
+.npk.npk .npk-stock .npk-card-note { margin: 12px 0 0; }
+.npk.npk .npk-bottles { display: grid; gap: 16px 24px; align-items: start; }
 
-.npk .npk-recipe details { margin-top: 12px; }
-.npk .npk-recipe details > .npk-metrics,
-.npk .npk-recipe details > .npk-bottles { margin-top: 8px; }
+.npk.npk .npk-recipe details { margin-top: 12px; }
+.npk.npk .npk-recipe details > .npk-metrics,
+.npk.npk .npk-recipe details > .npk-bottles { margin-top: 8px; }
 
 /* Side by side where the card, not the window, has room. */
 @container (min-width: 640px) {
-  .npk .npk-recipe-tables { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; }
-  .npk .npk-bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .npk.npk .npk-recipe-tables { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; }
+  .npk.npk .npk-bottles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.npk .npk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.npk.npk .npk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
-.npk .npk-chip {
+.npk.npk .npk-chip {
   padding: 1px 7px;
   font-size: var(--npk-text-xs);
   font-variant-numeric: tabular-nums;
@@ -469,7 +474,7 @@
 
 /* ---------------------------------------------------------------- notices */
 
-.npk .npk-notice {
+.npk.npk .npk-notice {
   display: flex;
   gap: 8px;
   padding: 8px 10px;
@@ -479,30 +484,30 @@
   border-left: 6px solid var(--npk-input-border);
 }
 
-.npk .npk-notice svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
+.npk.npk .npk-notice svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
 
 /* Colour is never the only signal: every notice carries an icon. The words stay in ink, which reads better than a
    paragraph of amber. */
-.npk .npk-notice.npk-warn { background: var(--npk-warning-soft); border-color: var(--npk-warning); }
-.npk .npk-notice.npk-error { background: var(--npk-danger-soft); border-color: var(--npk-danger); }
-.npk .npk-notice.npk-advice {
+.npk.npk .npk-notice.npk-warn { background: var(--npk-warning-soft); border-color: var(--npk-warning); }
+.npk.npk .npk-notice.npk-error { background: var(--npk-danger-soft); border-color: var(--npk-danger); }
+.npk.npk .npk-notice.npk-advice {
   font-size: var(--npk-text-base);
   font-weight: 600;
   background: var(--npk-advice-soft);
   border-color: #576D9D;
 }
 
-.npk .npk-notice strong { font-weight: 600; }
+.npk.npk .npk-notice strong { font-weight: 600; }
 
 /* Long words in a note must wrap rather than widen the card. The page may scroll down; it must
    never scroll sideways. */
-.npk .npk-card-note,
-.npk .npk-salt-row span,
-.npk .npk-notice span { overflow-wrap: anywhere; }
+.npk.npk .npk-card-note,
+.npk.npk .npk-salt-row span,
+.npk.npk .npk-notice span { overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- misc */
 
-.npk summary {
+.npk.npk summary {
   min-height: 24px;
   cursor: pointer;
   font-size: var(--npk-text-sm);
@@ -511,20 +516,20 @@
   list-style: none;
 }
 
-.npk summary::-webkit-details-marker { display: none; }
-.npk summary::before { content: "\25B8  "; }
-.npk details[open] > summary::before { content: "\25BE  "; }
+.npk.npk summary::-webkit-details-marker { display: none; }
+.npk.npk summary::before { content: "\25B8  "; }
+.npk.npk details[open] > summary::before { content: "\25BE  "; }
 
 /* The string format and the micronutrients, kept out of the way of the fields above them. */
-.npk .npk-extra { margin-top: var(--npk-gap); }
-.npk .npk-extra > summary { font-weight: 600; }
-.npk .npk-extra > * + * { margin-top: 6px; }
+.npk.npk .npk-extra { margin-top: var(--npk-gap); }
+.npk.npk .npk-extra > summary { font-weight: 600; }
+.npk.npk .npk-extra > * + * { margin-top: 6px; }
 
-.npk .npk-empty { padding: 32px 12px; text-align: center; font-size: var(--npk-text-sm); color: var(--npk-ink-muted); }
+.npk.npk .npk-empty { padding: 32px 12px; text-align: center; font-size: var(--npk-text-sm); color: var(--npk-ink-muted); }
 
 /* ---------------------------------------------------------------- grouped inputs */
 
-.npk .npk-group-divider {
+.npk.npk .npk-group-divider {
   margin: var(--npk-gap) 0 6px;
   padding-top: 6px;
   font-size: var(--npk-text-xs);
@@ -537,7 +542,7 @@
 
 /* ---------------------------------------------------------------- segmented control */
 
-.npk .npk-segmented {
+.npk.npk .npk-segmented {
   display: flex;
   margin-bottom: var(--npk-gap);
   border: 2px solid var(--npk-rule);
@@ -545,7 +550,7 @@
   overflow: hidden;
 }
 
-.npk .npk-segmented > button {
+.npk.npk .npk-segmented > button {
   flex: 1;
   min-height: 40px;
   padding: 0 8px;
@@ -556,12 +561,12 @@
   border-radius: 0;
 }
 
-.npk .npk-segmented > button + button { border-left: 1px solid var(--npk-rule); }
-.npk .npk-segmented > button[aria-pressed="true"] { color: var(--npk-on-brand); background: var(--npk-brand); }
+.npk.npk .npk-segmented > button + button { border-left: 1px solid var(--npk-rule); }
+.npk.npk .npk-segmented > button[aria-pressed="true"] { color: var(--npk-on-brand); background: var(--npk-brand); }
 
 /* A figure the calculator worked out, shaped like the field it sits beside but not editable. */
 
-.npk .npk-readout {
+.npk.npk .npk-readout {
   min-height: 40px;
   padding: 6px 8px;
   font-size: var(--npk-text-base);
@@ -576,13 +581,13 @@
 /* Equal shares of one line. Four actions that wrap into two rows read as two groups of unrelated
    things, which is the opposite of what they are. */
 
-.npk .npk-button-row {
+.npk.npk .npk-button-row {
   display: flex;
   gap: 8px;
   margin-top: 8px;
 }
 
-.npk .npk-button-row > * {
+.npk.npk .npk-button-row > * {
   flex: 1 1 0;
   min-width: 0;
   padding-inline: 4px;
@@ -599,49 +604,49 @@
   single orphan on its own row.
 */
 @container (max-width: 560px) {
-  .npk .npk-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .npk.npk .npk-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* Four labels do not fit across a phone. Two by two, and each keeps a real touch target. */
-  .npk .npk-segmented { flex-wrap: wrap; }
-  .npk .npk-segmented > button { flex: 1 1 calc(50% - 1px); }
-  .npk .npk-segmented > button:nth-child(2n + 1) { border-left: 0; }
-  .npk .npk-segmented > button:nth-child(n + 3) { border-top: 1px solid var(--npk-rule); }
+  .npk.npk .npk-segmented { flex-wrap: wrap; }
+  .npk.npk .npk-segmented > button { flex: 1 1 calc(50% - 1px); }
+  .npk.npk .npk-segmented > button:nth-child(2n + 1) { border-left: 0; }
+  .npk.npk .npk-segmented > button:nth-child(n + 3) { border-top: 1px solid var(--npk-rule); }
 
-  .npk .npk-button-row { flex-wrap: wrap; }
-  .npk .npk-button-row > * { flex: 1 1 calc(50% - 4px); }
+  .npk.npk .npk-button-row { flex-wrap: wrap; }
+  .npk.npk .npk-button-row > * { flex: 1 1 calc(50% - 4px); }
 }
 
 /* Their own width: two short labels are not worth the whole card. */
-.npk .npk-button-row.npk-results-actions { margin-top: var(--npk-gap); }
-.npk .npk-button-row.npk-results-actions > * { flex: 0 1 auto; padding-inline: 16px; white-space: normal; }
+.npk.npk .npk-button-row.npk-results-actions { margin-top: var(--npk-gap); }
+.npk.npk .npk-button-row.npk-results-actions > * { flex: 0 1 auto; padding-inline: 16px; white-space: normal; }
 
 /* Spans the page, so its two buttons keep their own width instead of sharing all of it. */
-.npk .npk-shared-link { margin: 0 0 var(--npk-gap); }
-.npk .npk-shared-link > div { flex: 1 1 0; min-width: 0; }
-.npk .npk-shared-link .npk-button-row > * { flex: 0 1 auto; padding-inline: 12px; }
+.npk.npk .npk-shared-link { margin: 0 0 var(--npk-gap); }
+.npk.npk .npk-shared-link > div { flex: 1 1 0; min-width: 0; }
+.npk.npk .npk-shared-link .npk-button-row > * { flex: 0 1 auto; padding-inline: 12px; }
 
 /* ---------------------------------------------------------------- touch, motion, print */
 
 /* A finger is wider than a mouse pointer. */
 @media (pointer: coarse) {
-  .npk button,
-  .npk .npk-segmented > button,
-  .npk button.npk-tiny,
-  .npk .npk-download,
-  .npk .npk-salt-row,
-  .npk .npk-readout,
-  .npk input[type="text"],
-  .npk input[type="number"],
-  .npk input[type="file"],
-  .npk select { min-height: 44px; }
+  .npk.npk button,
+  .npk.npk .npk-segmented > button,
+  .npk.npk button.npk-tiny,
+  .npk.npk .npk-download,
+  .npk.npk .npk-salt-row,
+  .npk.npk .npk-readout,
+  .npk.npk input[type="text"],
+  .npk.npk input[type="number"],
+  .npk.npk input[type="file"],
+  .npk.npk select { min-height: 44px; }
 
-  .npk button.npk-tiny { min-width: 44px; }
+  .npk.npk button.npk-tiny { min-width: 44px; }
 
-  .npk summary { padding: 12px 0; }
+  .npk.npk summary { padding: 12px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .npk * { transition-duration: 0.01ms !important; }
+  .npk.npk * { transition-duration: 0.01ms !important; }
 }
 
 /* The recipes that are on the screen, and nothing to type into. */
@@ -649,20 +654,20 @@
   /* A printed recipe is black on white whatever the screen is. */
   .npk { color-scheme: light !important; }
 
-  .npk .npk-shared-link,
-  .npk .npk-calc-target,
-  .npk .npk-calc-rest,
-  .npk .npk-results-actions,
-  .npk .npk-recipe details:not([open]) { display: none; }
+  .npk.npk .npk-shared-link,
+  .npk.npk .npk-calc-target,
+  .npk.npk .npk-calc-rest,
+  .npk.npk .npk-results-actions,
+  .npk.npk .npk-recipe details:not([open]) { display: none; }
 
-  .npk .npk-calculator { display: block; }
-  .npk .npk-recipe { border: 0; padding: 0; }
-  .npk .npk-stock,
-  .npk .npk-recipe tr,
-  .npk .npk-recipe .npk-notice,
-  .npk .npk-bottles > table { break-inside: avoid; }
+  .npk.npk .npk-calculator { display: block; }
+  .npk.npk .npk-recipe { border: 0; padding: 0; }
+  .npk.npk .npk-stock,
+  .npk.npk .npk-recipe tr,
+  .npk.npk .npk-recipe .npk-notice,
+  .npk.npk .npk-bottles > table { break-inside: avoid; }
 
   /* Browsers leave backgrounds out by default, and white on nothing is nothing. */
-  .npk .npk-recipe .npk-element { color: inherit; background: none; border: 1px solid; }
-  .npk .npk-pill { border: 2px solid; }
+  .npk.npk .npk-recipe .npk-element { color: inherit; background: none; border: 1px solid; }
+  .npk.npk .npk-pill { border: 2px solid; }
 }

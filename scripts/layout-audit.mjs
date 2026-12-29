@@ -32,15 +32,15 @@ const ev = async x => {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 const LANGS = ['en', 'ru', 'uk', 'nl', 'de', 'es', 'pl', 'tr'];
-const WIDTHS = [360, 390, 414, 480, 620, 768, 900, 1024, 1280, 1440];
+const WIDTHS = [320, 360, 390, 414, 480, 620, 768, 900, 1024, 1280, 1440];
 
 // A label overflows when its text is wider than its own box. scrollWidth beats clientWidth by more
 // than a rounding error only when something is actually clipped or pushing out.
 const measure = `(() => {
   const bad = [];
   const seen = new Set();
-  const kinds = ['.metric .label', '.metric .value', 'th', '.field label', '.segmented button',
-                 '.chip', '.group-divider', 'h2', '.button-row button', '.button-row a', 'option'];
+  const kinds = ['.npk-metric .npk-label', '.npk-metric .npk-value', 'th', '.npk-field label', '.npk-segmented button',
+                 '.npk-chip', '.npk-group-divider', 'h2', '.npk-button-row button', '.npk-button-row a', 'option'];
   for (const sel of kinds) {
     for (const el of document.querySelectorAll(sel)) {
       if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
@@ -56,7 +56,7 @@ const measure = `(() => {
 })()`;
 
 await send('Page.navigate', { url: process.argv[2] });
-for (let i = 0; i < 90; i++) { if (await ev(`document.querySelectorAll('.metrics').length > 0`)) break; await wait(500); }
+for (let i = 0; i < 90; i++) { if (await ev(`document.querySelectorAll('.npk article').length > 0`)) break; await wait(500); }
 await wait(1500);
 
 let failures = 0;

@@ -56,10 +56,10 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 2400, de
 const load = async () => {
   await send('Page.navigate', { url: target });
   for (let i = 0; i < 120; i++) {
-    if (await ev(`document.querySelectorAll('.metrics').length > 0`)) break;
+    if (await ev(`document.querySelectorAll('.npk article').length > 0`)) break;
     await wait(500);
   }
-  if (!(await ev(`document.querySelectorAll('.metrics').length > 0`))) {
+  if (!(await ev(`document.querySelectorAll('.npk article').length > 0`))) {
     console.error('NOT LOADED — the app never finished starting, so the capture would be meaningless');
     process.exit(1);
   }

@@ -58,7 +58,7 @@ rendering as itself, and Razor swallowing the space between two sentences.
 node scripts/layout-audit.mjs http://127.0.0.1:8082/
 ```
 
-Walks ten widths from 360 to 1440 in all eight languages and reports only failures: text wider than its
+Walks eleven widths from 320 to 1440 in all eight languages and reports only failures: text wider than its
 own box, and any page that scrolls sideways. Silence is the pass condition.
 
 **Read its silence carefully.** It once reported "no overflow anywhere" while measuring English eight
