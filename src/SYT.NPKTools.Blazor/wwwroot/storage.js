@@ -37,11 +37,18 @@ export function address(url) {
 }
 
 // Somebody pastes a link into the open page. Blazor passes a new fragment on only where its router is
-// interactive, which is not so on a page where the calculator alone is.
+// interactive, which is not so on a page where the calculator alone is. There the browser tells of a pasted link,
+// and Blazor's enhanced navigation of one that was clicked.
 export function watch(component) {
     const changed = () => component.invokeMethodAsync('OpenAddress', location.href);
     addEventListener('hashchange', changed);
-    return { stop: () => removeEventListener('hashchange', changed) };
+    globalThis.Blazor?.addEventListener?.('enhancedload', changed);
+    return {
+        stop: () => {
+            removeEventListener('hashchange', changed);
+            globalThis.Blazor?.removeEventListener?.('enhancedload', changed);
+        },
+    };
 }
 
 export async function copy(text) {
