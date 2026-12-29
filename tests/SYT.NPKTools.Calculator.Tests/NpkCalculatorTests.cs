@@ -11,7 +11,6 @@ using NSubstitute;
 using SYT.NPKTools.Blazor;
 using SYT.NPKTools.Blazor.Components;
 using SYT.NPKTools.Blazor.Localisation;
-using SYT.NPKTools.Nutrients;
 using SYT.NPKTools.Recipes;
 using Xunit;
 
