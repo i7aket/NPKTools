@@ -87,6 +87,8 @@
 
     private bool _gone;
     private IJSObjectReference? _module;
+    private IJSObjectReference? _watch;
+    private DotNetObjectReference<StoragePanel>? _self;
     private bool _copied;
     private bool _loading;
     private string? _messageKey;
@@ -132,19 +134,22 @@
 
         _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/SYT.NPKTools.Blazor/storage.js");
 
+        // Pasting a link into an already-open tab changes only the fragment, and a fragment-only change
+        // does not reload the page — so reading the address once at startup would silently ignore exactly
+        // the way a shared link gets used. Hence the subscriptions: Blazor's for the links it follows itself, and
+        // the browser's own for the rest.
+        if (_inAddress && !_gone)
+        {
+            Navigation.LocationChanged += OnLocationChanged;
+            _self = DotNetObjectReference.Create(this);
+            _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _self);
+        }
+
         // By the time the script is here the reader may be on another page, whose address is not ours to write.
         if (_gone)
         {
             await Drop();
             return;
-        }
-
-        // Pasting a link into an already-open tab changes only the fragment, and a fragment-only change
-        // does not reload the page — so reading the address once at startup would silently ignore exactly
-        // the way a shared link gets used. Hence the subscription.
-        if (_inAddress)
-        {
-            Navigation.LocationChanged += OnLocationChanged;
         }
 
         await Open(new Uri(Navigation.Uri).Fragment);
@@ -187,16 +192,19 @@
     // Blazor does not hear of the ones written here.
     private string Address => $"{Navigation.Uri.Split('#')[0]}#{Model.Capture().ToFragment()}";
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
+        _ = InvokeAsync(() => OpenAddress(e.Location));
+
+    /// <summary>Opens the setup in an address the page has gone to. Called by the script.</summary>
+    /// <param name="address">The whole address.</param>
+    [JSInvokable]
+    public async Task OpenAddress(string address)
     {
         // Another path is the reader leaving, and an address that says what is already on screen is no news.
-        if (new Uri(e.Location).AbsolutePath == _path && e.Location != Address)
+        if (!_gone && new Uri(address).AbsolutePath == _path && address != Address)
         {
-            _ = InvokeAsync(async () =>
-            {
-                await Open(new Uri(e.Location).Fragment);
-                await Opened.InvokeAsync();
-            });
+            await Open(new Uri(address).Fragment);
+            await Opened.InvokeAsync();
         }
     }
 
@@ -304,6 +312,12 @@
         {
             try
             {
+                if (_watch is not null)
+                {
+                    await _watch.InvokeVoidAsync("stop");
+                    await _watch.DisposeAsync();
+                }
+
                 await _module.DisposeAsync();
             }
             catch (JSDisconnectedException)
@@ -311,5 +325,7 @@
                 // The page is going away; the module went with it.
             }
         }
+
+        _self?.Dispose();
     }
 }

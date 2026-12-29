@@ -36,6 +36,14 @@ export function address(url) {
     history.replaceState(history.state, '', url);
 }
 
+// Somebody pastes a link into the open page. Blazor passes a new fragment on only where its router is
+// interactive, which is not so on a page where the calculator alone is.
+export function watch(component) {
+    const changed = () => component.invokeMethodAsync('OpenAddress', location.href);
+    addEventListener('hashchange', changed);
+    return { stop: () => removeEventListener('hashchange', changed) };
+}
+
 export async function copy(text) {
     try {
         await navigator.clipboard.writeText(text);

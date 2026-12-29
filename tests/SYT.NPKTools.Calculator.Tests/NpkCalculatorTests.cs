@@ -55,6 +55,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
         script.SetupVoid("save", _ => true).SetVoidResult();
         script.SetupVoid("clear", _ => true).SetVoidResult();
         script.SetupVoid("address", _ => true).SetVoidResult();
+        script.SetupModule("watch", _ => true).SetupVoid("stop").SetVoidResult();
         return script;
     }
 
@@ -263,6 +264,27 @@ public sealed partial class NpkCalculatorTests : BunitContext
 
         navigation.NavigateTo("/elsewhere#v=3&t=N%3D99%20L%3D55&s=potassium-nitrate&n=1");
         Field(page, "liters").GetAttribute("value").Should().Be("42");
+    }
+
+    /// <summary>
+    /// Where only the calculator is interactive Blazor says nothing about a pasted link, so the browser is asked. The
+    /// listener goes when the calculator does.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task SyncUrl_HearsOfALinkFromTheBrowserToo()
+    {
+        BunitJSModuleInterop script = Browser();
+        BunitJSModuleInterop listener = script.SetupModule("watch", _ => true);
+        listener.SetupVoid("stop").SetVoidResult();
+        IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p.Add(c => c.SyncUrl, true));
+        DotNetObjectReference<StoragePanel> panel = (DotNetObjectReference<StoragePanel>)script.VerifyInvoke("watch").Arguments[0]!;
+
+        await page.InvokeAsync(() => panel.Value.OpenAddress("http://localhost/#v=3&t=N%3D99%20L%3D42&s=potassium-nitrate&n=1"));
+        Field(page, "liters").GetAttribute("value").Should().Be("42");
+
+        await DisposeComponentsAsync();
+        listener.VerifyInvoke("stop");
     }
 
     /// <summary>
