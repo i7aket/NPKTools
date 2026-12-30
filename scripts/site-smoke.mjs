@@ -1,5 +1,5 @@
 // Serves a built site as Cloudflare Pages would, with the rules of MIX Lab before its own, and checks its headers, the
-// calculator on other people's pages and what old links open.
+// calculator on other people's pages, samples/react and samples/html among them, and what old links open.
 //
 //   node scripts/build-site.mjs site && node scripts/site-smoke.mjs site
 //
@@ -8,15 +8,15 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 const site = process.argv[2];
 if (!site) throw new Error('usage: site-smoke.mjs <directory of build-site.mjs>');
 
-const [server, chrome] = ['http://127.0.0.1:8788/', 'http://127.0.0.1:9222/json'];
+const [server, chrome, react] = ['http://127.0.0.1:8788/', 'http://127.0.0.1:9222/json', 'http://localhost:5204/'];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const answers = url => fetch(url).then(response => response.ok, () => false);
-for (const url of [server + 'npk/', chrome]) {
+for (const url of [server + 'npk/', chrome, react]) {
   if (await answers(url)) throw new Error(`something else is at ${url}`);
 }
 
@@ -64,8 +64,16 @@ try {
     '--remote-debugging-port=9222', `--user-data-dir=${join(root, 'chrome')}`, 'about:blank',
   ]);
 
-  for (let i = 0; !(await answers(server + 'npk/') && await answers(chrome)); i++) {
-    if (i === 120) throw new Error(`no server or no Chrome after two minutes:\n${readFileSync(log, 'utf8')}`);
+  // The sample as somebody who has copied it builds it, from the versions in its lock file. The types are checked as well.
+  const sample = { cwd: join(root, 'react'), shell: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } };
+  cpSync(join(import.meta.dirname, '..', 'samples', 'react'), sample.cwd, {
+    recursive: true, filter: file => !['node_modules', '.next'].includes(basename(file)),
+  });
+  execFileSync('npm ci --no-audit --no-fund && npm run build', { ...sample, stdio: 'inherit' });
+  start('npm start', [], sample);
+
+  for (let i = 0; !(await answers(server + 'npk/') && await answers(chrome) && await answers(react)); i++) {
+    if (i === 120) throw new Error(`no server, no sample or no Chrome after two minutes:\n${readFileSync(log, 'utf8')}`);
     await wait(1000);
   }
 
@@ -73,7 +81,7 @@ try {
 
   // Two sites in one page are two processes of Chrome, and Playwright sees through both. It is there for this run only.
   execFileSync('npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1', { cwd: root, shell: true, stdio: 'ignore' });
-  check('site-embed.mjs', server, root);
+  check('site-embed.mjs', server, root, react);
   check('site-links.mjs', server);
 } finally {
   started.forEach(stop);

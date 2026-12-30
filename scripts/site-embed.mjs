@@ -1,17 +1,18 @@
 // Puts the calculator on pages of other sites, the way docs/embed.md says, and uses it there. The calculator, the site around
 // it and a third one that has no business there are three origins.
 //
-//   node scripts/site-embed.mjs http://127.0.0.1:8788/ <directory where playwright-core is installed>
+//   node scripts/site-embed.mjs http://127.0.0.1:8788/ <directory where playwright-core is installed> http://localhost:5204/
 //
-// Run by scripts/site-smoke.mjs, which starts that server. Needs Chrome: CHROME=/path/to/chrome. To watch it: HEADED=1. For
+// Run by scripts/site-smoke.mjs, which starts that server and, at the last address, samples/react. Needs Chrome: CHROME=/path/to/chrome. To watch it: HEADED=1. For
 // screenshots: SHOTS=<directory>.
 
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const [server, modules] = process.argv.slice(2);
+const [server, modules, react] = process.argv.slice(2);
 const { chromium } = createRequire(join(modules, 'here'))('playwright-core');
 
 const calculator = new URL(server).origin;
@@ -98,21 +99,27 @@ const browser = await chromium.launch({
 });
 
 // Every page starts in a browser of its own, with nothing kept from the one before.
-const open = async (path, { asked = [], prepare, ...options } = {}) => {
+const open = async (path, { asked = [], prepare, waitUntil, ...options } = {}) => {
   const context = await browser.newContext({ viewport: { width: 1000, height: 900 }, ...options });
   await prepare?.(context);
   const tab = await context.newPage();
   const errors = [];
   tab.on('request', request => asked.push(request.url()));
-  tab.on('console', message => { if (message.type() === 'error') errors.push(`${message.text()} ${message.location().url}`); });
+  // To send a message to a frame that has something else in it is only a warning.
+  tab.on('console', message => { if (message.type() === 'error' || message.text().includes('postMessage')) errors.push(`${message.text()} ${message.location().url}`); });
   tab.on('pageerror', error => errors.push(error.message));
-  await tab.goto(blog + path);
+  await tab.goto(new URL(path, blog).href, { waitUntil });
   return { context, tab, errors, asked };
 };
+// The samples have the real address in them. What is there comes from the server here.
+const home = context => context.route(`${new URL(real).origin}/**`, async route => {
+  const { pathname, search } = new URL(route.request().url());
+  await route.fulfill({ response: await route.fetch({ url: calculator + pathname + search }) });
+});
 const inside = async (tab, selector = 'iframe') => {
   const frame = await until(`the frame of ${selector}`, async () => {
     const found = await (await tab.$(selector))?.contentFrame();
-    return found?.url().startsWith(v1) && found;
+    return [v1, real].some(address => found?.url().startsWith(address)) && found;
   });
   await frame.waitForLoadState();
   return frame;
@@ -331,6 +338,114 @@ try {
       await until(path, () => other.tab.$eval('iframe', (frame, real) => frame.src === `${real}en/#auto`, real));
       await other.context.close();
     }
+  });
+
+  await check('samples/html, opened from the disk', async () => {
+    const { context, tab, errors } = await open(pathToFileURL(join(import.meta.dirname, '..', 'samples', 'html', 'index.html')).href, { prepare: home });
+    const frame = await inside(tab);
+    await fits(tab);
+    await frame.click('#start');
+    await live(frame);
+    same(await title(frame), 'Recipe for 20 L', 'the target of the page');
+    await fits(tab);
+    await shot(tab, 'html');
+    same(errors, [], 'errors');
+    await context.close();
+  });
+
+  await check('samples/react: a component that is rendered on the server', async () => {
+    const sent = await (await fetch(react)).text();
+    expect(sent.includes(`<iframe src="${real}en/#auto"`), 'no frame in the page as sent');
+
+    // The frame and the scripts of the page load side by side, and either can be first.
+    const load = async held => {
+      let release;
+      const wait = new Promise(resolve => { release = resolve; });
+      const page = await open(react, {
+        prepare: async context => {
+          await home(context);
+          await context.route(held, async route => { await wait; await route.fallback(); });
+          await context.addInitScript(() => {
+            if (parent !== window) return;
+            window.told = [];
+            addEventListener('message', ({ data }) => window.told.push(data));
+          });
+        },
+        waitUntil: 'commit',
+      });
+      return { ...page, release };
+    };
+
+    const slow = await load(`${real}en/`);
+    await until('React', () => slow.tab.evaluate(() => Object.keys(document.querySelector('iframe') ?? {}).some(key => key.startsWith('__react'))));
+    await slow.tab.waitForTimeout(500);
+    slow.release();
+    await inside(slow.tab);
+    await fits(slow.tab);
+    same(slow.errors, [], 'errors when the frame is last');
+    await slow.context.close();
+
+    const { context, tab, errors, asked, release } = await load('**/_next/static/**/*.js*');
+    const frame = await inside(tab);
+    same(await tab.evaluate(() => told.length), 0, 'what the page hears before it has asked');
+    release();
+    await fits(tab);
+    expect(!asked.some(url => url.includes('_framework')), 'loads .NET before anybody wants it');
+
+    // The target of the page, and the recipe back to it.
+    await frame.click('#start');
+    await live(frame);
+    const list = () => tab.$$eval('main section > *', found => found.map(part => part.innerText.trim()));
+    const weighed = async () => {
+      const { liters, fertilizers } = (await recipes(tab)).at(-1).recipe;
+      return [`To weigh for ${liters} L`, fertilizers.map(({ name, grams }) => `${name}: ${Number(grams.toPrecision(4))} g`).join('\n')];
+    };
+    same(await title(frame), 'Recipe for 50 L', 'the target of the page');
+    await until('the recipe on the page', async () => (await list()).length > 0);
+    same(await list(), await weighed(), 'the recipe on the page');
+    expect((await list())[1].split('\n').length > 8, `too short a recipe: ${await list()}`);
+    await fits(tab);
+    await shot(tab, 'react');
+
+    // Another language, and the visitor has lost nothing.
+    await frame.fill('[id$="-liters"]', '37');
+    await frame.press('[id$="-liters"]', 'Tab');
+    await until('another recipe', async () => (await list())[0] === 'To weigh for 37 L');
+    await tab.selectOption('select', 'de');
+    await until('the calculator in German', async () => await title(frame).catch(() => '') === 'Rezept für 37 L');
+    await fits(tab);
+
+    // A recipe that is no longer one does not stay on the page.
+    await frame.fill('[id$="-liters"]', '0');
+    await frame.press('[id$="-liters"]', 'Tab');
+    await until('the recipe to go from the page', async () => (await list()).length === 0);
+    same((await recipes(tab)).at(-1).recipe, null, 'what the page is told');
+    await fits(tab);
+
+    // Nobody but the frame is listened to, and not even the frame when it makes no sense.
+    await tab.evaluate(() => {
+      window.heights = [];
+      const frame = document.querySelector('iframe');
+      new MutationObserver(() => window.heights.push(frame.style.height)).observe(frame, { attributes: true });
+    });
+    const recipe = { status: 'exact', worstDeviation: 0, liters: 7, fertilizers: [], elements: [], warnings: [] };
+    await tab.evaluate(recipe => [{ type: 'npktools:height', px: 11 }, { type: 'npktools:recipe', recipe }]
+      .forEach(message => postMessage({ v: 1, ...message }, '*')), recipe);
+    await frame.evaluate(async recipe => {
+      for (const message of [null, 'npktools:height', { type: 'npktools:height', px: 12 }, { type: 'npktools:recipe', v: 2, recipe },
+        ...['13', null, undefined, NaN, Infinity, -13, 0].map(px => ({ type: 'npktools:height', v: 1, px }))]) {
+        parent.postMessage(message, '*');
+
+        // One at a time, or React draws only what the last of them comes to.
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }, recipe);
+    await tab.waitForTimeout(500);
+    same([await tab.evaluate(() => window.heights), await list()], [[], []], 'after messages to ignore');
+    await frame.evaluate(() => parent.postMessage({ type: 'npktools:height', v: 1, px: 1e9 }, '*'));
+    await until('the limit', () => tab.evaluate(() => window.heights.includes('20000px')));
+    same(errors, [], 'errors');
+    await context.close();
   });
 
   await check('.NET that does not arrive', async () => {

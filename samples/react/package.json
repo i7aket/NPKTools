@@ -1,0 +1,20 @@
+{
+  "name": "npktools-react-sample",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 5204",
+    "build": "next build",
+    "start": "next start --port 5204"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}

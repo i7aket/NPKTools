@@ -32,6 +32,18 @@ updates:
       # A floor as well, of SYT.NPKTools.Blazor. Restore fails when it has a vulnerability; raise it then.
       - dependency-name: Microsoft.Extensions.Validation
 
+  # samples/react, the only place with a package.json. The versions come together, or the peer dependencies of one hold back
+  # another.
+  - package-ecosystem: npm
+    directory: /samples/react
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      react:
+        patterns:
+          - '*'
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
