@@ -22,6 +22,16 @@
 <main class="app-main">
     @Body
 </main>
+
+@* In a new tab, because what is half typed into the calculator is not stored yet. *@
+<footer class="app-footer">
+    <p>@T["site.footer.note"]</p>
+    <nav aria-label="@T["site.footer"]">
+        <a href="@Legal.Notice" hreflang="en" target="_blank" rel="noopener">@T["site.footer.notice"]</a>
+        <a href="@Legal.Privacy" hreflang="en" target="_blank" rel="noopener">@T["site.footer.privacy"]</a>
+        <NavLink href="legal">@T["site.footer.legal"]</NavLink>
+    </nav>
+</footer>
 </CascadingValue>
 
 @code {

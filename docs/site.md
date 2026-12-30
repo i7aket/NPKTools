@@ -26,6 +26,21 @@ The headers, from `web/site/_headers`:
   nothing from anywhere else;
 - only the lab itself may show the page in a frame.
 
+## Who runs it, and what it keeps
+
+The operator is BezKordoniv OÜ. Its [legal notice](https://mixsystems.net/legal) and
+[privacy policy](https://mixsystems.net/privacy) are pages of MIX Systems, and the footer of every page links to them. They
+are not copied here, so an address or a phone number changes in one place. `/npk/legal` has the rest, in the eight languages:
+what the browser keeps, the disclaimer and the line on trademarks. None of it has been checked by a lawyer.
+
+`/npk/legal` says what is stored, and that nothing typed in is sent anywhere and there are no cookies and no analytics. A
+change to any of that changes the page too.
+
+Whatever else shows the calculator to people, such as an embed for other sites, needs the same three links. In a frame they
+open in a new tab (`target="_blank"`), because the headers let nobody but the lab show the page in a frame.
+
+The footer is for the site alone. `SYT.NPKTools.Blazor` on somebody else's page has none: that page has an operator of its own.
+
 ## How it is published
 
 1. CI builds the folder on every push and pull request, serves it with the server of Cloudflare Pages under the rules of

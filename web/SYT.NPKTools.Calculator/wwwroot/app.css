@@ -117,6 +117,48 @@ body {
   padding: 12px;
 }
 
+/* ---------------------------------------------------------------- footer */
+
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  max-width: 1440px;
+  margin: 12px auto 0;
+  padding: 12px 12px 24px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.app-footer p { flex: 1 1 320px; margin: 0; }
+.app-footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+
+.app-footer a,
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--ink);
+}
+
+.app-footer a:focus-visible,
+.legal-links a:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+
+@media (pointer: coarse) {
+  .app-footer a,
+  .legal-links a { min-height: 44px; }
+}
+
+/* ---------------------------------------------------------------- legal page */
+
+/* Prose, so no wider than is easy to read. */
+.legal { max-width: 720px; margin: 12px 0 24px; }
+.legal h2 { margin: 28px 0 8px; font-size: 22px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
+.legal section:first-child h2 { margin-top: 0; }
+.legal p { margin: 0 0 10px; overflow-wrap: break-word; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+
 /* ---------------------------------------------------------------- boot & error */
 
 /*
@@ -150,6 +192,7 @@ body {
 
 /* The recipe goes on paper without the site around it. */
 @media print {
-  .app-header { display: none; }
+  .app-header,
+  .app-footer { display: none; }
   .app-main { padding: 0; }
 }
