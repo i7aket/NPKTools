@@ -5,6 +5,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using SYT.NPKTools.Blazor;
 using SYT.NPKTools.Blazor.Localisation;
 using SYT.NPKTools.Calculator.Embed;
 using SYT.NPKTools.Catalog;
@@ -55,7 +56,9 @@ public sealed class EmbedTests : BunitContext
         }
 
         public ValueTask<TValue> InvokeAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue>(
-            string identifier, object?[]? args) => throw new InvalidOperationException($"The calculator in a frame needs no {identifier}.");
+            string identifier, object?[]? args) => identifier.EndsWith(".focusBySelector", StringComparison.Ordinal)
+                ? default // Of the router itself, on every page.
+                : throw new InvalidOperationException($"The calculator in a frame needs no {identifier}.");
 
         public ValueTask<TValue> InvokeAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue>(
             string identifier, CancellationToken cancellationToken, object?[]? args) => InvokeAsync<TValue>(identifier, args);
@@ -76,6 +79,26 @@ public sealed class EmbedTests : BunitContext
 
     /// <summary>Every language of the calculator.</summary>
     public static TheoryData<string> Languages => [.. Language.All.Select(language => language.Tag)];
+
+    /// <summary>
+    /// The button starts the whole application, at whatever address the frame has. The one without a language is the one that a
+    /// frame written by hand has, and it is English.
+    /// </summary>
+    /// <param name="tag">The language in the address, or nothing.</param>
+    [Theory]
+    [InlineData("")]
+    [MemberData(nameof(Languages))]
+    [Trait("Category", "Unit")]
+    public void EveryAddressOfTheFrame_IsTheCalculator(string tag)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"embed/v1/{tag}{(tag.Length > 0 ? "/" : null)}");
+
+        IRenderedComponent<App> app = Render<App>();
+
+        app.FindComponent<EmbedPage>().FindAll(".npk-recipe h2").Should().ContainSingle();
+        app.FindComponent<NpkCalculator>().Instance.Language.Should().Be(tag.Length > 0 ? tag : "en");
+        app.FindAll("header").Should().BeEmpty("the header of the site is not for a frame");
+    }
 
     /// <summary>
     /// The recipe in the page is worked out while the site is built, and the one of the calculator in the browser. Somebody

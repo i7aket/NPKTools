@@ -292,6 +292,21 @@ try {
     await context.close();
   });
 
+  await check('a frame at the address without a language, which stays there', async () => {
+    const init = { type: 'npktools:init', v: 1 };
+    for (const asks of [[], [init], [{ ...init, lang: 'en' }], [{ ...init, lang: 'fr' }]]) {
+      const { context, tab, errors } = await open('/frame');
+      const frame = await inside(tab);
+      await tab.evaluate(([asks, origin]) => asks.forEach(ask => frame.contentWindow.postMessage(ask, origin)), [asks, calculator]);
+      if (asks.length) await until('an answer', () => tab.evaluate(() => told.length > 0));
+      await frame.click('#start');
+      await live(frame);
+      same([frame.url(), await title(frame)], [v1, 'Recipe for 100 L'], `after ${JSON.stringify(asks)}`);
+      same(errors, [], 'errors');
+      await context.close();
+    }
+  });
+
   await check('a list or a target that cannot be used', async () => {
     for (const [path, reason] of [['/bad', 'number 1'], ['/missing', 'HTTP 404']]) {
       const { context, tab, errors } = await open(path);
