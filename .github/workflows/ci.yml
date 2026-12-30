@@ -112,7 +112,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Node and Chrome are for the check. Chrome comes with the runner.
+      # Node and Chrome are for the check, and Node for samples/react, which is built there. Chrome comes with the runner.
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -126,7 +126,7 @@ jobs:
       - name: Build the site
         run: node scripts/build-site.mjs site
 
-      - name: Check its headers, the calculator on other sites and what old links open
+      - name: Check its headers, the calculator on other sites and in the samples, and what old links open
         run: node scripts/site-smoke.mjs site
 
       - name: Upload the site

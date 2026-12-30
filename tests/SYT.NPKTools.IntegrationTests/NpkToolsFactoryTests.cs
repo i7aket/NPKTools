@@ -11,7 +11,7 @@ namespace SYT.NPKTools.IntegrationTests;
 /// <remarks>
 /// The package has no dependencies, so it ships no <c>IServiceCollection</c> extension. These tests
 /// therefore also pin the documented container pattern — registering the factory results directly —
-/// using the DI implementation as a test-only reference, to prove the README's snippet really works.
+/// using the DI implementation as a test-only reference, to prove the snippet in <c>docs/guide.md</c> really works.
 /// </remarks>
 public class NpkToolsFactoryTests
 {
@@ -92,7 +92,7 @@ public class NpkToolsFactoryTests
     }
 
     /// <summary>
-    /// The pattern the README documents in place of an <c>AddNpkTools()</c> extension. It works because
+    /// The pattern <c>docs/guide.md</c> documents in place of an <c>AddNpkTools()</c> extension. It works because
     /// <c>IServiceCollection</c> belongs to the consuming application, not to this package.
     /// </summary>
     [Fact]

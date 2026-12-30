@@ -144,7 +144,7 @@ usually phosphoric or sulfuric depending on which element you have room for.
 Several honest reasons, in the order they are likely:
 
 - **It is an estimate, give or take about 10%.** That is how far it is from published greenhouse solutions;
-  [the README](../README.md#predict-what-the-ec-meter-will-say) has the table and its limits. Do not add salt to
+  [the guide](guide.md#predict-what-the-ec-meter-will-say) has the table and its limits. Do not add salt to
   reach the predicted number.
 - **A TDS meter is not an EC meter.** It measures conductivity and multiplies by a factor its
   manufacturer chose — 500 or 700 are the common ones, and Turkish irrigation literature uses 640.

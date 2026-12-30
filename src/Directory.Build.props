@@ -48,8 +48,7 @@
 
   <!--
     One README, packed from the repository root, so the NuGet page and the GitHub landing page cannot
-    drift apart. Images in it use absolute raw.githubusercontent URLs because NuGet does not resolve
-    relative paths.
+    drift apart. Images and links in it are absolute because NuGet does not resolve relative paths.
   -->
   <ItemGroup>
     <None Include="$(PackageReadmeSource)" Pack="true" PackagePath="\" />

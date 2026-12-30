@@ -5,7 +5,9 @@ every sample, which `samples-check.mjs` opens in Chrome and uses.
 
 `build-site.mjs` builds the site as it is published, and CI runs it and then `site-smoke.mjs`, which serves the result the way
 Cloudflare Pages does. `site-headers.mjs` checks the headers it comes with, there or at the real address,
-`site-embed.mjs` puts the calculator on pages of two other sites and uses it there, and `site-links.mjs` opens old links.
+`site-embed.mjs` puts the calculator on pages of two other sites, `samples/react` and `samples/html` and uses it there, with
+`site-react/` as one more page of `samples/react`, and
+`site-links.mjs` opens old links.
 The last two need Chrome. `embed-pages.cs` is part of the build: it writes the pages of `embed/v1/`. See
 [the site](../docs/site.md).
 

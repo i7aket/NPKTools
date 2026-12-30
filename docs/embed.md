@@ -1,7 +1,7 @@
 # The calculator on any page
 
-For a blog, a shop or a forum that lets you put HTML on a page. For a Blazor application there is
-[the package](architecture.md#the-calculator-on-another-page) instead.
+For a blog, a shop or a forum that lets you put HTML on a page. For React there is [a component](your-page.md#react), and for
+Blazor [a package](your-page.md#blazor-server).
 
 ```html
 <div data-npktools></div>
@@ -106,7 +106,7 @@ others as a recipe for any water.
 
 ## Without embed.js
 
-For React and the like, where the page is not made of HTML:
+For a page that is not made of HTML. In React, [`NpkCalculator.tsx`](../samples/react/NpkCalculator.tsx) does all of this:
 
 ```html
 <iframe src="https://lab.mixsystems.net/npk/embed/v1/en/" title="NPKTools" loading="lazy"></iframe>

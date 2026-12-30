@@ -318,7 +318,7 @@ dependencies at all, which is what lets it run in a browser.
 
 ## Where to read next
 
-- [README](../README.md) — the same ground at more length, with the reasoning
+- [The guide](guide.md) — the same ground at more length, with the reasoning
 - [`docs/api-reference.md`](api-reference.md) — the entry points, with signatures
 - [`docs/architecture.md`](architecture.md) — how the pieces fit
 - [`docs/faq.md`](faq.md) — when a number surprises you

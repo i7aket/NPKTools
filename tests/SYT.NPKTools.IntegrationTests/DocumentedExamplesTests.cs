@@ -283,7 +283,7 @@ public class DocumentedExamplesTests
     }
 
     /// <summary>
-    /// The shelf of six salts in the README, which has more than one recipe only while sulfur is left out.
+    /// The shelf of six salts in <c>docs/guide.md</c>, which has more than one recipe only while sulfur is left out.
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]
@@ -300,7 +300,7 @@ public class DocumentedExamplesTests
     }
 
     /// <summary>
-    /// The table in the README of which salt brought what.
+    /// The table in <c>docs/guide.md</c> of which salt brought what.
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]
