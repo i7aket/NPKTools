@@ -18,8 +18,8 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html,
-body { overflow-x: hidden; }
+/* Not on the body as well: with both, the body is what scrolls, and nothing in it can stick to the edge of the window. */
+html { overflow-x: hidden; }
 
 body {
   margin: 0;
@@ -32,9 +32,6 @@ body {
 /* ---------------------------------------------------------------- header */
 
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -70,10 +67,25 @@ body {
 
 .app-header .tagline { font-size: 14px; color: var(--ink-muted); }
 
+.app-header nav { display: flex; gap: 4px; margin-left: auto; }
+
+.app-header nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.app-header nav a:hover { text-decoration: underline; }
+.app-header nav a.active { box-shadow: inset 0 -4px #FD630B; }
+.app-header nav a:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+
 /* Sits at the end of the header and stays small: chosen once, then ignored. */
 .app-header .language {
   min-height: 28px;
-  margin-left: auto;
   padding: 2px 6px;
   font: inherit;
   font-size: 13px;
@@ -86,12 +98,13 @@ body {
 
 /* On a phone the tagline is the first thing worth dropping: the brand and the product name are
    not, and three of them wrap into a header taller than the card below it. */
-@media (max-width: 560px) {
+@media (max-width: 1000px) {
   .app-header .tagline { display: none; }
 }
 
-@media (max-width: 620px) {
-  .app-header .language { margin-left: 0; }
+@media (max-width: 720px) {
+  .app-header nav { margin-left: -10px; }
+  .app-header .language { margin-left: auto; }
 }
 
 @media (pointer: coarse) {

@@ -192,14 +192,13 @@ public class SiteCatalogTests : BunitContext
     public void ASaltOfTheGrowers_WithANameTheShopHas_IsKeptBesideIt()
     {
         CalculatorModel grower = new();
-        grower.TryAddCustomSalt(new CustomSalt { Name = "Крона Calcium", Formula = "CaCl2" }, out _).Should().BeTrue();
+        grower.Keep(OwnBags.Kcl("Крона Calcium"));
 
         CalculatorModel page = new(Shop);
         page.Apply(grower.Capture());
 
-        page.CustomSalts.Should().ContainSingle().Which.Name.Should().Be("Крона Calcium (2)");
+        page.Own.Should().ContainSingle().Which.Name.Should().Be("Крона Calcium (2)");
         page.Selected.Should().BeEquivalentTo("Крона Calcium (2)");
-        page.TryAddCustomSalt(new CustomSalt { Name = "shop-feed", Formula = "KNO3" }, out _).Should().BeFalse();
     }
 
     /// <summary>

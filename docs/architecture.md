@@ -184,10 +184,10 @@ the other two. It stays a preview when they are 1.0.
 
 ```mermaid
 flowchart TD
-    home["NpkCalculator.razor<br/><i>composes, does not calculate</i>"]
+    home["NpkCalculator.razor, NpkFertilizers.razor<br/><i>compose, do not calculate</i>"]
     model["CalculatorModel<br/><i>one per calculator: the whole state</i>"]
     lib["SYT.NPKTools"]
-    panels["WaterPanel, AcidPanel, SaltPicker,<br/>StoragePanel, RecipeCard, CustomSaltForm"]
+    panels["WaterPanel, AcidPanel, SaltPicker,<br/>StoragePanel, RecipeCard, FertilizerForm"]
     state["CalculatorState<br/><i>URL fragment · localStorage · JSON file</i>"]
     t["Translations<br/><i>eight embedded resource files</i>"]
 
@@ -209,7 +209,7 @@ The two dotted edges are not decoration. **Blazor does not re-render a child com
 have not changed**, and every panel takes one parameter — a callback to the same method on the page,
 equal on every pass. So the model and the translation store each raise an event.
 `WaterPanel`, `AcidPanel`, `SaltPicker` and `StoragePanel` listen to both, because they display computed
-results; `RecipeCard` and `CustomSaltForm` listen for the language only, since their content arrives as
+results; `RecipeCard` and `FertilizerForm` listen for the language only, since their content arrives as
 parameters or is local to the form. Without the first, the acidification card never appeared at all; without the second, a
 language change redrew the header and nothing else. Both shipped broken before they were measured.
 
@@ -242,7 +242,7 @@ to an interactive component.
 | `Catalog` | the 39 salts of the library | The fertilizers to choose from, see [below](#fertilizers-of-your-own). Read once. |
 | `StateChanged` | | The whole setup after every edit, to store where you like. Not raised by opening a link. |
 | `RecipeChanged` | | The recipe after every calculation, and **null when there is none**. Take the old one off the page then. |
-| `StorageKey` | nothing is stored | Keeps the setup in the browser's local storage under this key. Read once. |
+| `StorageKey` | nothing is stored | Keeps the setup in the browser's local storage under this key, and the visitor's own fertilizers [beside it](#the-visitors-own-fertilizers). Read once. |
 | `SyncUrl` | the address is left alone | Keeps the setup after the `#`. The path and the query stay. For one calculator on a page. Read once. |
 | `Sections` | all | Leaves out the water, the acid or the concentrate. Water or acid that is in use is shown all the same. |
 | `Class` | | CSS classes for the element around it. |
@@ -266,6 +266,35 @@ follows it instead.
 
 Numbers have a decimal point whatever the culture of the application. The words "everything stays on this device" are shown
 only in WebAssembly, and only if the page does not listen to the calculator: otherwise nobody here can promise it.
+
+### The visitor's own fertilizers
+
+What somebody types in from a bag is a `FertilizerDefinition` with the figures as they are printed. They can do it in the
+calculator, or on a page of its own:
+
+```razor
+<NpkFertilizers StorageKey="my-app.setup" />
+```
+
+With the `StorageKey` of the calculator, what is added or ticked there is on its shelf. The page adds, changes, copies and
+deletes with undo, searches, and writes and reads the [fertilizer file](fertilizer-format.md). It needs an interactive render
+mode. `Language`, `Class` and `Catalog` are as above; give it the same `Catalog` as the calculator.
+
+| Key in local storage | What is there |
+|---|---|
+| `{StorageKey}` | The setup, as before |
+| `{StorageKey}.fertilizers` | The visitor's own fertilizers, as the file they can download. "Forget" leaves it alone |
+| `{StorageKey}.backup` | The setup as it was, if it was written before there was a list, or could not be read |
+| `{StorageKey}.fertilizers.backup` | A list that could not be read |
+| `{StorageKey}.fertilizers.file` | What the last downloaded file had in it, to know when to remind of the next |
+
+The two copies are made before anything is written over what they are copies of. If the browser has no room for a copy,
+nothing is written, and the page says that it did not save. "Forget" first writes to the list what only the setup has, and
+forgets nothing if it cannot.
+
+A link carries the ticked fertilizers of one's own, and a recipe file all of them. Opening either never replaces what the
+visitor has: a fertilizer that is not on their list yet joins it, with a number after the name if theirs has the same one.
+Only a fertilizer file opened on this page can replace one, after saying which.
 
 ### Fertilizers of your own
 

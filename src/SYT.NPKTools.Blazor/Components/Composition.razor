@@ -1,0 +1,27 @@
+@*
+    What is in a fertilizer, in elements whatever its label counts in. The bar shows it at a glance; the figures beside the
+    symbols say the same to everybody else.
+*@
+
+@{ IReadOnlyList<(string Symbol, double Percent)> elements = OwnFertilizers.ElementsOf(Of); }
+
+@if (elements.Count > 0)
+{
+    <div class="npk-bar" aria-hidden="true">
+        @foreach ((string symbol, double percent) in elements)
+        {
+            <i class="npk-e-@symbol" style="width:@Numbers.Show(percent)%"></i>
+        }
+    </div>
+    <div class="npk-chips">
+        @foreach ((string symbol, double percent) in elements)
+        {
+            <span class="npk-chip"><b>@symbol</b> @Numbers.Show(percent)%</span>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public FertilizerDefinition Of { get; set; } = default!;
+}

@@ -89,6 +89,15 @@
     // nobody has seen.
     private bool _read;
 
+    // What this browser keeps under the key. Null while there is no key, or no script yet.
+    private SetupStore? _store;
+
+    // Five times the most that a list of fertilizers can be, and small enough that a mis-picked video cannot stall the tab.
+    private const long MaxFileBytes = 5 * FertilizerCatalog.MaxBytes;
+
+    private const string NotSaved = "storage.msg.notSaved";
+    private const string NotForgotten = "storage.msg.notForgotten";
+
     private bool _gone;
     private IJSObjectReference? _module;
     private IJSObjectReference? _watch;
@@ -167,23 +176,38 @@
     /// <param name="fragment">The address fragment. Empty to go back to the remembered setup.</param>
     private async Task Open(string fragment)
     {
-        CalculatorState? saved = _key is null
-            ? null
-            : CalculatorState.FromJson(await _module!.InvokeAsync<string?>("load", _key));
+        _store ??= _key is null ? null : new SetupStore(_module!, _key);
+        CalculatorState? saved = _store is null ? null : await _store.Load();
 
         _read = true;
         _messageKey = null;
-        if (!Model.Open(_inAddress ? fragment : null, saved))
+        if (!Model.Open(_inAddress ? fragment : null, saved, _store?.Own))
         {
             Show("storage.msg.saltsIgnored", "error");
         }
     }
 
-    /// <summary>Makes the setup on screen this browser's own, replacing the one it remembers.</summary>
+    /// <summary>
+    /// Makes the setup on screen this browser's own, replacing the one it remembers. The grower's own fertilizers stay, and
+    /// the sender's come beside them.
+    /// </summary>
     public async Task Keep()
     {
+        Model.KeepBeside(await Mine());
         Model.IsSharedLink = false;
-        await Persist();
+        await Changed.InvokeAsync();
+    }
+
+    // The grower's own fertilizers. On the screen they are somebody else's while a link is open.
+    private async Task<IReadOnlyList<FertilizerDefinition>> Mine()
+    {
+        if (!Model.IsSharedLink || _store is null)
+        {
+            return Model.Own;
+        }
+
+        await _store.Load();
+        return _store.Own;
     }
 
     /// <summary>Leaves a shared link for the setup this browser remembers.</summary>
@@ -232,9 +256,17 @@
             await _module.InvokeVoidAsync("address", Address);
         }
 
-        if (_key is not null && !Model.IsSharedLink)
+        if (_store is not null && !Model.IsSharedLink)
         {
-            await _module.InvokeVoidAsync("save", _key, Model.Capture().ToJson());
+            bool saved = await _store.Save(Model.Capture());
+            if (!saved)
+            {
+                Show(NotSaved, "error");
+            }
+            else if (_messageKey is NotSaved or NotForgotten)
+            {
+                _messageKey = null;
+            }
         }
     }
 
@@ -259,10 +291,12 @@
 
     private async Task OnFilePicked(InputFileChangeEventArgs e)
     {
-        // 64 KB is far more than a state file needs and small enough that a mis-picked video cannot
-        // stall the tab reading it.
-        using StreamReader reader = new(e.File.OpenReadStream(64 * 1024));
-        CalculatorState? state = CalculatorState.FromJson(await reader.ReadToEndAsync());
+        CalculatorState? state = null;
+        if (e.File.Size <= MaxFileBytes)
+        {
+            using StreamReader reader = new(e.File.OpenReadStream(MaxFileBytes));
+            state = CalculatorState.FromJson(await reader.ReadToEndAsync());
+        }
 
         if (state is null)
         {
@@ -270,23 +304,40 @@
             return;
         }
 
-        // Picking a file is a decision in a way that following a link is not, so it is kept.
-        Model.Apply(state);
+        // Picking a file is a decision in a way that following a link is not, so it is kept. Not so the fertilizers of
+        // the grower: the file may be an old one, or somebody else's, and theirs go on the list beside them.
+        IReadOnlyList<FertilizerDefinition> mine = await Mine();
+        bool whole = Model.Apply(state);
+        Model.KeepBeside(mine);
         Model.IsSharedLink = false;
         _loading = false;
-        Show("storage.msg.loaded", "info", e.File.Name);
+        Show(whole ? "storage.msg.loaded" : "storage.msg.saltsIgnored", whole ? "info" : "error", e.File.Name);
         await Changed.InvokeAsync();
     }
 
     private async Task Forget()
     {
-        if (_module is not null)
+        // Before it has been read nobody knows whether there is something in the setup that has to stay.
+        if (_store is null || !_read)
         {
-            await _module.InvokeVoidAsync("clear", _key);
+            return;
         }
 
-        // Nothing is remembered now, so there is nothing left to protect from the link on screen.
-        Model.IsSharedLink = false;
+        IReadOnlyList<FertilizerDefinition> mine = await Mine();
+        if (!await _store.Forget(mine))
+        {
+            Show(NotForgotten, "error");
+            return;
+        }
+
+        // Nothing is remembered now, so there is nothing left to protect from the link on screen. The next edit is saved,
+        // and a list with only the sender's fertilizers in it would be the grower deleting all of theirs.
+        if (Model.IsSharedLink)
+        {
+            Model.KeepBeside(mine);
+            Model.IsSharedLink = false;
+        }
+
         Show("storage.msg.forgotten", "info");
 
         // Not Changed: that would save the setup again.

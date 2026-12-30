@@ -18,9 +18,21 @@
     @if (_adding)
     {
         <div class="npk-group-divider">@T["salts.own"]</div>
-        <CustomSaltForm Changed="Changed" Cancelled="() => _adding = false" />
+        <FertilizerForm Saved="OnAdded" Cancelled="() => _adding = false" />
     }
 
+    <div role="status">
+        @if (Model.CanUndo)
+        {
+            <div class="npk-notice npk-info">
+                <Icon Kind="IconKind.Info" />
+                <span>@T["fertilizers.removed"]</span>
+                <button type="button" class="npk-secondary npk-tiny" @ref="_undo" @onclick="Undo">@T["fertilizers.undo"]</button>
+            </div>
+        }
+    </div>
+
+    @{ HashSet<string> own = [.. Model.Own.Select(one => one.Id)]; }
     <div class="npk-salt-list">
         @foreach (IGrouping<bool, Fertilizer> group in Model.Catalogue
             .GroupBy(FertilizerBundleGenerator.IsMicro)
@@ -33,11 +45,11 @@
                     <input type="checkbox" checked="@Model.Selected.Contains(salt.Name.Value)"
                            @onchange="e => OnToggled(salt.Name.Value, e)" />
                     <span>@T.Salt(salt)</span>
-                    @if (IsCustom(salt))
+                    @if (own.Contains(salt.CatalogueId!))
                     {
-                        <button class="npk-secondary npk-tiny" title="@T["salts.remove"]" aria-label="@T["salts.remove"]"
+                        <button class="npk-secondary npk-tiny" aria-label="@T.Format("fertilizers.delete.aria", T.Salt(salt))"
                                 @onclick:preventDefault @onclick:stopPropagation
-                                @onclick="() => Remove(salt.Name.Value)">✕</button>
+                                @onclick="() => Remove(salt.CatalogueId!)">✕</button>
                     }
                     <span class="npk-formula">@salt.Formula.Value</span>
                 </label>
@@ -87,14 +99,25 @@
 
     private bool _adding;
 
+    private ElementReference _undo;
+
+    // The button that was pressed is gone with its fertilizer, and the cursor would be nowhere.
+    private bool _focusUndo;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusUndo)
+        {
+            _focusUndo = false;
+            await _undo.FocusAsync();
+        }
+    }
+
     // One key with both numbers in it: a translator cannot reorder a title assembled in markup.
     private string FormattedTitle =>
         T["salts.title"]
             .Replace("{0}", Model.Selected.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("{1}", Model.Catalogue.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-
-    private bool IsCustom(Fertilizer salt) =>
-        Model.CustomSalts.Any(c => string.Equals(c.Name, salt.Name.Value, StringComparison.Ordinal));
 
     private Task OnToggled(string name, ChangeEventArgs e)
     {
@@ -110,9 +133,22 @@
         return Changed.InvokeAsync();
     }
 
-    private Task Remove(string name)
+    private Task OnAdded()
     {
-        Model.RemoveCustomSalt(name);
+        _adding = false;
+        return Changed.InvokeAsync();
+    }
+
+    private Task Remove(string id)
+    {
+        Model.Remove(id);
+        _focusUndo = Model.CanUndo;
+        return Changed.InvokeAsync();
+    }
+
+    private Task Undo()
+    {
+        Model.Undo();
         return Changed.InvokeAsync();
     }
 

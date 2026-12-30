@@ -56,7 +56,7 @@ const measure = `(() => {
 })()`;
 
 await send('Page.navigate', { url: process.argv[2] });
-for (let i = 0; i < 90; i++) { if (await ev(`document.querySelectorAll('.npk article').length > 0`)) break; await wait(500); }
+for (let i = 0; i < 90; i++) { if (await ev(`document.querySelectorAll('.npk article, .npk-fertilizer-list').length > 0`)) break; await wait(500); }
 await wait(1500);
 
 let failures = 0;

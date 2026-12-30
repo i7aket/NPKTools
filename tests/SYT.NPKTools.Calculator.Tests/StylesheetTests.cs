@@ -89,7 +89,8 @@ public sealed partial class StylesheetTests : BunitContext
     /// <param name="buttons">How many there are.</param>
     [Theory]
     [InlineData("water.mode.aria", 4)]
-    [InlineData("salt.form.aria", 2)]
+    [InlineData("fertilizer.kind", 2)]
+    [InlineData("fertilizer.basis", 3)]
     [Trait("Category", "Unit")]
     public void TheChosenButton_SaysItIsPressed(string group, int buttons)
     {
@@ -116,7 +117,7 @@ public sealed partial class StylesheetTests : BunitContext
         IRenderedComponent<NpkCalculator> page = Render<NpkCalculator>(p => p.Add(
             c => c.InitialState, CalculatorState.FromFragment("v=3&s=potassium-nitrate&n=1&cs=My%20bag~KNO3~A~").State));
 
-        page.Find("button.npk-tiny").GetAttribute("aria-label").Should().Be(new Translations()["salts.remove"]);
+        page.Find("button.npk-tiny").GetAttribute("aria-label").Should().Be(new Translations().Format("fertilizers.delete.aria", "My bag"));
     }
 
     /// <summary>

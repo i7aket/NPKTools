@@ -53,7 +53,8 @@ public sealed partial class NpkCalculatorTests : BunitContext
     {
         BunitJSModuleInterop script = JSInterop.SetupModule(Script);
         script.Setup<string?>("load", key).SetResult(remembered?.ToJson());
-        script.SetupVoid("save", _ => true).SetVoidResult();
+        script.Setup<bool>("save", _ => true).SetResult(true);
+        script.Setup<string?>("load", key + ".fertilizers").SetResult(null);
         script.SetupVoid("clear", _ => true).SetVoidResult();
         script.SetupVoid("address", _ => true).SetVoidResult();
         script.SetupModule("watch", _ => true).SetupVoid("stop").SetVoidResult();
@@ -136,10 +137,10 @@ public sealed partial class NpkCalculatorTests : BunitContext
         string?[] labels = [.. page.FindAll("label[for]").Select(e => e.GetAttribute("for"))];
 
         ids.Should().OnlyHaveUniqueItems().And.HaveCountGreaterThan(40);
-        labels.Should().BeEquivalentTo(ids);
+        labels.Should().BeEquivalentTo(page.FindAll("input[id], select[id]").Select(e => e.Id));
     }
 
-    // The form for a salt of one's own, by percentages, which has the most fields.
+    // The form for a fertilizer of one's own, as a liquid, which has the most fields.
     private static void OpenSaltForms(IRenderedComponent<IComponent> page)
     {
         for (int i = 0; i < page.FindAll(".npk-salt-list").Count; i++)
@@ -147,9 +148,9 @@ public sealed partial class NpkCalculatorTests : BunitContext
             page.FindAll(".npk-salt-list")[i].ParentElement!.QuerySelectorAll(".npk-button-row button")[2].Click();
         }
 
-        for (int i = 0; i < page.FindAll("[id$='-cs-name']").Count; i++)
+        for (int i = 0; i < page.FindAll(".npk-fertilizer-form").Count; i++)
         {
-            page.FindAll("[id$='-cs-name']")[i].ParentElement!.PreviousElementSibling!.QuerySelectorAll("button")[1].Click();
+            page.FindAll(".npk-fertilizer-form")[i].QuerySelectorAll(".npk-segmented button")[1].Click();
         }
     }
 
@@ -178,17 +179,21 @@ public sealed partial class NpkCalculatorTests : BunitContext
                     TargetText = "N=150.5 P=50 K=210 Ca=160 Mg=50 Fe=1.4 Cu=0.05 L=12.5",
                 }.With(State(setup + "&c=0.5"))));
 
-            // A formula first, for the molar mass and the breakdown, then the percentages.
-            page.FindAll(".npk-salt-list")[0].ParentElement!.QuerySelectorAll(".npk-button-row button")[2].Click();
-            Field(page, "cs-formula").Change("Ca(NO3)2*4H2O");
-            Field(page, "cs-sol").Change("12.5");
-            string byFormula = page.Markup;
-            Field(page, "cs-name").ParentElement!.PreviousElementSibling!.QuerySelectorAll("button")[1].Click();
-            Field(page, "cs-No3").Change("11.9");
+            // The formula fills in the figures, and there is the molar mass, the breakdown and the preview besides.
+            OpenSaltForms(page);
+            Field(page, "f-name").Input("Bag");
+            Field(page, "f-formula").Change("Ca(NO3)2*4H2O");
+            Field(page, "f-solubility").Input("12.5");
+            Field(page, "f-density").Input("1.3");
+            page.Markup.Should().Contain("ppm: N 118.6, Ca 169.7");
 
-            string[] numbers = [.. page.FindAll("input[type=number][value]").Select(e => e.GetAttribute("value")!)];
-            numbers.Should().Contain(["12.5", "150.5", "0.05", "0.5", "11.9"]).And.OnlyContain(n => NumberInHtml().IsMatch(n));
-            return Plain(byFormula + page.Markup);
+            string[] numbers =
+            [
+                .. page.FindAll("input[type=number][value]").Concat(page.FindAll("input[inputmode=decimal]"))
+                    .Select(e => e.GetAttribute("value")!).Where(value => value.Length > 0),
+            ];
+            numbers.Should().Contain(["12.5", "150.5", "0.05", "0.5", "11.863"]).And.OnlyContain(n => NumberInHtml().IsMatch(n));
+            return Plain(page.Markup);
         }
 
         string plain = string.Empty, foreign = string.Empty;
@@ -395,7 +400,7 @@ public sealed partial class NpkCalculatorTests : BunitContext
         int saved = script.Invocations["save"].Count;
 
         page.FindAll(".npk-button-row button").Single(b => b.TextContent == "Forget").Click();
-        script.VerifyInvoke("clear").Arguments.Should().Equal("mine");
+        script.Invocations["clear"].Select(call => call.Arguments[0]).Should().Equal("mine", "mine.backup");
         script.Invocations["save"].Should().HaveCount(saved);
         told.Should().ContainSingle();
     }

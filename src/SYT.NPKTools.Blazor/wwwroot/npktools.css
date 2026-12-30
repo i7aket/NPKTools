@@ -208,6 +208,7 @@
 }
 
 .npk.npk input[type="text"],
+.npk.npk input[type="search"],
 .npk.npk input[type="number"],
 .npk.npk select {
   width: 100%;
@@ -224,6 +225,7 @@
 }
 
 .npk.npk input[type="text"],
+.npk.npk input[type="search"],
 .npk.npk input[type="number"] { transition: border-color var(--npk-transition); }
 
 .npk.npk input::placeholder { color: var(--npk-ink-muted); opacity: 1; }
@@ -238,9 +240,12 @@
 }
 
 .npk.npk input[type="text"]:hover,
+.npk.npk input[type="search"]:hover,
 .npk.npk input[type="number"]:hover { border-color: var(--npk-ink); }
 
 .npk.npk input[type="file"] { max-width: 100%; min-height: 24px; }
+
+.npk.npk input[aria-invalid="true"] { border: 2px solid var(--npk-danger); }
 
 /* Holds everything there is, to switch it off until the page is interactive. Not to be seen itself. */
 .npk.npk fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -449,12 +454,16 @@
   background: var(--npk-micro);
 }
 
-.npk.npk .npk-element.npk-e-N { background: var(--npk-n); }
-.npk.npk .npk-element.npk-e-P { background: var(--npk-p); }
-.npk.npk .npk-element.npk-e-K { background: var(--npk-k); }
-.npk.npk .npk-element.npk-e-Ca { background: var(--npk-ca); }
-.npk.npk .npk-element.npk-e-Mg { background: var(--npk-mg); }
-.npk.npk .npk-element.npk-e-S { background: var(--npk-s); }
+/* A strip as long as the bag: what is not a nutrient stays empty. */
+.npk.npk .npk-bar { display: flex; gap: 2px; height: 12px; margin-top: 8px; background: var(--npk-border); }
+.npk.npk .npk-bar > * { min-width: 3px; background: var(--npk-micro); }
+
+.npk.npk .npk-element.npk-e-N, .npk.npk .npk-bar > .npk-e-N { background: var(--npk-n); }
+.npk.npk .npk-element.npk-e-P, .npk.npk .npk-bar > .npk-e-P { background: var(--npk-p); }
+.npk.npk .npk-element.npk-e-K, .npk.npk .npk-bar > .npk-e-K { background: var(--npk-k); }
+.npk.npk .npk-element.npk-e-Ca, .npk.npk .npk-bar > .npk-e-Ca { background: var(--npk-ca); }
+.npk.npk .npk-element.npk-e-Mg, .npk.npk .npk-bar > .npk-e-Mg { background: var(--npk-mg); }
+.npk.npk .npk-element.npk-e-S, .npk.npk .npk-bar > .npk-e-S { background: var(--npk-s); }
 
 .npk.npk .npk-deviation { margin-left: 6px; font-weight: 700; color: var(--npk-warning-ink); }
 
@@ -642,6 +651,97 @@
 .npk.npk .npk-shared-link > div { flex: 1 1 0; min-width: 0; }
 .npk.npk .npk-shared-link .npk-button-row > * { flex: 0 1 auto; padding-inline: 12px; }
 
+/* ---------------------------------------------------------------- my fertilizers */
+
+.npk.npk .npk-fertilizers-head h2 { margin: 0; font-size: 32px; font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
+.npk.npk .npk-fertilizers-head p { margin: 8px 0 0; max-width: 62ch; color: var(--npk-ink-muted); }
+.npk.npk .npk-fertilizers-head .npk-button-row > *,
+.npk.npk .npk-import .npk-button-row > * { flex: 1 1 auto; padding-inline: 14px; }
+.npk.npk .npk-fertilizers-file { margin-top: var(--npk-gap); }
+.npk.npk .npk-notice a { color: var(--npk-link); }
+
+.npk.npk .npk-import { margin-top: var(--npk-gap); }
+.npk.npk .npk-import h2 { outline: none; overflow-wrap: anywhere; }
+.npk.npk .npk-import p { margin: 0 0 8px; overflow-wrap: anywhere; }
+
+.npk.npk .npk-fertilizers-tools { display: grid; gap: var(--npk-gap); margin-top: 20px; align-items: end; }
+.npk.npk .npk-fertilizers-tools .npk-segmented { margin: 0; flex-wrap: nowrap; }
+
+.npk.npk .npk-fertilizer-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+
+.npk.npk .npk-fertilizer-list > li {
+  container-type: inline-size;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--npk-border);
+}
+.npk.npk .npk-fertilizer-list > li.npk-chosen { outline: 2px solid var(--npk-brand); }
+
+.npk.npk .npk-fertilizer-list .npk-salt-row { padding: 4px 0; }
+.npk.npk .npk-fertilizer-list .npk-salt-row:hover { background: none; }
+.npk.npk .npk-fertilizer-list strong { font-size: var(--npk-text-lg); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+
+.npk.npk .npk-fertilizer-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: var(--npk-text-xs);
+  color: var(--npk-ink-muted);
+}
+.npk.npk .npk-fertilizer-about > * { overflow-wrap: anywhere; }
+
+.npk.npk .npk-fertilizer-list .npk-button-row > * { flex: 0 1 auto; padding-inline: 12px; }
+
+.npk.npk .npk-fertilizers-form { margin-top: 20px; }
+.npk.npk .npk-fertilizer-form .npk-segmented { margin: var(--npk-gap) 0; }
+.npk.npk .npk-fertilizer-form .npk-field { min-width: 0; }
+.npk.npk .npk-fertilizer-form .npk-field .npk-card-note { margin: 2px 0 0; }
+
+/* The words above a figure take one line or two; the fields of a row still stand in line. */
+.npk.npk .npk-fertilizer-form .npk-field-grid > .npk-field > label { flex: 1 0 auto; overflow-wrap: anywhere; hyphens: auto; }
+.npk.npk .npk-fertilizer-form .npk-percent ~ .npk-card-note { min-height: 1.5em; }
+
+.npk.npk .npk-percent { position: relative; display: block; }
+.npk.npk .npk-percent > input { padding-right: 28px; }
+.npk.npk .npk-percent::after { content: "%"; position: absolute; top: 0; right: 10px; line-height: 40px; color: var(--npk-ink-muted); }
+
+/* The label as it comes out, with the seam of the bag along the top. */
+.npk.npk .npk-tag { position: relative; margin-top: 16px; padding: 20px 12px 12px; background: var(--npk-muted); }
+.npk.npk .npk-tag::before { content: ""; position: absolute; top: 8px; left: 8px; right: 8px; border-top: 3px dashed var(--npk-input-border); }
+.npk.npk .npk-tag > strong { font-size: 20px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.npk.npk .npk-tag .npk-chip { background: var(--npk-surface); }
+
+.npk.npk .npk-toast { position: sticky; bottom: 12px; z-index: 1; }
+.npk.npk .npk-toast > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  margin: 12px auto 0;
+  padding: 6px 16px;
+  color: var(--npk-surface);
+  background: var(--npk-ink);
+}
+.npk.npk .npk-toast span { min-width: 0; overflow-wrap: anywhere; }
+
+/* One thing at a time on a phone: the form takes the place of the list. */
+@container npk (max-width: 899px) {
+  .npk.npk .npk-editing > .npk-fertilizers-shelf { display: none; }
+}
+
+@container npk (min-width: 900px) {
+  .npk.npk .npk-fertilizers-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+  .npk.npk .npk-fertilizers-head .npk-button-row { flex: none; }
+  .npk.npk .npk-fertilizers-head .npk-button-row > *,
+  .npk.npk .npk-import .npk-button-row > * { flex: none; }
+  .npk.npk .npk-editing { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 20px; align-items: start; }
+}
+
+@container npk (min-width: 620px) {
+  .npk.npk .npk-fertilizers-tools { grid-template-columns: minmax(0, 360px) minmax(0, 360px); }
+}
+
 /* ---------------------------------------------------------------- touch, motion, print */
 
 /* A finger is wider than a mouse pointer. */
@@ -653,6 +753,7 @@
   .npk.npk .npk-salt-row,
   .npk.npk .npk-readout,
   .npk.npk input[type="text"],
+  .npk.npk input[type="search"],
   .npk.npk input[type="number"],
   .npk.npk input[type="file"],
   .npk.npk select { min-height: 44px; }

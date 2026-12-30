@@ -35,6 +35,13 @@ you give it one with `Language="de"`. It stores nothing and leaves the address a
 It offers 39 common salts. To offer the fertilizers you sell, give it
 [a list of your own](https://github.com/i7aket/NPKTools/blob/main/docs/architecture.md#fertilizers-of-your-own) with `Catalog`.
 
+Visitors can add their own bags from the label, oxides included. `NpkFertilizers` is a page to manage them on:
+
+```razor
+<NpkCalculator StorageKey="my-app.setup" />
+<NpkFertilizers StorageKey="my-app.setup" />   @* on another page, with the same key *@
+```
+
 ## Only a recipe
 
 `NpkRecipe` shows a recipe your code has worked out. It needs no render mode and no JavaScript:

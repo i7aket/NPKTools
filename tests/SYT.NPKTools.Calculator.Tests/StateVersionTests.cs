@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using SYT.NPKTools.Blazor;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
 using Xunit;
@@ -112,7 +113,7 @@ public class StateVersionTests
         page.Open("#" + link, saved: null).Should().BeTrue();
 
         Fertilizer[] ticked = [.. page.Catalogue.Where(f => page.Selected.Contains(f.Name.Value))];
-        ticked.Select(f => f.CatalogueId is null ? $"own:{f.Name.Value.Replace(' ', '_')}" : f.Formula.Value)
+        ticked.Select(f => page.Own.Any(own => own.Id == f.CatalogueId) ? $"own:{f.Name.Value.Replace(' ', '_')}" : f.Formula.Value)
             .Should().BeEquivalentTo(formulas.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
         // Three strengths of phosphoric acid share a formula, and the bag of calcium nitrate is nearly the salt.
@@ -179,14 +180,12 @@ public class StateVersionTests
     {
         CalculatorModel sender = new() { AcidEnabled = true };
         sender.Selected.UnionWith(["Urea Phosphate (UP)"]);
-        sender.TryAddCustomSalt(new CustomSalt { Name = "Shop KCl", Formula = "KCl" }, out _).Should().BeTrue();
-        sender.Selected.Remove("Shop KCl");
-        CustomSalt bag = new()
-        {
-            Name = "My bag",
-            Percentages = { ["Ca"] = 19, ["Nh4"] = 1.1, ["No3"] = 14.4 },
-        };
-        sender.TryAddCustomSalt(bag, out _).Should().BeTrue();
+        sender.Keep(OwnBags.Bag(
+            "My bag",
+            new("N-NO3", LabelBasis.Element, 14.4),
+            new("N-NH4", LabelBasis.Element, 1.1),
+            new("Ca", LabelBasis.Oxide, 26.6)));
+        sender.Keep(OwnBags.Kcl());
         string link = sender.Capture().ToFragment();
 
         for (int length = "v=3".Length; length < link.Length; length++)
@@ -229,7 +228,7 @@ public class StateVersionTests
             "v=2&t=N%3D150%20L%3D50&n=35&x=" + (ticked ? "0" : "0.34") + "&cs=DTPA%20Fe11.6%25~~A~FeDtpa%3A7",
             saved: null).Should().BeTrue();
 
-        page.CustomSalts.Should().ContainSingle().Which.Percentages["FeDtpa"].Should().Be(7);
+        page.Own.Should().ContainSingle().Which.Label.Should().Equal(new LabelLine("Fe", LabelBasis.Element, 7, "DTPA"));
         page.Selected.Should().NotContain("DTPA Fe11.6%");
         page.Selected.Contains("DTPA Fe11.6% (2)").Should().Be(ticked);
 
@@ -237,21 +236,6 @@ public class StateVersionTests
         reloaded.Open(page.Capture().ToFragment(), CalculatorState.FromJson(page.Capture().ToJson()));
         reloaded.Selected.Should().BeEquivalentTo(page.Selected);
         reloaded.IsSharedLink.Should().BeFalse();
-    }
-
-    /// <summary>
-    /// A shelf holds ids and own names side by side, so an id is not a name anybody can give.
-    /// </summary>
-    [Fact]
-    [Trait("Category", "Unit")]
-    public void TryAddCustomSalt_NamedLikeAnId_IsRefused()
-    {
-        CalculatorModel page = new();
-
-        page.TryAddCustomSalt(new CustomSalt { Name = "Potassium-Nitrate", Formula = "KCl" }, out SaltProblem? problem)
-            .Should().BeFalse();
-
-        problem!.Key.Should().Be("salt.error.duplicateName");
     }
 
     /// <summary>

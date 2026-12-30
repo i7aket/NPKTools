@@ -27,6 +27,8 @@ public sealed class CalculatorModel
     /// </exception>
     public CalculatorModel(IReadOnlyList<FertilizerDefinition>? catalog = null)
     {
+        Offered = catalog ?? FertilizerCatalog.BuiltIn;
+
         IReadOnlyList<Fertilizer> salts;
         if (catalog is null)
         {
@@ -101,68 +103,274 @@ public sealed class CalculatorModel
     private readonly string[] _usual = UsualSalts;
     private readonly SolubilityTable _solubility = SolubilityTable.Default;
     private readonly IReadOnlyList<Fertilizer> _builtIns;
-    private readonly List<CustomSalt> _customSalts = [];
-    private readonly List<Fertilizer> _materialised = [];
+    private readonly List<(FertilizerDefinition Label, Fertilizer Salt)> _own = [];
+
+    // The shelf before the last removal or file, to go back to.
+    private (IReadOnlyList<FertilizerDefinition> Own, HashSet<string> Ticked)? _before;
 
     /// <summary>Every salt on offer: the library's or the site's, then the grower's own.</summary>
-    public IReadOnlyList<Fertilizer> Catalogue => [.. _builtIns, .. _materialised];
+    public IReadOnlyList<Fertilizer> Catalogue => [.. _builtIns, .. _own.Select(own => own.Salt)];
 
-    /// <summary>The salts the grower described themselves.</summary>
-    public IReadOnlyList<CustomSalt> CustomSalts => _customSalts;
+    /// <summary>The labels of the salts on offer from the start, without the grower's own.</summary>
+    public IReadOnlyList<FertilizerDefinition> Offered { get; }
+
+    /// <summary>The fertilizers the grower described themselves.</summary>
+    public IReadOnlyList<FertilizerDefinition> Own => [.. _own.Select(own => own.Label)];
 
     /// <summary>
-    /// Adds a salt of the grower's own, ticked and ready to use.
+    /// Says what is wrong with a fertilizer of the grower's own and what is worth a second look, beside everything else
+    /// on the shelf.
     /// </summary>
-    /// <param name="salt">The description.</param>
+    /// <param name="own">The fertilizer. Its id does not matter.</param>
+    /// <param name="replaces">The id of the one it is a new version of, or null.</param>
+    /// <returns>The errors, then the warnings.</returns>
+    public IReadOnlyList<FertilizerProblem> Check(FertilizerDefinition own, string? replaces = null)
+    {
+        ArgumentNullException.ThrowIfNull(own);
+
+        return Identified(own, replaces).Check([.. Offered, .. Own.Where(other => other.Id != replaces)]);
+    }
+
+    /// <summary>
+    /// Puts a fertilizer of the grower's own on the shelf, ticked, or a new version in the place of an old one.
+    /// </summary>
+    /// <param name="own">The fertilizer. It gets an id here.</param>
+    /// <param name="replaces">The id of the one to replace, or null to add it.</param>
     /// <param name="problem">Why it was refused, or null on success.</param>
-    /// <returns><see langword="true"/> when the salt was added.</returns>
+    /// <returns><see langword="true"/> when it is on the shelf.</returns>
     /// <remarks>
     /// A name already in use is refused rather than allowed to shadow. The shelf is keyed by name —
     /// <see cref="Selected"/> holds names, not references — so two salts sharing one would be ticked
     /// and unticked together, and one of them would ride silently into every recipe meant for the
-    /// other. A built-in salt's id is taken too: a saved shelf holds both kinds side by side.
+    /// other.
     /// </remarks>
-    public bool TryAddCustomSalt(CustomSalt salt, out SaltProblem? problem)
+    public bool TryKeep(FertilizerDefinition own, string? replaces, out FertilizerProblem? problem)
     {
-        ArgumentNullException.ThrowIfNull(salt);
+        ArgumentNullException.ThrowIfNull(own);
 
-        if (!salt.TryMaterialise(out Fertilizer? built, out problem))
+        problem = Check(own, replaces).FirstOrDefault(found => found.IsError);
+        if (problem is not null)
         {
             return false;
         }
 
-        string name = built!.Name.Value;
-        if (IsTaken(name))
+        own = Identified(own, replaces) with { Name = own.Name.Trim() };
+        int at = _own.FindIndex(other => other.Label.Id == replaces);
+        List<FertilizerDefinition> after = [.. Own];
+        bool ticked = true;
+        if (at < 0)
         {
-            problem = new("salt.error.duplicateName", name);
+            after.Add(own);
+        }
+        else
+        {
+            ticked = Selected.Contains(after[at].Name.Trim());
+            after[at] = own;
+        }
+
+        problem = TooMuch(after);
+        if (problem is not null)
+        {
             return false;
         }
 
-        // The shelf knows the salt by its trimmed name, so the description has to carry the same one:
-        // a link and the remove button both look the salt up by it.
-        salt.Name = name;
-        _customSalts.Add(salt);
-        _materialised.Add(built);
-        Selected.Add(name);
-        problem = null;
+        _before = null;
+        Shelve(after);
+        if (ticked)
+        {
+            Selected.Add(own.Name);
+        }
+
         return true;
     }
 
-    private bool IsTaken(string name) => Catalogue.Any(f => GoesBy(f, name));
+    /// <summary>Takes one of the grower's own fertilizers off the shelf. <see cref="Undo"/> brings it back.</summary>
+    /// <param name="id">Its id. Unknown ones are ignored.</param>
+    public void Remove(string id)
+    {
+        if (_own.Exists(own => own.Label.Id == id))
+        {
+            _before = (Own, [.. Selected]);
+            Shelve([.. Own.Where(own => own.Id != id)]);
+        }
+    }
 
-    private static bool GoesBy(Fertilizer salt, string? name) =>
-        string.Equals(salt.Name.Value, name, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(salt.CatalogueId, name, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether <see cref="Undo"/> has something to bring back.</summary>
+    public bool CanUndo => _before is not null;
 
     /// <summary>
-    /// Removes one of the grower's own salts.
+    /// Goes back to the grower's own fertilizers as they were before the last <see cref="Remove"/> or
+    /// <see cref="Import"/>. What has been ticked or unticked since stays that way.
     /// </summary>
-    /// <param name="name">The salt's name. Unknown names are ignored.</param>
-    public void RemoveCustomSalt(string name)
+    public void Undo()
     {
-        _customSalts.RemoveAll(s => string.Equals(s.Name, name, StringComparison.Ordinal));
-        _materialised.RemoveAll(f => string.Equals(f.Name.Value, name, StringComparison.Ordinal));
-        Selected.Remove(name);
+        if (_before is not { } before)
+        {
+            return;
+        }
+
+        string[] back = [.. before.Own.Select(own => own.Name.Trim()).Except(Own.Select(own => own.Name.Trim()))];
+        _before = null;
+        Shelve(before.Own);
+        Selected.UnionWith(back.Where(before.Ticked.Contains));
+    }
+
+    /// <summary>
+    /// Works out what a file of fertilizers would change on the shelf, without changing it.
+    /// </summary>
+    /// <param name="file">What <see cref="FertilizerCatalog.Read"/> found, without an error.</param>
+    /// <returns>What to show before asking.</returns>
+    /// <remarks>
+    /// The same id or the same name is the same bag, and the file has the newer version of it: people take a file from one
+    /// device to another. That is why somebody has to agree first.
+    /// </remarks>
+    public OwnImport Preview(IReadOnlyList<FertilizerDefinition> file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        List<FertilizerDefinition> after = [.. Own];
+        List<FertilizerDefinition> added = [], taken = [];
+        List<(FertilizerDefinition, FertilizerDefinition)> replaced = [];
+        int same = 0;
+        foreach (FertilizerDefinition item in file)
+        {
+            if (Offered.Any(salt => salt.Id == item.Id && OwnFertilizers.AreSame(salt, item)))
+            {
+                same++;
+                continue;
+            }
+
+            int[] old =
+            [
+                .. Enumerable.Range(0, after.Count).Where(index => !taken.Contains(after[index])
+                    && (after[index].Id == item.Id || GoesBy(after[index], item.Name))),
+            ];
+            if (old.Length == 1 && OwnFertilizers.AreSame(after[old[0]], item))
+            {
+                same++;
+                taken.Add(after[old[0]]);
+                continue;
+            }
+
+            FertilizerDefinition[] gone = [.. old.Select(index => after[index])];
+            int at = old.Length > 0 ? old[0] : after.Count;
+            after.RemoveAll(gone.Contains);
+            FertilizerDefinition arrived = OwnFertilizers.Free(item, [.. Offered, .. after]);
+            after.Insert(at, arrived);
+            taken.Add(arrived);
+            replaced.AddRange(gone.Select(mine => (mine, arrived)));
+            if (gone.Length == 0)
+            {
+                added.Add(arrived);
+            }
+        }
+
+        return new(after, added, replaced, same, TooMuch(after));
+    }
+
+    /// <summary>
+    /// Does what <see cref="Preview"/> says. What is new is ticked, and a new version is if the old one was.
+    /// <see cref="Undo"/> takes it back.
+    /// </summary>
+    /// <param name="file">The same list.</param>
+    /// <exception cref="ArgumentException">Thrown when there is a <see cref="OwnImport.Problem"/>.</exception>
+    public void Import(IReadOnlyList<FertilizerDefinition> file)
+    {
+        OwnImport import = Preview(file);
+        if (import.Problem is { } problem)
+        {
+            throw new ArgumentException(problem.Message, nameof(file));
+        }
+
+        FertilizerDefinition[] ticked =
+        [
+            .. import.Added,
+            .. import.Replaced.Where(pair => Selected.Contains(pair.Mine.Name.Trim())).Select(pair => pair.InFile),
+        ];
+        _before = (Own, [.. Selected]);
+        Shelve(import.After);
+        Selected.UnionWith(ticked.Select(own => own.Name.Trim()));
+    }
+
+    /// <summary>
+    /// Puts the grower's own fertilizers beside the ones that came with a setup. None of either is lost, and the ticks
+    /// stay where they are.
+    /// </summary>
+    /// <param name="mine">The grower's own.</param>
+    public void KeepBeside(IReadOnlyList<FertilizerDefinition> mine)
+    {
+        ArgumentNullException.ThrowIfNull(mine);
+
+        CalculatorState state = Capture();
+        state.Fertilizers = OwnFertilizers.Beside(mine, Own, out Dictionary<string, string> ids);
+        ShelveAndTick(state.Fertilizers, [.. state.Salts!.Select(salt => ids.GetValueOrDefault(salt, salt))]);
+    }
+
+    private static bool GoesBy(FertilizerDefinition salt, string name) =>
+        string.Equals(salt.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // An id is for one composition: with another label it is another fertilizer, whatever it is called.
+    private FertilizerDefinition Identified(FertilizerDefinition own, string? replaces)
+    {
+        FertilizerDefinition? old = Own.FirstOrDefault(other => other.Id == replaces);
+        string id = old?.Label.SequenceEqual(own.Label) == true
+            ? old.Id
+            : OwnFertilizers.Free(own with { Id = OwnFertilizers.IdFor(own) }, [.. Offered, .. Own]).Id;
+        return own with { Id = id };
+    }
+
+    private static FertilizerProblem? TooMuch(List<FertilizerDefinition> own)
+    {
+        if (own.Count > FertilizerCatalog.MaxItems)
+        {
+            return new(FertilizerProblemKind.TooManyItems, $"There are {own.Count} fertilizers, and {FertilizerCatalog.MaxItems} is the most.");
+        }
+
+        try
+        {
+            FertilizerCatalog.Write(own);
+            return null;
+        }
+        catch (ArgumentException e)
+        {
+            return new(FertilizerProblemKind.FileTooLarge, e.Message);
+        }
+    }
+
+    // Puts these on the shelf in the place of those that are there. A tick goes with its salt, and a new salt has none.
+    private void Shelve(IReadOnlyList<FertilizerDefinition> own)
+    {
+        string[] before = [.. _own.Select(old => old.Salt.Name.Value)];
+        _own.Clear();
+        _own.AddRange(own.Select(label => (label, label.ToFertilizer())));
+        Selected.ExceptWith(before.Except(_own.Select(now => now.Salt.Name.Value)));
+    }
+
+    // From a link, a file or storage, so nothing is taken for granted: what clashes with the salts on offer gets another
+    // name, and what cannot be used or is over the limit is left out.
+    private void ShelveAndTick(IReadOnlyList<FertilizerDefinition> fertilizers, List<string>? salts)
+    {
+        List<FertilizerDefinition> own = [];
+        List<string> ticked = [];
+        foreach (FertilizerDefinition one in fertilizers.Where(one => !one.Check().Any(problem => problem.IsError)))
+        {
+            FertilizerDefinition free = OwnFertilizers.Free(one, [.. Offered, .. own]);
+            own.Add(free);
+            if (salts?.Contains(one.Id) != false)
+            {
+                ticked.Add(free.Name.Trim());
+            }
+        }
+
+        while (own.Count > 0 && TooMuch(own) is not null)
+        {
+            own.RemoveAt(own.Count - 1);
+        }
+
+        _before = null;
+        Shelve(own);
+        Selected.ExceptWith(own.Select(one => one.Name.Trim()));
+        Selected.UnionWith(ticked.Intersect(own.Select(one => one.Name.Trim())));
     }
 
     /// <summary>Names of the salts the grower says they have.</summary>
@@ -702,17 +910,17 @@ public sealed class CalculatorModel
     /// </summary>
     /// <param name="fragment">The address fragment, with or without a leading <c>#</c>.</param>
     /// <param name="saved">The setup this browser remembers, or null when there is none.</param>
+    /// <param name="mine">
+    /// The grower's own fertilizers, for when there is no setup to have them in. One that is remembered has them.
+    /// </param>
     /// <returns>False when part of the link could not be read, so the setup needs checking.</returns>
     /// <remarks>
     /// The link wins, because someone opening a shared address expects to see that setup. When it says
     /// the same as the remembered one it is an ordinary reload, and the remembered copy is used.
     /// </remarks>
-    public bool Open(string? fragment, CalculatorState? saved)
+    public bool Open(string? fragment, CalculatorState? saved, IReadOnlyList<FertilizerDefinition>? mine = null)
     {
         (CalculatorState? link, bool saltsUsable) = CalculatorState.FromFragment(fragment);
-        saltsUsable &= link?.Salts?.All(salt =>
-            _builtIns.Any(f => f.CatalogueId == LegacyCatalogue.ToId(salt)) ||
-            link.CustomSalts.Any(own => own.Name == salt)) ?? true;
         string? opened = link?.ToFragment();
         string? draft = saved?.ToFragment();
 
@@ -725,11 +933,16 @@ public sealed class CalculatorModel
             link = opened == draft ? null : link;
         }
 
-        IsSharedLink = link is not null && saved is not null && opened != draft;
+        IsSharedLink = link is not null && saved is not null && opened != draft && opened != saved.Replaces;
 
         if ((IsSharedLink ? link : saved ?? link) is { } state)
         {
-            Apply(state);
+            saltsUsable &= Apply(state);
+        }
+
+        if (saved is null && mine is { Count: > 0 })
+        {
+            KeepBeside(mine);
         }
 
         return saltsUsable || !(IsSharedLink || saved is null);
@@ -753,20 +966,21 @@ public sealed class CalculatorModel
         AcidId = AcidId,
         TargetPh = TargetPh,
         WaterPh = WaterPh,
-        CustomSalts = [.. _customSalts],
+        Fertilizers = Own,
     };
 
     /// <summary>
     /// Applies a snapshot, ignoring anything it does not carry.
     /// </summary>
     /// <param name="state">The snapshot.</param>
+    /// <returns>False when a salt that is ticked in it is not on the shelf now, so that the recipe is another one.</returns>
     /// <remarks>
     /// Deliberately tolerant. A snapshot may come from an older version, a hand-edited file or a link
     /// someone truncated in a chat window, and the useful behaviour is to take what is readable rather
     /// than reject the lot. Unknown element keys and unknown salt names are dropped rather than added,
     /// so a stale file cannot introduce a salt the library no longer has.
     /// </remarks>
-    public void Apply(CalculatorState state)
+    public bool Apply(CalculatorState state)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -780,32 +994,15 @@ public sealed class CalculatorModel
             Water[element] = state.Water.TryGetValue(element, out double value) && value >= 0 ? value : 0;
         }
 
-        // Rebuilt before the selection is applied, so the names a saved shelf refers to exist by the
-        // time it is read. A salt this version can no longer build is dropped rather than failing
-        // the whole load, the same way an unknown salt name already is.
-        foreach (CustomSalt existing in _customSalts.ToList())
-        {
-            RemoveCustomSalt(existing.Name);
-        }
-
         // Null means the file says nothing about salts. An empty list is a shelf with nothing on it.
-        if (state.Salts is not null)
+        HashSet<string>? ids = state.Salts?.Select(LegacyCatalogue.ToId).ToHashSet(StringComparer.Ordinal);
+        if (ids is not null)
         {
-            // An entry that is the name of one of the snapshot's own salts means that salt and no other.
-            HashSet<string> ids =
-                [.. state.Salts.Except(state.CustomSalts.Select(salt => salt.Name)).Select(LegacyCatalogue.ToId)];
             Selected.Clear();
             Selected.UnionWith(_builtIns.Where(f => ids.Contains(f.CatalogueId!)).Select(f => f.Name.Value));
         }
 
-        foreach (CustomSalt salt in state.CustomSalts)
-        {
-            CustomSalt own = WithFreeName(salt, state.CustomSalts);
-            if (TryAddCustomSalt(own, out _) && state.Salts?.Contains(salt.Name) == false)
-            {
-                Selected.Remove(own.Name);
-            }
-        }
+        ShelveAndTick(state.Fertilizers, state.Salts);
 
         ConcentrateLiters = state.ConcentrateLiters;
         ScaleGrams = state.ScaleGrams is { } step && ScaleSteps.Contains(step) ? step : DefaultScaleGrams;
@@ -837,34 +1034,8 @@ public sealed class CalculatorModel
 
         TargetPh = state.TargetPh ?? 5.8;
         WaterPh = state.WaterPh ?? 7.6;
-    }
 
-    // The catalogue grows, and may take a name somebody has already given a salt of their own. Theirs is kept
-    // beside the new one: dropping it would put another composition under the tick they made.
-    private CustomSalt WithFreeName(CustomSalt salt, List<CustomSalt> others)
-    {
-        string? name = salt.Name?.Trim();
-        if (!_builtIns.Any(f => GoesBy(f, name)))
-        {
-            return salt;
-        }
-
-        string taken = name!;
-        for (int number = 2;
-            IsTaken(name!) || others.Any(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase));
-            number++)
-        {
-            name = $"{taken} ({number})";
-        }
-
-        return new CustomSalt
-        {
-            Name = name!,
-            Formula = salt.Formula,
-            Tank = salt.Tank,
-            Percentages = salt.Percentages,
-            SolubilityGramsPerLitre = salt.SolubilityGramsPerLitre,
-        };
+        return ids is null || ids.Count == Selected.Count;
     }
 
     private WaterProfile BuildWater()
@@ -903,13 +1074,12 @@ public sealed class CalculatorModel
         }
     }
 
-    // The published figures plus whatever the grower copied off their own bags. A file can carry any number,
-    // and one that is not a quantity leaves the salt unchecked rather than stopping the page.
-    private SolubilityTable Solubility() => _customSalts
-        .Where(salt => salt.SolubilityGramsPerLitre > 0)
+    // The published figures plus whatever the grower copied off their own bags.
+    private SolubilityTable Solubility() => Own
+        .Where(own => own.SolubilityGPerL is not null)
         .Aggregate(
             _solubility,
-            (table, salt) => table.With(salt.Name.Trim(), salt.SolubilityGramsPerLitre!.Value));
+            (table, own) => table.With(own.Name.Trim(), own.SolubilityGPerL!.Value));
 
     private RecipeView Describe(Recipe recipe)
     {
@@ -935,3 +1105,18 @@ public sealed class CalculatorModel
 /// <param name="Salt">The salt.</param>
 /// <param name="MakesExact">Whether the target is then met exactly, rather than only more closely.</param>
 public sealed record SaltAdvice(Fertilizer Salt, bool MakesExact);
+
+/// <summary>
+/// What a file of fertilizers would change. See <see cref="CalculatorModel.Preview"/>.
+/// </summary>
+/// <param name="After">The grower's own fertilizers with the file taken over.</param>
+/// <param name="Added">Those of the file that are new.</param>
+/// <param name="Replaced">The grower's own that would make way for another version, and that version.</param>
+/// <param name="Same">How many are there already, just as they are in the file.</param>
+/// <param name="Problem">Why it cannot be done, or null.</param>
+public sealed record OwnImport(
+    IReadOnlyList<FertilizerDefinition> After,
+    IReadOnlyList<FertilizerDefinition> Added,
+    IReadOnlyList<(FertilizerDefinition Mine, FertilizerDefinition InFile)> Replaced,
+    int Same,
+    FertilizerProblem? Problem);

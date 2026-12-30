@@ -1,0 +1,492 @@
+@using System.Globalization
+@implements IDisposable
+
+@*
+    A bag, typed in the way it is printed. The figures are kept as they stand there, oxides included, and what they come to
+    in elements is shown beside them: phosphorus read as the wrong one of the two is out by a factor of 2.3.
+*@
+
+@{ Look(); }
+
+<form class="npk-fertilizer-form" autocomplete="off" @onsubmit="Save">
+    <div class="npk-field">
+        <label for="@Id-f-name">@T["salt.form.name"]</label>
+        <input id="@Id-f-name" type="text" maxlength="80" value="@_name" aria-invalid="@Invalid(NameProblems)"
+               aria-describedby="@Id-f-name-note" @ref="_nameField"
+               @oninput="e => _name = e.Value?.ToString() ?? string.Empty" />
+        <span id="@Id-f-name-note" class="npk-card-note">@T["fertilizer.name.note"]</span>
+    </div>
+
+    <div class="npk-segmented" role="group" aria-label="@T["fertilizer.kind"]">
+        @foreach (FertilizerKind kind in Enum.GetValues<FertilizerKind>())
+        {
+            <button type="button" aria-pressed="@(_kind == kind ? "true" : "false")" @onclick="() => _kind = kind">
+                @T[$"fertilizer.kind.{kind}"]
+            </button>
+        }
+    </div>
+
+    @if (_kind == FertilizerKind.Liquid)
+    {
+        <div class="npk-field">
+            <label for="@Id-f-density">@T["fertilizer.density"]</label>
+            <input id="@Id-f-density" type="text" inputmode="decimal" value="@_density" aria-describedby="@Id-f-density-note"
+                   aria-invalid="@Invalid(FertilizerProblemKind.DensityOutOfRange)" @ref="_densityField"
+                   @oninput="e => _density = e.Value?.ToString() ?? string.Empty" />
+            <span id="@Id-f-density-note" class="npk-card-note">@T["fertilizer.density.note"]</span>
+        </div>
+    }
+
+    <div class="npk-group-divider">@T["fertilizer.label"]</div>
+    <div class="npk-segmented" role="group" aria-label="@T["fertilizer.basis"]">
+        @foreach ((string basis, string printed) in Bases)
+        {
+            <button type="button" aria-pressed="@(_rows.All(row => row.As == BasisOf(basis, row.Nutrient)) ? "true" : "false")"
+                    @onclick="() => Read(basis)">
+                @printed
+            </button>
+        }
+    </div>
+    <p class="npk-card-note">@T["fertilizer.basis.note"]</p>
+
+    <div class="npk-field-grid" style="--npk-cols:3; margin-top:var(--npk-gap)">
+        @foreach (Row row in _rows.Where(row => !row.IsMicro))
+        {
+            @Figure(row)
+        }
+    </div>
+    <p class="npk-card-note">@T["fertilizer.nitrogen.note"]</p>
+
+    <details class="npk-extra" open="@_microOpen">
+        <summary>@T["target.micro.title"]</summary>
+        <div class="npk-field-grid" style="--npk-cols:3">
+            @foreach (Row row in _rows.Where(row => row.IsMicro))
+            {
+                @Figure(row)
+            }
+        </div>
+        <div class="npk-button-row">
+            <button type="button" class="npk-secondary" @onclick="AddChelate">@T["fertilizer.chelate.add"]</button>
+        </div>
+    </details>
+
+    <details class="npk-extra" open="@_moreOpen">
+        <summary>@T["fertilizer.more"]</summary>
+        <div class="npk-field">
+            <label for="@Id-f-formula">@T["fertilizer.formula"]</label>
+            <input id="@Id-f-formula" type="text" value="@_formula" placeholder="KNO3, Ca(NO3)2*4H2O" @ref="_formulaField"
+                   aria-describedby="@Id-f-formula-note" aria-invalid="@Invalid(FertilizerProblemKind.FormulaUnreadable)"
+                   @onchange="OnFormulaChanged" />
+            <span id="@Id-f-formula-note" class="npk-card-note">@T["fertilizer.formula.note"]</span>
+        </div>
+        @if (ChemicalFormula.TryParse(_formula, out ChemicalFormula? formula, out _))
+        {
+            <p class="npk-card-note">
+                @T.Format("salt.form.molarMass", formula!.MolarMass.ToString("F2", CultureInfo.InvariantCulture), Breakdown(formula))
+            </p>
+            @if (FormulaComposition.LooksChelated(formula))
+            {
+                <div class="npk-notice npk-warn" role="status">
+                    <Icon Kind="IconKind.Warning" />
+                    <span><strong>@T["salt.form.chelate.lead"]</strong> @T["salt.form.chelate.body"]</span>
+                </div>
+            }
+        }
+
+        <div class="npk-field-grid" style="--npk-cols:2; margin-top:var(--npk-gap)">
+            <div class="npk-field">
+                <label for="@Id-f-tank">@T["salt.form.tank"]</label>
+                <select id="@Id-f-tank" value="@(_tank?.ToString() ?? "")" @onchange="OnTankChanged">
+                    <option value="">@T["fertilizer.tank.auto"]</option>
+                    <option value="@ConcentrateType.A">@T["salt.form.tank.a"]</option>
+                    <option value="@ConcentrateType.B">@T["salt.form.tank.b"]</option>
+                </select>
+            </div>
+            <div class="npk-field">
+                <label for="@Id-f-solubility">@T["salt.form.solubility"]</label>
+                <input id="@Id-f-solubility" type="text" inputmode="decimal" value="@_solubility" @ref="_solubilityField"
+                       aria-describedby="@Id-f-solubility-note" aria-invalid="@Invalid(FertilizerProblemKind.SolubilityOutOfRange)"
+                       @oninput="e => _solubility = e.Value?.ToString() ?? string.Empty" />
+            </div>
+        </div>
+        <p id="@Id-f-solubility-note" class="npk-card-note">@T["fertilizer.solubility.note"]</p>
+    </details>
+
+    <div class="npk-tag">
+        <strong>@(string.IsNullOrWhiteSpace(_name) ? T["fertilizer.unnamed"] : _name.Trim())</strong>
+        <Composition Of="_typed" />
+        @if (OwnFertilizers.ElementsOf(_typed) is { Count: > 0 } elements)
+        {
+            @* A gram in a litre is 1000 ppm of it, and one percent of that is 10. *@
+            <p class="npk-card-note">
+                @T.Format("fertilizer.gives", string.Join(", ", elements.Select(e => $"{e.Symbol} {Numbers.Show(e.Percent * 10)}")))
+            </p>
+        }
+        else
+        {
+            <p class="npk-card-note">@T["fertilizer.gives.nothing"]</p>
+        }
+    </div>
+
+    <div role="status">
+        @foreach (FertilizerProblem problem in _problems.Where(problem => !problem.IsError && problem.Kind != FertilizerProblemKind.SolubilityMissing))
+        {
+            <div class="npk-notice npk-warn">
+                <Icon Kind="IconKind.Warning" />
+                <span>@T.Problem(problem)</span>
+            </div>
+        }
+    </div>
+    <div role="alert">
+        @if (_tried)
+        {
+            foreach (string error in _problems.Append(_refused).OfType<FertilizerProblem>().Where(problem => problem.IsError).Select(Say).Distinct())
+            {
+                <div class="npk-notice npk-error">
+                    <Icon Kind="IconKind.Error" />
+                    <span>@error</span>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="npk-button-row">
+        <button type="submit">@T["fertilizer.save"]</button>
+        <button type="button" class="npk-secondary" @onclick="() => Cancelled.InvokeAsync()">@T["salt.form.cancel"]</button>
+    </div>
+</form>
+
+@code {
+    // A figure, and beside a metal the agent that holds it.
+    private RenderFragment Figure(Row row) => @<div class="npk-field" @key="row">
+        <label for="@Id-f-@row.Key">@NameOf(row)</label>
+        <span class="npk-percent">
+            <input id="@Id-f-@row.Key" type="text" inputmode="decimal" value="@row.Text" @ref="row.Field"
+                   aria-invalid="@(_tried && !row.IsPercent ? "true" : null)" aria-describedby="@Id-f-@row.Key-as"
+                   @oninput="e => OnFigure(row, e)" />
+        </span>
+        @if (row.Added)
+        {
+            <select aria-label="@T["fertilizer.chelate.metal"]" value="@row.Nutrient" @onchange="e => OnMetal(row, e.Value!.ToString()!)">
+                @foreach (string metal in Chelated)
+                {
+                    <option value="@metal">@(BasisOf(_basis, metal) == LabelBasis.Oxide ? OxideName(metal) : metal)</option>
+                }
+            </select>
+        }
+        @if (row.HasAgent)
+        {
+            <select aria-label="@T.Format("fertilizer.chelate", T[$"element.{row.Nutrient}"])" value="@(row.Chelate ?? "")"
+                    @onchange="e => row.Chelate = e.Value?.ToString() is { Length: > 0 } agent ? agent : null">
+                <option value="">@T["fertilizer.chelate.none"]</option>
+                @foreach (string agent in LabelLine.Chelates)
+                {
+                    <option value="@agent">@agent</option>
+                }
+            </select>
+        }
+        <span id="@Id-f-@row.Key-as" class="npk-card-note">
+            @if (row is { As: LabelBasis.Oxide, IsPercent: true, Line: { Percent: > 0 } line })
+            {
+                @($"= {Numbers.Show(line.ElementPercent())}% {row.Nutrient}")
+            }
+        </span>
+    </div>;
+
+    [CascadingParameter]
+    private CalculatorModel Model { get; set; } = default!;
+
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
+    [CascadingParameter(Name = "Id")]
+    private string Id { get; set; } = string.Empty;
+
+    /// <summary>What to begin with, or null for an empty form. Read once.</summary>
+    [Parameter]
+    public FertilizerDefinition? Start { get; set; }
+
+    /// <summary>The id of the fertilizer that the form is a new version of, or null to add one.</summary>
+    [Parameter]
+    public string? Replaces { get; set; }
+
+    /// <summary>Raised with the fertilizer as it is on the shelf, so the page can recalculate and persist.</summary>
+    [Parameter]
+    public EventCallback<FertilizerDefinition> Saved { get; set; }
+
+    /// <summary>Raised when the form should close without changing anything.</summary>
+    [Parameter]
+    public EventCallback Cancelled { get; set; }
+
+    // How bags count: by the regulation of the EU, by American custom, and by the element.
+    private static readonly (string Basis, string Printed)[] Bases =
+        [("eu", "P₂O₅, K₂O, CaO"), ("us", "P₂O₅, K₂O, Ca"), ("element", "P, K, Ca")];
+
+    private static readonly string[] Micro = ["Fe", "Mn", "Zn", "Cu", "B", "Mo", "Si", "Se", "Cl", "Na"];
+
+    // The metals the library knows a chelate of, the usual ones first.
+    private static readonly string[] Chelated = ["Fe", "Mn", "Zn", "Cu", "Ca", "Mg"];
+
+    private static readonly FertilizerProblemKind[] NameProblems = [FertilizerProblemKind.NameMissing, FertilizerProblemKind.NameRepeated];
+
+    private readonly List<Row> _rows = [];
+    private string _basis = string.Empty;
+    private FertilizerDefinition _start = new() { Id = string.Empty, Name = string.Empty, Label = [] };
+    private string _name = string.Empty;
+    private FertilizerKind _kind;
+    private string _density = string.Empty;
+    private string _formula = string.Empty;
+    private string _solubility = string.Empty;
+    private ConcentrateType? _tank;
+    private bool _microOpen;
+    private bool _moreOpen;
+
+    // Whether the figures were worked out from the formula and nobody has touched them, so that another formula may.
+    private bool _worked;
+
+    // What the form says and what is wrong with it, looked at anew for every redraw.
+    private FertilizerDefinition _typed = default!;
+    private IReadOnlyList<FertilizerProblem> _problems = [];
+
+    // What the shelf had against it after all: it is full.
+    private FertilizerProblem? _refused;
+
+    // Nothing is called a mistake before somebody has tried to save it.
+    private bool _tried;
+
+    // The line that has just been added, to put the cursor in.
+    private Row? _added;
+
+    private ElementReference _nameField;
+    private ElementReference _densityField;
+    private ElementReference _formulaField;
+    private ElementReference _solubilityField;
+
+    /// <summary>One figure of the label, as it is being typed.</summary>
+    private sealed class Row(string key, string nutrient)
+    {
+        public string Key { get; } = key;
+        public string Nutrient { get; set; } = nutrient;
+        public LabelBasis As { get; set; }
+        public string? Chelate { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public ElementReference Field { get; set; }
+
+        /// <summary>Whether it was added for one more form of a metal, and may be of any.</summary>
+        public bool Added => Key.StartsWith("more", StringComparison.Ordinal);
+
+        public bool IsMicro => Added || Micro.Contains(Nutrient);
+
+        public bool HasAgent => Added || Nutrient is "Fe" or "Mn" or "Zn" or "Cu";
+
+        public bool IsEmpty => string.IsNullOrWhiteSpace(Text);
+
+        public bool IsPercent => IsEmpty || Line.Percent is >= 0 and <= 100;
+
+        public LabelLine Line => new(Nutrient, As, Figure(Text) ?? double.NaN, Chelate);
+    }
+
+    // Empty is no figure, and what cannot be read is not a number, which is an error and not a silent zero.
+    private static double? Figure(string text) =>
+        string.IsNullOrWhiteSpace(text) ? null : Numbers.TryParse(text, out double value) ? value : double.NaN;
+
+    private static LabelBasis BasisOf(string basis, string nutrient) =>
+        LabelLine.OxideOf(nutrient) is not null && (basis == "eu" || (basis == "us" && nutrient is "P" or "K"))
+            ? LabelBasis.Oxide
+            : LabelBasis.Element;
+
+    protected override void OnInitialized()
+    {
+        T.Changed += Redraw;
+
+        _start = Start ?? _start;
+        _name = _start.Name;
+        _kind = _start.Kind;
+        _density = Numbers.Field(_start.DensityKgPerL) ?? string.Empty;
+        _formula = _start.Formula ?? string.Empty;
+        _solubility = Numbers.Field(_start.SolubilityGPerL) ?? string.Empty;
+        _tank = _start.Tank;
+
+        _rows.AddRange(LabelLine.Nutrients.Select(nutrient => new Row(nutrient, nutrient)));
+        Read(Bases.Select(basis => basis.Basis)
+            .FirstOrDefault(basis => _start.Label.All(line => line.As == BasisOf(basis, line.Nutrient))) ?? Bases[0].Basis);
+        foreach (LabelLine line in _start.Label)
+        {
+            Row? row = _rows.Find(row => row.Nutrient == line.Nutrient && row.IsEmpty && (line.Chelate is null || row.HasAgent));
+            if (row is null)
+            {
+                row = AddRow(line.Nutrient);
+            }
+
+            (row.As, row.Chelate, row.Text) = (line.As, line.Chelate, Numbers.Field(line.Percent)!);
+        }
+
+        _microOpen = _rows.Exists(row => row is { IsMicro: true, IsEmpty: false });
+        _moreOpen = _start.Formula is not null || _start.SolubilityGPerL is not null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _nameField.FocusAsync();
+        }
+        else if (_added is { } row)
+        {
+            _added = null;
+            await row.Field.FocusAsync();
+        }
+    }
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => T.Changed -= Redraw;
+
+    private void Look()
+    {
+        List<LabelLine> label = [.. _rows.Where(row => !row.IsEmpty).Select(row => row.Line)];
+
+        // The same lines in another order are the same label, and so the same fertilizer to every link that has it.
+        bool same = label.Count == _start.Label.Count && !label.Except(_start.Label).Any();
+        _typed = _start with
+        {
+            Name = _name,
+            Kind = _kind,
+            DensityKgPerL = _kind == FertilizerKind.Liquid ? Figure(_density) : null,
+            Label = same ? _start.Label : label,
+            Formula = string.IsNullOrWhiteSpace(_formula) ? null : _formula.Trim(),
+            SolubilityGPerL = Figure(_solubility),
+            Tank = _tank,
+
+            // Nobody has compared the new figures with the source.
+            CheckedOn = same ? _start.CheckedOn : null,
+        };
+
+        _problems = Model.Check(_typed, Replaces);
+
+        // The list shows the built-in ones by their translated names, and two rows that read the same cannot be told apart.
+        if (Model.Offered.Any(salt => string.Equals(T.Salt(salt), _name.Trim(), StringComparison.OrdinalIgnoreCase))
+            && !_problems.Any(problem => problem.Kind == FertilizerProblemKind.NameRepeated))
+        {
+            _problems = [new(FertilizerProblemKind.NameRepeated, "A built-in salt goes by this name.", _name.Trim()), .. _problems];
+        }
+    }
+
+    // The figures stay as they are typed. It is what they are figures of that somebody has read off the bag again.
+    private void Read(string basis)
+    {
+        _basis = basis;
+        _rows.ForEach(row => row.As = BasisOf(basis, row.Nutrient));
+    }
+
+    private string NameOf(Row row) =>
+        row.Added
+            ? T["fertilizer.chelate.other"]
+            : $"{T[$"element.{row.Nutrient}"]}, {(row.As == LabelBasis.Oxide ? OxideName(row.Nutrient) : row.Nutrient.Split('-')[0])}";
+
+    private static string OxideName(string nutrient) =>
+        string.Concat(LabelLine.OxideOf(nutrient)!.Select(c => char.IsAsciiDigit(c) ? (char)('₀' + (c - '0')) : c));
+
+    private string? Invalid(params FertilizerProblemKind[] kinds) => _tried && Has(kinds) ? "true" : null;
+
+    private bool Has(params FertilizerProblemKind[] kinds) => _problems.Any(problem => kinds.Contains(problem.Kind));
+
+    private string Say(FertilizerProblem problem)
+    {
+        if (problem.Kind == FertilizerProblemKind.FormulaUnreadable && !ChemicalFormula.TryParse(_formula, out _, out FormulaProblem? why))
+        {
+            SaltProblem said = SaltProblem.From(why!);
+            return T.Format(said.Key, [.. said.Values]);
+        }
+
+        return T.Problem(problem);
+    }
+
+    private static string Breakdown(ChemicalFormula formula) => string.Join(
+        ", ",
+        OwnFertilizers.LabelOf(formula).Select(line => $"{line.Nutrient} {line.Percent.ToString("F2", CultureInfo.InvariantCulture)}%"));
+
+    private void OnFigure(Row row, ChangeEventArgs e)
+    {
+        row.Text = e.Value?.ToString() ?? string.Empty;
+        _worked = false;
+    }
+
+    private Row AddRow(string nutrient)
+    {
+        Row row = new($"more{_rows.Count}", nutrient) { Chelate = LabelLine.Chelates[0] };
+        _rows.Add(row);
+        return row;
+    }
+
+    private void AddChelate()
+    {
+        _microOpen = true;
+        _added = AddRow(Chelated[0]);
+    }
+
+    private void OnMetal(Row row, string metal) => (row.Nutrient, row.As) = (metal, BasisOf(_basis, metal));
+
+    private void OnFormulaChanged(ChangeEventArgs e)
+    {
+        _formula = e.Value?.ToString() ?? string.Empty;
+        if (!ChemicalFormula.TryParse(_formula, out ChemicalFormula? formula, out _)
+            || FormulaComposition.LooksChelated(formula!)
+            || !(_worked || _rows.TrueForAll(row => row.IsEmpty)))
+        {
+            return;
+        }
+
+        // Cut off rather than rounded, or the figures of a salt that is all nutrient would come to more than 100.
+        Read("element");
+        _rows.ForEach(row => row.Text = string.Empty);
+        foreach (LabelLine line in OwnFertilizers.LabelOf(formula!))
+        {
+            _rows.Find(row => row.Key == line.Nutrient)!.Text = Numbers.Field(Math.Floor(line.Percent * 10000) / 10000)!;
+        }
+
+        _tank = FormulaComposition.SuggestTank(formula!);
+        _microOpen |= _rows.Exists(row => row is { IsMicro: true, IsEmpty: false });
+        _worked = true;
+    }
+
+    private void OnTankChanged(ChangeEventArgs e) =>
+        _tank = Enum.TryParse(e.Value?.ToString(), out ConcentrateType tank) ? tank : null;
+
+    private async Task Save()
+    {
+        _refused = null;
+        if (!_problems.Any(problem => problem.IsError) && Model.TryKeep(_typed, Replaces, out _refused))
+        {
+            await Saved.InvokeAsync(Model.Own.Single(own => own.Name == _typed.Name.Trim()));
+            return;
+        }
+
+        _tried = true;
+        _microOpen |= _rows.Exists(row => row is { IsMicro: true, IsPercent: false });
+        _moreOpen |= Has(FertilizerProblemKind.FormulaUnreadable, FertilizerProblemKind.SolubilityOutOfRange);
+        await FirstMistake().FocusAsync();
+    }
+
+    private ElementReference FirstMistake()
+    {
+        if (Has(NameProblems))
+        {
+            return _nameField;
+        }
+
+        if (Has(FertilizerProblemKind.DensityOutOfRange))
+        {
+            return _densityField;
+        }
+
+        if ((_rows.Find(row => !row.IsPercent) ?? (Has(FertilizerProblemKind.NoNutrients, FertilizerProblemKind.TotalOver100) ? _rows[0] : null)) is { } row)
+        {
+            return row.Field;
+        }
+
+        return Has(FertilizerProblemKind.FormulaUnreadable) ? _formulaField
+            : Has(FertilizerProblemKind.SolubilityOutOfRange) ? _solubilityField
+            : _nameField;
+    }
+}
