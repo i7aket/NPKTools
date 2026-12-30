@@ -80,7 +80,7 @@ const serve = address => {
   const kinds = { json: 'application/json', js: 'text/javascript' };
   return new Promise(resolve => {
     const site = createServer(({ url }, response) => {
-      const found = pages[url];
+      const found = pages[url.split('?')[0]];
       response.writeHead(found ? 200 : 404, { 'Content-Type': `${kinds[url.split('.')[1]] ?? 'text/html'}; charset=utf-8` });
       response.end(found);
     }).listen(Number(port), hostname, () => resolve(site));
@@ -239,6 +239,14 @@ try {
     await until('the limit', async () => (await heights())[0] === '20000px');
     same((await heights())[1], before[1], 'the height of the other frame');
     same(errors, [], 'errors');
+
+    // From the frame, which is no longer ours.
+    await tab.$eval('#one iframe', (frame, address) => { frame.src = address; }, `${stranger}/strange?gone`);
+    const gone = await until('the frame to be elsewhere', () => tab.frames().find(frame => frame.url().endsWith('?gone')));
+    await gone.waitForLoadState();
+    await gone.evaluate(() => parent.postMessage({ type: 'npktools:height', v: 1, px: 15 }, '*'));
+    await until('that one to arrive', () => tab.evaluate(() => told.some(message => message.px === 15)));
+    same((await heights())[0], '20000px', 'after a message from another site in the same frame');
     await context.close();
   });
 

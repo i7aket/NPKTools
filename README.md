@@ -19,7 +19,7 @@ dotnet add package SYT.NPKTools
 
 **Documentation:** [worked examples](docs/examples.md) (every one of them a test) ·
 [API reference](docs/api-reference.md) · [architecture](docs/architecture.md) ·
-[FAQ](docs/faq.md) · [the site](docs/site.md) · [contributing](CONTRIBUTING.md)
+[FAQ](docs/faq.md) · [on your page](docs/embed.md) · [the site](docs/site.md) · [contributing](CONTRIBUTING.md)
 
 > **This is `1.0.0-preview.5`.** It supersedes the `NPKTools.*` packages, which are no longer
 > updated. If you are coming from those, see [Migrating from NPKTools 1.x](#migrating-from-npktools-1x).
@@ -719,6 +719,14 @@ dotnet add package SYT.NPKTools.Blazor --prerelease
 
 [Three samples](samples/README.md) have it on Blazor Server, in WebAssembly and, as a finished recipe without JavaScript, on
 a static page. The parameters are in [the architecture](docs/architecture.md#the-calculator-on-another-page).
+
+On a page without Blazor, in WordPress for one, it is two lines of HTML, with [settings](docs/embed.md) for the language, the theme
+and your own fertilizers:
+
+```html
+<div data-npktools></div>
+<script src="https://lab.mixsystems.net/npk/embed/v1/embed.js" async></script>
+```
 
 The whole site is **5.2 MB of files, 1.7 MB in brotli**, and reaches the first recipe about 1.2 s after
 the request on a warm local server. Globalization data is left out: the interface is English and every

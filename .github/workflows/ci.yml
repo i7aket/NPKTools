@@ -126,7 +126,7 @@ jobs:
       - name: Build the site
         run: node scripts/build-site.mjs site
 
-      - name: Check its headers and what old links open
+      - name: Check its headers, the calculator on other sites and what old links open
         run: node scripts/site-smoke.mjs site
 
       - name: Upload the site

@@ -22,6 +22,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **The site says who runs it**, BezKordoniv OÜ, with links to the legal notice and the privacy policy at the foot of every page.
   A new page, <https://lab.mixsystems.net/npk/legal>, says in all eight languages what the browser keeps, how to delete it, what
   the calculator does not promise, and whose the brand names are.
+- **The calculator on any page, with two lines of HTML**, WordPress included: a finished recipe that is there at once, and the
+  calculator when somebody presses the button. It takes on the language, the theme, a target and a list of fertilizers, and
+  tells the page the recipe. `docs/embed.md` has all of it, and what will not change in `/npk/embed/v1/`.
 
 ### Changed
 
