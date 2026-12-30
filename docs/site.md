@@ -66,8 +66,11 @@ Nothing leaves the device. There is no account to sync to and no request to make
 ## What is built
 
 ```bash
+dotnet workload install wasm-tools
 node scripts/build-site.mjs site
 ```
+
+It builds without the workload too, but then the runtime is 2.9 MB instead of 2.3, and the check below refuses it.
 
 | | |
 |---|---|

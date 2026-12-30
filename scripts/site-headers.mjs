@@ -81,7 +81,7 @@ for (const file of runtime) {
 
 // What everybody waits for, on a phone too. Compressed here, because Cloudflare does it better than its local server: this comes
 // to what Cloudflare sends. The limit is a guideline of ours, a tenth above what there was when it was set.
-expect(size <= 2.55e6, `the runtime: ${size} bytes to load`);
+expect(size <= 2.55e6, `the runtime: ${size} bytes to load. Was it built with the workload wasm-tools?`);
 
 // These keep their names when they change.
 for (const file of ['embed/v1/embed.js', 'embed/v1/frame.js', 'app.css', '_content/SYT.NPKTools.Blazor/npktools.css', '_content/SYT.NPKTools.Blazor/storage.js']) {
