@@ -144,6 +144,12 @@ await until('the page of fertilizers', () => ev(`!!document.querySelector('.npk-
 same(await ev('location.href'), `${newHost}/npk/fertilizers?from=chat#top`, 'the page of fertilizers');
 console.log('ok: another page');
 
+await go(`${newHost}/npk/legal`);
+await until('the legal page', () => ev(`document.querySelectorAll('main section').length === 4`));
+same(await ev(`[...document.querySelectorAll('footer a')].map(a => a.href)`),
+  ['https://mixsystems.net/legal', 'https://mixsystems.net/privacy', `${newHost}/npk/legal`], 'the links in the footer');
+console.log('ok: the legal page');
+
 // ---------------------------------------------------------------- somebody who has saved something at the old address
 
 const draft = JSON.stringify({

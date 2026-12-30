@@ -34,8 +34,10 @@ for (const part of [`'wasm-unsafe-eval'`, `'sha256-${hash}'`, `connect-src 'self
 expect(!policy.includes(','), 'the page: more than one policy');
 expect(first.header('x-frame-options') === '', 'the page: X-Frame-Options forbids what the policy allows');
 
-const second = await get('fertilizers');
-expect(second.status === 200 && second.body === first.body, `fertilizers: ${second.status}, or not the application`);
+for (const page of ['fertilizers', 'legal']) {
+  const other = await get(page);
+  expect(other.status === 200 && other.body === first.body, `${page}: ${other.status}, or not the application`);
+}
 
 const unknown = await get('no-such-page');
 expect(unknown.status === 404 && unknown.body === first.body, `an unknown page: ${unknown.status}, or not the application`);

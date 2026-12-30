@@ -1,0 +1,51 @@
+@page "/legal"
+@implements IDisposable
+
+<PageTitle>@T["page.title.legal"]</PageTitle>
+
+@* What is true of this calculator alone. The address of the operator and the rights of the reader are on the pages of the
+   operator, so that they change in one place. *@
+<div class="legal">
+    <section>
+        <h2>@T["legal.operator.title"]</h2>
+        <p>@T.Format("legal.operator.who", Operator)</p>
+        <p>@T["legal.operator.where"]</p>
+        <p class="legal-links">
+            <a href="@Notice" hreflang="en" target="_blank" rel="noopener">@T["site.footer.notice"]</a>
+            <a href="@Privacy" hreflang="en" target="_blank" rel="noopener">@T["site.footer.privacy"]</a>
+        </p>
+    </section>
+    <section>
+        <h2>@T["legal.data.title"]</h2>
+        <p>@T["legal.data.local"]</p>
+        <p>@T.Format("legal.data.stored", T["storage.forget"], T["storage.title"])</p>
+        <p>@T["legal.data.link"]</p>
+        <p>@T["legal.data.delivery"]</p>
+    </section>
+    <section>
+        <h2>@T["legal.disclaimer.title"]</h2>
+        <p>@T["legal.disclaimer.check"]</p>
+        <p>@T["legal.disclaimer.safety"]</p>
+        <p>@T.Format("legal.disclaimer.liability", Operator)</p>
+    </section>
+    <section>
+        <h2>@T["legal.trademarks.title"]</h2>
+        <p>@T.Format("legal.trademarks.body", Operator)</p>
+    </section>
+</div>
+
+@code {
+    private const string Operator = "BezKordoniv OÜ";
+    internal const string Notice = "https://mixsystems.net/legal";
+    internal const string Privacy = "https://mixsystems.net/privacy";
+
+    [CascadingParameter]
+    private Translations T { get; set; } = default!;
+
+    // Redrawn when the language changes; see NotFound.razor.
+    protected override void OnInitialized() => T.Changed += Redraw;
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => T.Changed -= Redraw;
+}

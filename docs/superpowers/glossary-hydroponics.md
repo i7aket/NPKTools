@@ -642,6 +642,20 @@ is often quoted as P₂O₅.
 | pl | kwas azotowy / fosforowy / siarkowy |
 | tr | nitrik / fosforik / sülfürik asit |
 
+**Safety data sheet**, on the legal page of the site, is a term of law. In German, Dutch, Spanish and Polish it is what REACH,
+Regulation (EC) No 1907/2006, calls it in that language, checked in the text on EUR-Lex. The other three are ordinary usage and
+were not checked against a regulation ⚠.
+
+| | |
+|---|---|
+| de | Sicherheitsdatenblatt |
+| nl | veiligheidsinformatieblad |
+| es | ficha de datos de seguridad |
+| pl | karta charakterystyki |
+| tr | güvenlik bilgi formu ⚠ |
+| ru | паспорт безопасности ⚠ |
+| uk | паспорт безпеки ⚠ |
+
 ## Readings and units
 
 Element symbols and chemical formulas are **never translated**: `N`, `P`, `K`, `Ca`, `Ca(NO₃)₂·4H₂O`

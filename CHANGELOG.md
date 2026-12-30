@@ -19,6 +19,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   list goes into a file and comes back from one, and the page reminds you to download it: a browser can lose it.
 - `<NpkFertilizers StorageKey="…" />` is that page for your application. It shares the list with an `<NpkCalculator />` that has
   the same key.
+- **The site says who runs it**, BezKordoniv OÜ, with links to the legal notice and the privacy policy at the foot of every page.
+  A new page, <https://lab.mixsystems.net/npk/legal>, says in all eight languages what the browser keeps, how to delete it, what
+  the calculator does not promise, and whose the brand names are.
 
 ### Changed
 

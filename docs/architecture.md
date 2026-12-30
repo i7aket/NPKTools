@@ -176,7 +176,7 @@ published figure" is different from "fine", and a ceiling computed without it ma
 `web/SYT.NPKTools.Calculator` is a reference application as much as a product: it demonstrates that the
 library runs client-side with no backend at all.
 
-The site itself is a shell: `Program.cs`, the header, the page around the calculator and the 404 page.
+The site itself is a shell: `Program.cs`, the header, the footer, the pages around the calculator, the legal page and the 404 page.
 Everything else — the panels, the model, the translations, the stylesheet and `storage.js` — is the Razor
 class library `src/SYT.NPKTools.Blazor`, whose static files are served under `_content/SYT.NPKTools.Blazor/`.
 That library is also the package `SYT.NPKTools.Blazor`, with a version of its own: a tag `blazor-v…` releases it, and `v…`
