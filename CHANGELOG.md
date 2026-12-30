@@ -70,6 +70,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The calculator translates the name of a built-in salt only when it is the library's own. Under another name it is shown
   as given.
 
+### Fixed
+
+- **The example of a solver on OR-Tools**, `tests/SYT.NPKTools.OrToolsOracle`, could crash the application or return zeros
+  instead of weights, when garbage was collected at the wrong moment. If you copied it, add the `using` in front of
+  `Solver solver`. `NPKTools.Optimizer` 1.x has the same code inside and crashes too: `docs/migrating.md` is the way out.
+  The packages `SYT.NPKTools.*` have no OR-Tools in them and are not affected.
+
 ## [SYT.NPKTools.Blazor 1.0.0-preview.1] - 2026-12-29
 
 The first version of the calculator as a package. `SYT.NPKTools` and `SYT.NPKTools.DependencyInjection` stay at
