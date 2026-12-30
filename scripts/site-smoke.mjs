@@ -1,5 +1,5 @@
-// Serves a built site as Cloudflare Pages would, with the rules of MIX Lab before its own, and checks its headers and what
-// old links open.
+// Serves a built site as Cloudflare Pages would, with the rules of MIX Lab before its own, and checks its headers, the
+// calculator on other people's pages and what old links open.
 //
 //   node scripts/build-site.mjs site && node scripts/site-smoke.mjs site
 //
@@ -40,7 +40,7 @@ const stop = ({ pid }) => {
   }
 };
 
-const check = (script, address) => execFileSync(process.execPath, [join(import.meta.dirname, script), address], { stdio: 'inherit' });
+const check = (script, ...args) => execFileSync(process.execPath, [join(import.meta.dirname, script), ...args], { stdio: 'inherit' });
 
 try {
   // What the lab does with the two parts. The rules are the ones https://lab.mixsystems.net sent on 30 December 2026.
@@ -70,6 +70,10 @@ try {
   }
 
   check('site-headers.mjs', server + 'npk/');
+
+  // Two sites in one page are two processes of Chrome, and Playwright sees through both. It is there for this run only.
+  execFileSync('npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1', { cwd: root, shell: true, stdio: 'ignore' });
+  check('site-embed.mjs', server, root);
   check('site-links.mjs', server);
 } finally {
   started.forEach(stop);

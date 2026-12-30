@@ -5,10 +5,11 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
-  <!-- Read as text: see StylesheetTests and MovedPageTests. -->
+  <!-- Read as text: see StylesheetTests, MovedPageTests and EmbedTests. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\src\SYT.NPKTools.Blazor\wwwroot\npktools.css" LogicalName="npktools.css" />
     <EmbeddedResource Include="..\..\web\moved\index.html" LogicalName="moved.html" />
+    <EmbeddedResource Include="..\..\web\SYT.NPKTools.Calculator\wwwroot\embed\v1\embed.js" LogicalName="embed.js" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,23 @@
+@* Under every page, and under the calculator in a frame on somebody else's: who runs this and what it does not promise.
+   The links to the operator open in a new tab, because what is half typed into the calculator is not stored yet. In a
+   frame they all do, because the headers of those pages forbid showing them there. *@
+<footer class="app-footer">
+    <p>@T["site.footer.note"]</p>
+    <nav aria-label="@T["site.footer"]">
+        @if (InFrame)
+        {
+            <a href="" target="_blank" rel="noopener">@T["app.name"]</a>
+        }
+        <a href="@Legal.Notice" hreflang="en" target="_blank" rel="noopener">@T["site.footer.notice"]</a>
+        <a href="@Legal.Privacy" hreflang="en" target="_blank" rel="noopener">@T["site.footer.privacy"]</a>
+        <a href="legal" target="@(InFrame ? "_blank" : null)">@T["site.footer.legal"]</a>
+    </nav>
+</footer>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Translations T { get; set; }
+
+    [Parameter]
+    public bool InFrame { get; set; }
+}

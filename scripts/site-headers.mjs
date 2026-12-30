@@ -39,6 +39,20 @@ for (const page of ['fertilizers', 'legal']) {
   expect(other.status === 200 && other.body === first.body, `${page}: ${other.status}, or not the application`);
 }
 
+// The pages for frames on other sites. They come before anything else of the calculator, on a phone too, so they are small.
+const languages = [...(await get('embed/v1/')).body.matchAll(/hreflang="(\w+)" href="embed/g)].map(match => match[1]);
+expect(languages.length === 8, `embed: languages: ${languages}`);
+for (const path of ['', ...languages.map(language => `${language}/`)].map(page => `embed/v1/${page}`)) {
+  const { status, body, header } = await get(path);
+  const [size, itsPolicy] = [Buffer.byteLength(body), header('content-security-policy')];
+  expect(status === 200 && body.includes('npk-weigh'), `${path}: ${status}, or no recipe`);
+  expect(size <= 30 * 1024, `${path}: ${size} bytes`);
+  expect(!/(?:src|href)="[^"]*_framework/.test(body), `${path}: loads the runtime by itself`);
+  expect(itsPolicy.includes(`'sha256-${hash}'`) && itsPolicy.includes(`connect-src 'self'`) && !itsPolicy.includes(','), `${path}: policy: ${itsPolicy}`);
+  expect(!itsPolicy.includes('frame-ancestors') && header('x-frame-options') === '', `${path}: not for a frame on another site`);
+  expect(header('cache-control') === 'no-cache', `${path}: Cache-Control: ${header('cache-control')}`);
+}
+
 const unknown = await get('no-such-page');
 expect(unknown.status === 404 && unknown.body === first.body, `an unknown page: ${unknown.status}, or not the application`);
 
@@ -62,7 +76,7 @@ for (const file of runtime) {
 }
 
 // These keep their names when they change.
-for (const file of ['app.css', '_content/SYT.NPKTools.Blazor/npktools.css', '_content/SYT.NPKTools.Blazor/storage.js']) {
+for (const file of ['embed/v1/embed.js', 'embed/v1/frame.js', 'app.css', '_content/SYT.NPKTools.Blazor/npktools.css', '_content/SYT.NPKTools.Blazor/storage.js']) {
   const { status, header } = await get(file);
   expect(status === 200 && header('cache-control') === 'no-cache', `${file}: ${status}, Cache-Control: ${header('cache-control')}`);
 }

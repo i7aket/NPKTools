@@ -108,7 +108,8 @@ body {
 }
 
 @media (pointer: coarse) {
-  .app-header .language { min-height: 44px; }
+  .app-header .language,
+  #blazor-error-ui .reload { min-height: 44px; }
 }
 
 .app-main {
@@ -188,11 +189,32 @@ body {
   background: #B3261E;
 }
 
-#blazor-error-ui .reload { color: inherit; text-decoration: underline; }
+#blazor-error-ui .reload { padding: 4px 8px; font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+
+/* ---------------------------------------------------------------- in a frame on another site */
+
+.embed-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 4px 4px 12px; }
+.embed-start p { flex: 1 1 280px; margin: 0; }
+
+/* As wide as the button in it. */
+.embed-start .npk { flex: none; width: auto; container-type: normal; }
+
+/* There from the start, because a screen reader reads out what changes in it. Blazor says how much has arrived. */
+.embed-progress { position: relative; flex: 1 0 100%; }
+.embed-progress > span:not([hidden]) { display: block; padding-bottom: 12px; font-size: 14px; }
+.embed-progress > span::before,
+.embed-progress > span::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 6px; background: var(--border); }
+.embed-progress > span::after { width: var(--blazor-load-percentage, 0%); background: #FD630B; }
+
+/* A frame is as high as the calculator, so its lower edge is out of sight. Shown by a style of its own, by Blazor or by
+   frame.js, and then nothing is loading any more. */
+.embed #blazor-error-ui { position: static; }
+.embed #blazor-error-ui[style*="block"] ~ #app .embed-start { display: none; }
 
 /* The recipe goes on paper without the site around it. */
 @media print {
   .app-header,
+  .embed-start,
   .app-footer { display: none; }
   .app-main { padding: 0; }
 }

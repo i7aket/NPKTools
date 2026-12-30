@@ -14,6 +14,11 @@
   ! Cache-Control
   Cache-Control: no-cache
 
+# The same without frame-ancestors: these pages are for frames on any site, and "*" would leave out a page opened from a disk.
+/npk/embed/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '{importmap}'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'
+
 # Every name in here has a fingerprint of the content in it.
 /npk/_framework/*
   ! Cache-Control

@@ -30,7 +30,7 @@ try {
 
 const replace = (text, what, by) => {
   if (!text.includes(what)) throw new Error(`there is no ${what} to replace`);
-  return text.replace(what, by);
+  return text.replaceAll(what, by);
 };
 
 // Not committed with /npk/ in it, because `dotnet run` serves from the root. The line ends are what a browser makes of
@@ -47,7 +47,10 @@ for (const name of ['index', '404', ...routes.filter(route => route !== 'not-fou
   writeFileSync(join(npk, `${name}.html`), page);
 }
 
-// The one script that is written in the page itself, which the policy lets run only by its hash.
+// The pages for frames on other sites, with a recipe in them that is worked out now.
+execFileSync('dotnet', ['run', '-c', 'Release', join(import.meta.dirname, 'embed-pages.cs'), '--', npk], { stdio: 'inherit' });
+
+// The one script that is written in the pages themselves, which the policy lets run only by its hash.
 const importMap = page.match(/<script type="importmap">([^<]+)<\/script>/)[1];
 const hash = createHash('sha256').update(importMap).digest('base64');
 writeFileSync(
