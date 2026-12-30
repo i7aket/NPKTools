@@ -5,7 +5,7 @@ namespace SYT.NPKTools;
 /// Repository for managing collections of fertilizer bundles used in optimization processes. This repository provides
 /// access to predefined sets of macro and micro nutrient fertilizers.
 /// </summary>
-public sealed class FertilizerBundleRepository : IFertilizerBundleRepository
+internal sealed class FertilizerBundleRepository : IFertilizerBundleRepository
 {
     private readonly Lazy<IReadOnlyList<IReadOnlyList<Fertilizer>>> _macro;
     private readonly Lazy<IReadOnlyList<IReadOnlyList<Fertilizer>>> _micro;

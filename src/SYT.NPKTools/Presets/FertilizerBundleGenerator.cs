@@ -32,7 +32,7 @@ namespace SYT.NPKTools;
 /// constraints at non-negative weights.
 /// </para>
 /// </remarks>
-public static class FertilizerBundleGenerator
+internal static class FertilizerBundleGenerator
 {
     /// <summary>
     /// The elements a macro target can ask for.
@@ -50,7 +50,7 @@ public static class FertilizerBundleGenerator
     /// <summary>
     /// Generates macro bundles from the salts that carry macro nutrients.
     /// </summary>
-    /// <param name="available">The salts on hand. Micro salts are ignored; see <see cref="IsMicro"/>.</param>
+    /// <param name="available">The salts on hand. Micro salts are ignored; see <see cref="FertilizerExtensions.IsMicro"/>.</param>
     /// <param name="settings">Bounds on the output. Defaults to <see cref="BundleGenerationSettings.Default"/>.</param>
     /// <returns>The bundles, and what generation left out.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="available"/> is null.</exception>
@@ -63,7 +63,7 @@ public static class FertilizerBundleGenerator
 
         // Usable as well as non-micro: a salt of nothing but sodium and chloride is neither tier's, and
         // admitting it here would put a salt in every macro bundle that no target can ever call for.
-        return Generate(available.Where(f => IsUsable(f) && !IsMicro(f)), MacroElements, settings);
+        return Generate(available.Where(f => IsUsable(f) && !f.IsMicro()), MacroElements, settings);
     }
 
     /// <summary>
@@ -80,25 +80,7 @@ public static class FertilizerBundleGenerator
     {
         ArgumentNullException.ThrowIfNull(available);
 
-        return Generate(available.Where(IsMicro), MicroElements, settings);
-    }
-
-    /// <summary>
-    /// Reports whether a salt belongs to the micro tier.
-    /// </summary>
-    /// <remarks>
-    /// Carrying any micronutrient is what decides it, even when the salt also carries a macro element.
-    /// Iron sulfate is a micro salt whose sulfur is incidental: dosing it to meet a sulfur target would
-    /// mean iron at a hundred times the intended rate. This mirrors how the built-in catalogue is split.
-    /// </remarks>
-    /// <param name="fertilizer">The salt to classify.</param>
-    /// <returns><see langword="true"/> when the salt carries at least one micronutrient.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="fertilizer"/> is null.</exception>
-    public static bool IsMicro(Fertilizer fertilizer)
-    {
-        ArgumentNullException.ThrowIfNull(fertilizer);
-
-        return MicroElements.Any(element => Content(fertilizer, element) > 0);
+        return Generate(available.Where(f => f.IsMicro()), MicroElements, settings);
     }
 
     /// <summary>

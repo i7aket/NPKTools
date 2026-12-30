@@ -36,7 +36,7 @@ public static class WaterProfileExtensions
         return new PpmBuilder()
             .AddNitrate(water.Nitrogen.Nitrate)
             .AddAmmonium(water.Nitrogen.Ammonium)
-            .AddAmine(water.Nitrogen.Amine)
+            .AddAmide(water.Nitrogen.Amide)
             .AddP(water.Phosphorus.Value)
             .AddK(water.Potassium.Value)
             .AddCa(water.Calcium.Value)

@@ -17,7 +17,7 @@ public abstract record ElementFieldBase
     /// </summary>
     /// <param name="value">The initial value for the nutrient element, which must not be negative.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if the <paramref name="value"/> is less than zero.</exception>
-    protected ElementFieldBase(double value)
+    private protected ElementFieldBase(double value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
         Value = value;

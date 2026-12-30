@@ -522,7 +522,7 @@ public sealed class FertilizerCollectionBuilder
     /// </summary>
     /// <returns>The same FertilizerCollectionBuilder instance to allow for method chaining.</returns>
     /// <remarks>
-    /// Wider than the bundles <see cref="FertilizerBundleRepository"/> searches: it includes both calcium
+    /// Wider than the bundles <see cref="NpkTools.CreateBundleRepository()"/> gives: it includes both calcium
     /// nitrates, the diluted phosphoric acids and the Fe-DTPA and Fe-EDDHA chelates. Pick from it rather than
     /// passing all of it to a search, unless you own all of it.
     /// </remarks>

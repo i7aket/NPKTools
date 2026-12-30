@@ -5,8 +5,7 @@ using SYT.NPKTools.Nutrients;
 namespace SYT.NPKTools.Optimization;
 
 /// <summary>
-/// Implements the IOptimizationProblemMapper interface to provide concrete mappings
-/// between the domain model and the structures required for optimization.
+/// Maps between the domain model and the structures required for optimization.
 /// This class translates user-defined nutrient targets and fertilizer data
 /// into an optimization problem that can be solved algorithmically.
 /// </summary>
@@ -14,7 +13,7 @@ namespace SYT.NPKTools.Optimization;
 /// Fertilizers with exactly the same composition and price are one variable: the first is offered to the solver,
 /// and the rest are reported as <see cref="Solution.Substitutes"/> of the solutions that use it.
 /// </remarks>
-public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
+internal static class OptimizationProblemMapper
 {
     private static readonly FertilizerAttributesComparer SameComposition = new();
 
@@ -28,7 +27,7 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
     /// <param name="settings">Settings that influence the optimization process, such as tolerance levels and cost considerations.</param>
     /// <exception cref="InvalidOperationException">Thrown when two fertilizers share an identifier.</exception>
     /// <returns>An OptimizationProblem object configured with all necessary variables and constraints.</returns>
-    public OptimizationProblem CreateOptimizationProblem(PpmTarget target,
+    public static OptimizationProblem CreateOptimizationProblem(PpmTarget target,
         IReadOnlyList<Fertilizer> sourceCollection, SolutionFinderSettings settings)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -44,11 +43,13 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
         }
 
         List<Fertilizer> candidates = [.. sourceCollection.Distinct<Fertilizer>(SameComposition)];
+        // A cost says something only when every salt has one. Without it, the lightest mix.
+        bool priced = candidates.TrueForAll(fertilizer => fertilizer.Price is not null);
         foreach (Fertilizer fertilizer in candidates)
         {
             string fertilizerIdKey = fertilizer.RefId.Value.ToString();
             problem.Variables[fertilizerIdKey] = 0;
-            problem.Objective.Coefficients[fertilizerIdKey] = fertilizer.Price.Value;
+            problem.Objective.Coefficients[fertilizerIdKey] = priced ? fertilizer.Price!.Value : 1;
         }
 
         Dictionary<string, (double targetValue, double accuracy)> targetElements = new()
@@ -125,7 +126,7 @@ public sealed class OptimizationProblemMapper : IOptimizationProblemMapper
     /// A Solution object detailing the types and quantities of fertilizers to be used. It is empty when every
     /// fertilizer came back with a zero quantity, which means the target needs nothing added.
     /// </returns>
-    public Solution CreateSolution(Dictionary<string, double> solutionValues,
+    public static Solution CreateSolution(Dictionary<string, double> solutionValues,
         IReadOnlyList<Fertilizer> originalSourceCollection, double waterLiters = 1)
     {
         ThrowIf.NullOrEmpty(solutionValues);

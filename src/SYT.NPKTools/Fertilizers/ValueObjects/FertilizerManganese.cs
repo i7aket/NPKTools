@@ -2,7 +2,7 @@ namespace SYT.NPKTools.Fertilizers;
 /// <summary>
 /// Represents the manganese content in the fertilizer, differentiated by non-chelated and EDTA forms.
 /// </summary>
-public record FertilizerManganese
+public sealed record FertilizerManganese
 {
     public double MnNonChelated { get; }
     public double MnEdta { get; }

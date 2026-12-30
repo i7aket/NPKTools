@@ -8,6 +8,6 @@ namespace SYT.NPKTools.Fertilizers;
 /// dissolved in one liter — correct only if the weight is grams. Passing kilograms overstates every
 /// result by a factor of 1000.
 /// </remarks>
-public record FertilizerWeight(double Value = 0) : ElementFieldBase(Value);
+public sealed record FertilizerWeight(double Value = 0) : ElementFieldBase(Value);
 
 

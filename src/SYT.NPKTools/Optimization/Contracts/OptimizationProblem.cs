@@ -3,7 +3,7 @@ namespace SYT.NPKTools.Optimization;
 /// <summary>
 /// Represents an optimization problem including variables, constraints, and the objective.
 /// </summary>
-public record OptimizationProblem
+public sealed record OptimizationProblem
 {
     /// <summary>
     /// Gets or sets the variables for the optimization problem, keyed by name.
@@ -29,7 +29,7 @@ public record OptimizationProblem
     /// <summary>
     /// Represents the objective of an optimization problem, specifying coefficients and whether it's a minimization or maximization problem.
     /// </summary>
-    public record OptimizationObjective
+    public sealed record OptimizationObjective
     {
         /// <summary>
         /// Gets or sets the coefficients for the objective function.
@@ -45,7 +45,7 @@ public record OptimizationProblem
     /// <summary>
     /// Represents a constraint in an optimization problem, containing coefficient mappings and bounds.
     /// </summary>
-    public record OptimizationConstraint
+    public sealed record OptimizationConstraint
     {
         /// <summary>
         /// Gets the name of the constraint.

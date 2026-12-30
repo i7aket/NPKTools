@@ -25,7 +25,7 @@ dotnet format                      # before every commit
 dotnet format --verify-no-changes  # what CI runs
 ```
 
-## Three things that will fail your build
+## Four things that will fail your build
 
 1. **Warnings are errors.** `TreatWarningsAsErrors` with `AnalysisLevel=latest-recommended`. An
    analyzer suggestion you disagree with is a conversation, not a `#pragma`.
@@ -35,6 +35,7 @@ dotnet format --verify-no-changes  # what CI runs
    `<summary>` breaks the build.
 3. **Formatting is not a review topic.** CI runs `dotnet format --verify-no-changes` on Ubuntu. Run
    `dotnet format` locally and the subject never comes up.
+4. **A broken public API fails the pack.** See [below](#changing-the-public-api).
 
 Code-style rules (IDExxxx) stay editor suggestions rather than build errors — `.editorconfig` documents
 the conventions without making a stray blank line fail CI.
@@ -72,6 +73,28 @@ certified KCl conductivity standards, the solubility figures against published h
 atomic masses against IUPAC. If you add a figure you cannot source, say so in the XML documentation and
 keep it out of the warnings a grower acts on. Reporting a figure as unchecked is the practice here;
 assuming it is safe is not.
+
+## Changing the public API
+
+`dotnet pack` compares `SYT.NPKTools` and `SYT.NPKTools.DependencyInjection` with the version in
+`PackageValidationBaselineVersion`, and CI packs on every change. Something removed, renamed or given another signature is an
+error, a renamed parameter too. The way out is nearly always to keep the old member and add the new one beside it.
+
+If the break is meant, which after 1.0 means a new major version, write it down:
+
+```bash
+dotnet pack src/SYT.NPKTools -p:ApiCompatGenerateSuppressionFile=true
+```
+
+That lists every break in `CompatibilitySuppressions.xml`. Read the difference: it must hold what you meant to break and
+nothing else. `CHANGELOG.md` gets an entry that begins with **Breaking**, and `docs/migrating.md` a row if somebody coming from
+1.x would look for the old name.
+
+Three things it does not see, so the review has to:
+
+- a break of something added since the baseline;
+- the same signature with another answer, such as null where there was an empty list;
+- how good a name is. After 1.0 a bad one stays until 2.0, so make public only what somebody has to call.
 
 ## The browser app
 
@@ -178,6 +201,10 @@ out first. The workflow stops a `blazor-v…` tag when `src/SYT.NPKTools` has ch
 git tag v1.0.0-preview.5
 git push origin v1.0.0-preview.5
 ```
+
+**The first change after a release of the library** sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to the
+version that came out, once NuGet.org has it, and deletes `src/SYT.NPKTools/CompatibilitySuppressions.xml`: those breaks are
+released. The workflow refuses the next release if the version there is not the last tag.
 
 The first `blazor-v…` makes the note in `docs/your-page.md` untrue, and `v1.0.0` the `--prerelease` in `README.md` and
 `docs/guide.md`.

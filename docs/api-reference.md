@@ -35,7 +35,7 @@ everywhere .NET runs, WebAssembly included. That default is why the calculator i
 
 ## The interfaces
 
-Seven, all public, spread over three namespaces — `SYT.NPKTools.Nutrients`, `SYT.NPKTools` and
+Six, spread over three namespaces — `SYT.NPKTools.Nutrients`, `SYT.NPKTools` and
 `SYT.NPKTools.Optimization`.
 
 ```csharp
@@ -52,20 +52,15 @@ IReadOnlyList<IReadOnlyList<Fertilizer>> Micro();
 
 // SYT.NPKTools.Optimization — the seams
 Solution? Optimize(PpmTarget target, IReadOnlyList<Fertilizer> sourceCollection, SolutionFinderSettings settings);   // IFertilizerOptimizer
-OptimizationProblem CreateOptimizationProblem(PpmTarget target, IReadOnlyList<Fertilizer> sourceCollection, SolutionFinderSettings settings);   // IOptimizationProblemMapper
-Solution? CreateSolution(Dictionary<string, double> solutionValues, IReadOnlyList<Fertilizer> originalSourceCollection, double waterLiters = 1);
 Dictionary<string, double>? Solve(OptimizationProblem problem);                                            // IOptimizationProblemSolver
 ```
 
 **Every `Find…` takes a `CancellationToken`, and you should pass one.** Each call runs a linear program per
 bundle, so a large shelf takes a noticeable amount of time.
 
-**Only one of the seven is substitutable through `NpkTools`:** `IOptimizationProblemSolver`, which every
-factory method takes as an optional parameter. The mapper, the bundle repository and the optimizer are all
-constructed internally with no overload to pass your own, so replacing any of those means building
-`FertilizerOptimizationService` or `FertilizerOptimizationAdapter` yourself. That is a deliberate
-narrowness — the solver is the seam anyone actually needs — but it is worth knowing before you plan around
-an interface you cannot inject.
+**Only one of the six is substitutable through `NpkTools`:** `IOptimizationProblemSolver`, an optional parameter of
+everything that optimizes. For an optimizer or a bundle repository of your own, pass both to
+`new FertilizerOptimizationService(optimizer, bundles)`. The classes behind the other interfaces are not public.
 
 `IOptimizationProblemSolver` is the seam that matters. The managed simplex is the default; the repository's
 differential tests substitute OR-Tools and check that the two agree, which is how the managed one earns
@@ -94,12 +89,12 @@ other things a grower reads:
 
 ```csharp
 // PpmExtensions
-ConductivityEstimate EstimateConductivity(this Ppm ppm, double bicarbonateMeqPerLitre = 0);
+ConductivityEstimate EstimateConductivity(this Ppm ppm, double bicarbonateMeqPerLiter = 0);
 MolarProfile AsMillimolar(this Ppm ppm);        // mM, how a feed chart is written
 NutrientRatios Ratios(this Ppm ppm);           // NO₃:NH₄, K:Ca, Ca:Mg …
 IonBalance IonBalance(this Ppm ppm);           // the same solution as charges, in meq/L
-Ppm Plus(this Ppm ppm, Ppm other);             // what the water and the salts come to together
-string Breakdown(this Ppm ppm);                // one line per element, for a log
+Ppm Plus(this Ppm solution, WaterProfile water);   // what the water and the salts come to together
+IReadOnlyList<FertilizerContribution> Breakdown(this Solution solution, IPpmCalculationService calculator);   // which salt brings what
 ```
 
 The bicarbonate parameter on the first is not decoration: a water's bicarbonate conducts, so leaving it at
@@ -225,7 +220,7 @@ double EstimatedAlkalinity(this WaterProfile water);     // meq/L, from the cati
 double GeneralHardness(this WaterProfile water);          // °dH
 double CarbonateHardness(this WaterProfile water);        // °dH
 ConductivityEstimate EstimateConductivity(this WaterProfile water);
-Ppm AsPpm(this WaterProfile water);                        // the water as a Ppm, to add to a recipe
+Ppm AsPpm(this WaterProfile water, double liters = 1);     // the water as a Ppm, to add to a recipe
 ```
 
 **`WaterAdjustedTarget(PpmTarget Target, IReadOnlyList<NutrientExcess> Excesses)`**, with `HasExcesses`.
@@ -251,7 +246,12 @@ not describe one water, which is worth saying rather than returning arithmetic.
 form — `AddNo3`, `AddNh4`, `AddNh2`, `AddP`, `AddK`, `AddCaNonChelated`, `AddCaEdta`, `AddMgNonChelated`,
 `AddS`, the micronutrients and their chelates — then `AddWeight` and `Build()`. The chelated and
 non-chelated forms are separate members on purpose: a chelate behaves differently and the library will not
-guess which you meant.
+guess which you meant. `Report()` and `GetNutrientSummary()` describe one in words, and `IsMicro()` says whether it carries
+a micronutrient, which is what puts it among the micro salts.
+
+**`Fertilizer.Price`** is what `AddPrice` was given, for a unit of weight, and null when it was not called: 1 is a price like any
+other. The optimizer looks for the cheapest mix when every salt it is given has one and for the lightest
+otherwise. `RecipeFinder` does not look at prices.
 
 **`FertilizerCollectionBuilder`** holds the built-in catalogue, one method per salt. `All()` adds the whole of
 it, 39 salts; the preset bundles search 34 of them.
@@ -331,14 +331,14 @@ static IReadOnlyList<Fertilizer> FertilizerCatalog.ToFertilizers(IReadOnlyList<F
 
 ```csharp
 static AcidPlan Calculate(
-    double alkalinityMilliequivalentsPerLitre, double waterPh, double targetPh, Acid acid, double litres);
+    double alkalinityMilliequivalentsPerLiter, double waterPh, double targetPh, Acid acid, double liters);
 static double BicarbonateFraction(double ph);
 ```
 
 `Acid.All` holds six — nitric, phosphoric and sulfuric at two strengths each — each with `Id`, `Label`,
-`Kind` (an `AcidKind`), `PercentByWeight`, `DensityGramsPerMillilitre`, `EquivalentWeight`,
-`EquivalentsPerLitre`, `NutrientSymbol` and `MilligramsOfNutrientPerMilliequivalent`. **`AcidPlan`** gives `MilliequivalentsPerLitre`,
-`Millilitres`, `NutrientSymbol`, `NutrientPpm` and `RemainingBicarbonate`, the meq/L that still conduct afterwards.
+`Kind` (an `AcidKind`), `PercentByWeight`, `DensityGramsPerMilliliter`, `EquivalentWeight`,
+`EquivalentsPerLiter`, `NutrientSymbol` and `MilligramsOfNutrientPerMilliequivalent`. **`AcidPlan`** gives `MilliequivalentsPerLiter`,
+`Milliliters`, `NutrientSymbol`, `NutrientPpm` and `RemainingBicarbonate`, the meq/L that still conduct afterwards.
 
 The dose is less than the alkalinity, and that is the point: worked from the carbonate equilibrium, at pH
 5.8 about three quarters needs neutralising, where the rule of thumb says all of it. Subtract
@@ -352,7 +352,7 @@ static ConcentratePlan AsConcentrate(this Solution solution, double concentrateL
 ```
 
 **`ConcentratePlan`** — `TankA`, `TankB`, `Tanks`, `ConcentrateLiters`, `WorkingLiters`,
-`DilutionRatio`, `MillilitresPerLiter`, `MaxDilutionRatio`, `Warnings`, `HasWarnings`,
+`DilutionRatio`, `MillilitersPerLiter`, `MaxDilutionRatio`, `Warnings`, `HasWarnings`,
 `HasPrecipitationRisk`, `ExceedsSolubility`, and `UnknownSolubility`.
 
 That last one is the honest part: a salt with no published figure is named there rather than assumed to be
@@ -384,7 +384,10 @@ you explicitly set to zero is pinned to zero. `Ca=0` is a requirement, not a shr
 
 ## What is not API
 
-`SYT.NPKTools.Internal` is not public API whatever its accessibility says. And **folder names are not
-namespaces here**: the files under `Presets/` and `Optimization/Contracts/` declare `namespace
+Everything public is meant to be used, and stays until 2.0: the build compares it with the last release. Classes and records
+cannot be derived from, and a new member can be added to any of them. Text for people, `Message` and the reports, may be
+reworded at any time.
+
+**Folder names are not namespaces here**: the files under `Presets/` and `Optimization/Contracts/` declare `namespace
 SYT.NPKTools` and `namespace SYT.NPKTools.Optimization`, so a `<see cref="..."/>` written from the folder
 path will not compile.

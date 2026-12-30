@@ -149,7 +149,7 @@
                         "recipe.nitrogen.forms",
                         Percent(nitrogen.Nitrate / nitrogen.Value),
                         Percent(nitrogen.Ammonium / nitrogen.Value),
-                        Percent(nitrogen.Amine / nitrogen.Value))
+                        Percent(nitrogen.Amide / nitrogen.Value))
                 </span>
             </div>
         }
@@ -204,7 +204,7 @@
     {
         <details open="@plan.HasWarnings">
             <summary>
-                @T.Format("concentrate.summary", Numbers.Show(plan.DilutionRatio), Numbers.Show(plan.MillilitresPerLiter))
+                @T.Format("concentrate.summary", Numbers.Show(plan.DilutionRatio), Numbers.Show(plan.MillilitersPerLiter))
             </summary>
 
             @* The tanks hold the whole recipe, so whoever makes both would dose the bottled salts twice. *@

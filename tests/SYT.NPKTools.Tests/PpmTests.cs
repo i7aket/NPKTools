@@ -12,7 +12,7 @@ public class PpmTests
     {
         // Arrange
         Ppm ppm = new PpmBuilder()
-            .AddAmine(100)
+            .AddAmide(100)
             .AddNitrate(50)
             .AddAmmonium(25)
             .AddP(50)
@@ -42,7 +42,7 @@ public class PpmTests
             .AppendLine("Nitrogen: 175.000")
             .AppendLine("\u2514Nitrate NO\u2083: 50.000")
             .AppendLine("\u2514Ammonium NH\u2084: 25.000")
-            .AppendLine("\u2514Amine NH\u2082: 100.000")
+            .AppendLine("\u2514Amide NH\u2082: 100.000")
             .AppendLine("Phosphorus P: 50.000")
             .AppendLine("Potassium K: 200.000")
             .AppendLine("Magnesium Mg: 60.000")

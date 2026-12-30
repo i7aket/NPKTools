@@ -59,7 +59,7 @@ public class FertilizerTests
             .AppendLine("Nitrogen: 30.000")
             .AppendLine("\u2514Nitrate NO\u2083: 15.000")
             .AppendLine("\u2514Ammonium NH\u2084: 10.000")
-            .AppendLine("\u2514Amine NH\u2082: 5.000")
+            .AppendLine("\u2514Amide NH\u2082: 5.000")
             .AppendLine("Phosphorus P: 10.000")
             .AppendLine("Potassium K: 20.000")
             .AppendLine("Calcium Ca: 7.000")

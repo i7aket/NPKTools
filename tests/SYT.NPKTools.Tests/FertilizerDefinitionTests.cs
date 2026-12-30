@@ -114,7 +114,7 @@ public class FertilizerDefinitionTests
         built.Type.Should().Be(ConcentrateType.B);
         double[] parts =
         [
-            built.Nitrogen.Nitrate, built.Nitrogen.Ammonium, built.Nitrogen.Amine, built.Phosphorus.Value,
+            built.Nitrogen.Nitrate, built.Nitrogen.Ammonium, built.Nitrogen.Amide, built.Phosphorus.Value,
             built.Potassium.Value, built.Calcium.CaNonChelated, built.Magnesium.MgNonChelated, built.Sulfur.Value,
             built.Iron.FeNonChelated, built.Manganese.MnNonChelated, built.Zinc.ZnNonChelated, built.Copper.CuNonChelated,
             built.Boron.Value, built.Molybdenum.Value, built.Silicon.Value, built.Selenium.Value, built.Chlorine.Value,

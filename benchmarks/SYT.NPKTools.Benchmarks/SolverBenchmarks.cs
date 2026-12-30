@@ -26,17 +26,12 @@ public class SolverBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _target = new PpmTargetParser()
+        _target = NpkTools.CreateTargetParser()
             .Parse("N=150 P=50 K=200 Ca=100 Mg=50 S=60 Fe=2 Mn=0.55 Zn=0.33 B=0.28 Cu=0.05 Mo=0.05 L=100");
 
-        _simplexService = Build(new SimplexOptimizationSolver());
-        _orToolsService = Build(new GoogleOrToolsOptimizationSolver());
+        _simplexService = NpkTools.CreateOptimizationService(new SimplexOptimizationSolver());
+        _orToolsService = NpkTools.CreateOptimizationService(new GoogleOrToolsOptimizationSolver());
     }
-
-    private static IFertilizerOptimizationService Build(IOptimizationProblemSolver solver) =>
-        new FertilizerOptimizationService(
-            new FertilizerOptimizationAdapter(solver, new OptimizationProblemMapper()),
-            new FertilizerBundleRepository());
 
     [Benchmark(Baseline = true, Description = "Full search — managed simplex")]
     public int Simplex()

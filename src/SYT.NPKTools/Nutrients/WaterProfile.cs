@@ -23,7 +23,7 @@ public sealed class WaterProfile
 {
     /// <summary>
     /// Gets the nitrogen already in the water. Water analyses normally report nitrate; ammonium and
-    /// amine are unusual in a municipal supply but are representable.
+    /// amide are unusual in a municipal supply but are representable.
     /// </summary>
     public NitrogenPpm Nitrogen { get; }
 
@@ -130,7 +130,7 @@ public sealed class WaterProfile
     /// <param name="selenium">Selenium already in the water.</param>
     /// <param name="sodium">Sodium already in the water.</param>
     /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
-    public WaterProfile(
+    internal WaterProfile(
         NitrogenPpm nitrogen,
         PhosphorusPpm phosphorus,
         PotassiumPpm potassium,

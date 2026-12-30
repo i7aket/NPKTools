@@ -264,7 +264,7 @@ public class ConductivityTests
     public void EstimateConductivity_NitrogenAsUrea_ReadsAsPureWater()
     {
         // Arrange
-        Ppm urea = new PpmBuilder().AddAmine(150).AddLiters(100).Build();
+        Ppm urea = new PpmBuilder().AddAmide(150).AddLiters(100).Build();
 
         // Act
         ConductivityEstimate result = urea.EstimateConductivity();

@@ -168,7 +168,7 @@ public class FertilizerBundleGeneratorTests
         GeneratedBundles micro = FertilizerBundleGenerator.GenerateMicro(shelf);
 
         // Assert
-        FertilizerBundleGenerator.IsMicro(ironSulfate).Should().BeTrue();
+        ironSulfate.IsMicro().Should().BeTrue();
         macro.Bundles[0].Should().NotContain(ironSulfate);
         micro.Bundles[0].Should().Contain(ironSulfate);
     }
@@ -306,7 +306,7 @@ public class FertilizerBundleGeneratorTests
             .Should().Throw<ArgumentNullException>();
         ((Action)(() => FertilizerBundleGenerator.GenerateMicro(null!)))
             .Should().Throw<ArgumentNullException>();
-        ((Action)(() => FertilizerBundleGenerator.IsMicro(null!)))
+        ((Action)(() => FertilizerExtensions.IsMicro(null!)))
             .Should().Throw<ArgumentNullException>();
         ((Action)(() => FertilizerBundleGenerator.IsUsable(null!)))
             .Should().Throw<ArgumentNullException>();

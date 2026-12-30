@@ -12,12 +12,11 @@ public class FertilizerOptimizerTests
 
     public FertilizerOptimizerTests()
     {
-        Calc = new PpmCalculationService();
+        Calc = NpkTools.CreatePpmCalculator();
         // Exercises the shipped default. The OR-Tools backend has its own tests, and
         // SolverEquivalenceTests proves the two agree on every preset bundle.
         IOptimizationProblemSolver solver = new SimplexOptimizationSolver();
-        IOptimizationProblemMapper mapper = new OptimizationProblemMapper();
-        Optimizer = new FertilizerOptimizationAdapter(solver, mapper);
+        Optimizer = NpkTools.CreateOptimizer(solver);
     }
 
     [Fact]
@@ -386,5 +385,26 @@ public class FertilizerOptimizerTests
         Assert.Single(result);
         Assert.Equal(expected.RefId.Value, result[0].RefId.Value);
         Assert.Equal(expected.Weight.Value, result[0].Weight.Value);
+    }
+
+    /// <summary>
+    /// A cost can only be compared when every salt has one. The missing price used to count as 1, so the salt with a
+    /// price of 0.2 won against a figure nobody had given.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Optimize_WhenOneSaltHasNoPrice_TakesTheLightestMix()
+    {
+        // Arrange
+        Fertilizer priced = new FertilizerBuilder().AddName("Priced").AddNo3(10).AddPrice(0.2).Build();
+        Fertilizer unpriced = new FertilizerBuilder().AddName("No price").AddNo3(20).Build();
+        PpmTarget target = new PpmTargetBuilder().AddN(10).Build();
+        SolutionFinderSettings settings = new SolutionFinderSettingsBuilder().AddN(1).Build();
+
+        // Act
+        Solution? result = Optimizer.Optimize(target, [priced, unpriced], settings);
+
+        // Assert
+        Assert.Equal("No price", Assert.Single(result!).Name.Value);
     }
 }

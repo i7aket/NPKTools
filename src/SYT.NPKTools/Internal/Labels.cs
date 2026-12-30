@@ -14,7 +14,7 @@ internal static class Labels
     public const string Nitrogen = "Nitrogen";
     public const string NitrateNo3 = "Nitrate NO₃";
     public const string AmmoniumNh4 = "Ammonium NH₄";
-    public const string AmineNh2 = "Amine NH₂";
+    public const string AmideNh2 = "Amide NH₂";
     public const string Phosphorus = "Phosphorus P";
     public const string Potassium = "Potassium K";
     public const string Calcium = "Calcium Ca";

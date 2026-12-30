@@ -235,14 +235,14 @@ the range the figure is an ordering rather than a measurement.
 
 ```csharp
 AcidPlan plan = AcidDose.Calculate(
-    alkalinityMilliequivalentsPerLitre: 3,
+    alkalinityMilliequivalentsPerLiter: 3,
     waterPh: 7.6,
     targetPh: 5.8,
     acid: Acid.Nitric60,
-    litres: 100);
+    liters: 100);
 
-plan.MilliequivalentsPerLitre;   // ~2.3 — less than the alkalinity, and that is correct
-plan.Millilitres;                // what to measure out
+plan.MilliequivalentsPerLiter;   // ~2.3 — less than the alkalinity, and that is correct
+plan.Milliliters;                // what to measure out
 plan.NutrientSymbol;             // "N" — nitric acid brings nitrogen with it
 plan.NutrientPpm;                // and that nitrogen is in the reservoir
 plan.RemainingBicarbonate;       // ~0.7 — what is left to conduct, for EstimateConductivity
@@ -262,7 +262,7 @@ acid lands on a different element, so when one overshoots another usually fits.
 ConcentratePlan plan = recipe.AsConcentrate(concentrateLiters: 2);
 
 plan.DilutionRatio;        // 50 — a 100 L recipe in 2 L
-plan.MillilitresPerLiter;  // 20 mL of each tank per litre of water
+plan.MillilitersPerLiter;  // 20 mL of each tank per litre of water
 plan.TankA.Components;     // calcium here
 plan.TankB.Components;     // sulfates and phosphates here
 plan.MaxDilutionRatio;     // how far solubility allows you to go

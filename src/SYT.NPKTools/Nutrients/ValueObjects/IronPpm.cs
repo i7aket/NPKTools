@@ -3,4 +3,4 @@ namespace SYT.NPKTools.Nutrients;
 /// <summary>
 /// Represents the measured concentration of iron (Fe) in parts per million.
 /// </summary>
-public record IronPpm(double Value) : ElementFieldBase(Value);
+public sealed record IronPpm(double Value) : ElementFieldBase(Value);

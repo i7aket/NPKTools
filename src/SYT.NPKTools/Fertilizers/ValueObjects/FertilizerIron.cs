@@ -7,7 +7,7 @@ namespace SYT.NPKTools.Fertilizers;
 /// Represents the iron content in the fertilizer, detailed by various chelation forms such as EDTA, DTPA, EDDHA, HBED, and ortho part.
 /// This record provides a detailed account of the iron available in different forms, useful for precision agriculture and advanced nutrient management.
 /// </summary>
-public record FertilizerIron
+public sealed record FertilizerIron
 {
     public double FeNonChelated { get; }
     public double FeEdta { get; }

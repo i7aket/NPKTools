@@ -40,19 +40,19 @@ public sealed record Acid
     /// </summary>
     /// <param name="kind">Which acid it is.</param>
     /// <param name="percentByWeight">Concentration, as a percentage by weight.</param>
-    /// <param name="densityGramsPerMillilitre">Density of the liquid, in g/mL.</param>
+    /// <param name="densityGramsPerMilliliter">Density of the liquid, in g/mL.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown when the percentage is outside 0–100, or the density is not positive.
     /// </exception>
-    public Acid(AcidKind kind, double percentByWeight, double densityGramsPerMillilitre)
+    public Acid(AcidKind kind, double percentByWeight, double densityGramsPerMilliliter)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(percentByWeight);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(percentByWeight, 100);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(densityGramsPerMillilitre);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(densityGramsPerMilliliter);
 
         Kind = kind;
         PercentByWeight = percentByWeight;
-        DensityGramsPerMillilitre = densityGramsPerMillilitre;
+        DensityGramsPerMilliliter = densityGramsPerMilliliter;
         Id = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
             $"{kind}{percentByWeight:0.##}");
@@ -81,7 +81,7 @@ public sealed record Acid
     public double PercentByWeight { get; }
 
     /// <summary>Gets the density of the liquid, in g/mL.</summary>
-    public double DensityGramsPerMillilitre { get; }
+    public double DensityGramsPerMilliliter { get; }
 
     /// <summary>Gets the weight of acid that supplies one mole of usable protons, in g/mol.</summary>
     public double EquivalentWeight => Kind switch
@@ -111,8 +111,8 @@ public sealed record Acid
     };
 
     /// <summary>Gets the usable protons per litre of the liquid, in equivalents.</summary>
-    public double EquivalentsPerLitre =>
-        PercentByWeight / 100 * DensityGramsPerMillilitre * 1000 / EquivalentWeight;
+    public double EquivalentsPerLiter =>
+        PercentByWeight / 100 * DensityGramsPerMilliliter * 1000 / EquivalentWeight;
 
     /// <summary>Technical-grade nitric acid, 60%.</summary>
     public static Acid Nitric60 { get; } =

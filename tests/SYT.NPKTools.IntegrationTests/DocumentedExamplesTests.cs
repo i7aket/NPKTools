@@ -399,15 +399,15 @@ public class DocumentedExamplesTests
     public void Example_HowMuchAcid()
     {
         AcidPlan plan = AcidDose.Calculate(
-            alkalinityMilliequivalentsPerLitre: 3,
+            alkalinityMilliequivalentsPerLiter: 3,
             waterPh: 7.6,
             targetPh: 5.8,
             acid: Acid.Nitric60,
-            litres: 100);
+            liters: 100);
 
-        plan.MilliequivalentsPerLitre.Should().BeLessThan(3);
-        plan.MilliequivalentsPerLitre.Should().BeApproximately(2.3, 0.1);
-        plan.Millilitres.Should().BePositive();
+        plan.MilliequivalentsPerLiter.Should().BeLessThan(3);
+        plan.MilliequivalentsPerLiter.Should().BeApproximately(2.3, 0.1);
+        plan.Milliliters.Should().BePositive();
 
         // Nitric acid brings nitrogen with it, and that nitrogen is in the reservoir.
         plan.NutrientSymbol.Should().Be("N");

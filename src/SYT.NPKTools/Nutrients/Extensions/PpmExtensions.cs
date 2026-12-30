@@ -34,7 +34,7 @@ public static class PpmExtensions
         return new MolarProfile(
             nitrate: ppm.Nitrogen.Nitrate / AtomicMasses.N,
             ammonium: ppm.Nitrogen.Ammonium / AtomicMasses.N,
-            amine: ppm.Nitrogen.Amine / AtomicMasses.N,
+            amide: ppm.Nitrogen.Amide / AtomicMasses.N,
             phosphorus: ppm.Phosphorus.Value / AtomicMasses.P,
             potassium: ppm.Potassium.Value / AtomicMasses.K,
             calcium: ppm.Calcium.Value / AtomicMasses.Ca,
@@ -88,7 +88,7 @@ public static class PpmExtensions
     /// Estimates the electrical conductivity a meter would read for this finished nutrient solution.
     /// </summary>
     /// <param name="ppm">The measured concentrations.</param>
-    /// <param name="bicarbonateMeqPerLitre">
+    /// <param name="bicarbonateMeqPerLiter">
     /// Bicarbonate present in the solution, in meq/L. Defaults to zero, which is right for a mix of salts in
     /// pure water. For tap water it is not: bicarbonate carries most of the negative charge in a hard supply
     /// and omitting it reads about a quarter low, so pass
@@ -109,14 +109,14 @@ public static class PpmExtensions
     /// </remarks>
     public static ConductivityEstimate EstimateConductivity(
         this Ppm ppm,
-        double bicarbonateMeqPerLitre = 0) =>
-        ConductivityOf(ppm, bicarbonateMeqPerLitre, ConductivityEstimate.FinishedSolutionFactor);
+        double bicarbonateMeqPerLiter = 0) =>
+        ConductivityOf(ppm, bicarbonateMeqPerLiter, ConductivityEstimate.FinishedSolutionFactor);
 
     /// <summary>The estimate for any solution, with the factor the caller knows it needs: 1 for plain water.</summary>
-    internal static ConductivityEstimate ConductivityOf(Ppm ppm, double bicarbonateMeqPerLitre, double factor)
+    internal static ConductivityEstimate ConductivityOf(Ppm ppm, double bicarbonateMeqPerLiter, double factor)
     {
         ArgumentNullException.ThrowIfNull(ppm);
-        ArgumentOutOfRangeException.ThrowIfNegative(bicarbonateMeqPerLitre);
+        ArgumentOutOfRangeException.ThrowIfNegative(bicarbonateMeqPerLiter);
 
         MolarProfile mM = ppm.AsMillimolar();
 
@@ -125,7 +125,7 @@ public static class PpmExtensions
         // Bicarbonate is monovalent, so its meq/L and mmol/L are the same number.
         double ionicStrength = (
             mM.Potassium + mM.Ammonium + mM.Sodium + mM.Nitrate + mM.Phosphorus + mM.Chlorine
-            + bicarbonateMeqPerLitre
+            + bicarbonateMeqPerLiter
             + 4 * (mM.Calcium + mM.Magnesium + mM.Sulfur)) / 2000;
 
         // The correction is anchored on KCl standards up to 0.1 M and the square-root form only holds while
@@ -148,7 +148,7 @@ public static class PpmExtensions
             phosphate: mM.Phosphorus * MolarConductivities.DihydrogenPhosphate,
             sulfate: mM.Sulfur * MolarConductivities.Sulfate,
             chloride: mM.Chlorine * MolarConductivities.Chloride,
-            bicarbonate: bicarbonateMeqPerLitre * MolarConductivities.Bicarbonate,
+            bicarbonate: bicarbonateMeqPerLiter * MolarConductivities.Bicarbonate,
             ionicStrength: ionicStrength,
             correction: interaction * factor);
     }
@@ -186,7 +186,7 @@ public static class PpmExtensions
         return new PpmBuilder()
             .AddNitrate(solution.Nitrogen.Nitrate + water.Nitrogen.Nitrate)
             .AddAmmonium(solution.Nitrogen.Ammonium + water.Nitrogen.Ammonium)
-            .AddAmine(solution.Nitrogen.Amine + water.Nitrogen.Amine)
+            .AddAmide(solution.Nitrogen.Amide + water.Nitrogen.Amide)
             .AddP(solution.Phosphorus.Value + water.Phosphorus.Value)
             .AddK(solution.Potassium.Value + water.Potassium.Value)
             .AddCa(solution.Calcium.Value + water.Calcium.Value)

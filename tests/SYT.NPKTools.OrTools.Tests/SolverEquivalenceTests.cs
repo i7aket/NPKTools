@@ -23,7 +23,6 @@ namespace SYT.NPKTools.OrTools.Tests;
 /// </remarks>
 public class SolverEquivalenceTests
 {
-    private static readonly OptimizationProblemMapper Mapper = new();
     private static readonly GoogleOrToolsOptimizationSolver OrTools = new();
     private static readonly SimplexOptimizationSolver Simplex = new();
     private static readonly FertilizerBundleRepository Bundles = new();
@@ -98,14 +97,14 @@ public class SolverEquivalenceTests
 
         foreach (IReadOnlyList<Fertilizer> bundle in Bundles.Macro())
         {
-            OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, bundle, MacroSettings);
+            OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, bundle, MacroSettings);
             Dictionary<string, double>? values = Simplex.Solve(problem);
             if (values is null)
             {
                 continue;
             }
 
-            Solution? solution = Mapper.CreateSolution(values, bundle);
+            Solution? solution = OptimizationProblemMapper.CreateSolution(values, bundle);
             if (solution is null)
             {
                 continue;
@@ -133,7 +132,7 @@ public class SolverEquivalenceTests
 
         foreach (IReadOnlyList<Fertilizer> bundle in Bundles.Macro())
         {
-            OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, bundle, MacroSettings);
+            OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, bundle, MacroSettings);
             Dictionary<string, double>? values = Simplex.Solve(problem);
 
             if (values is not null)
@@ -151,7 +150,7 @@ public class SolverEquivalenceTests
 
         foreach (IReadOnlyList<Fertilizer> bundle in Bundles.Macro())
         {
-            OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, bundle, MacroSettings);
+            OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, bundle, MacroSettings);
             Dictionary<string, double>? values = Simplex.Solve(problem);
 
             if (values is not null)
@@ -173,7 +172,7 @@ public class SolverEquivalenceTests
         IReadOnlyList<Fertilizer> firstMacroBundle = Bundles.Macro()[0];
 
         SolutionFinderSettings phosphorusOnly = new SolutionFinderSettingsBuilder().AddP(1).Build();
-        OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, firstMacroBundle, phosphorusOnly);
+        OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, firstMacroBundle, phosphorusOnly);
 
         Assert.Null(OrTools.Solve(problem));
         Assert.Null(Simplex.Solve(problem));
@@ -192,7 +191,7 @@ public class SolverEquivalenceTests
 
         foreach (IReadOnlyList<Fertilizer> bundle in Bundles.Macro())
         {
-            OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, bundle, MacroSettings);
+            OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, bundle, MacroSettings);
 
             Assert.Null(OrTools.Solve(problem));
             Assert.Null(Simplex.Solve(problem));
@@ -206,7 +205,7 @@ public class SolverEquivalenceTests
     {
         foreach (IReadOnlyList<Fertilizer> bundle in bundles)
         {
-            OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, bundle, settings);
+            OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, bundle, settings);
 
             Dictionary<string, double>? fromOrTools = OrTools.Solve(problem);
             Dictionary<string, double>? fromSimplex = Simplex.Solve(problem);

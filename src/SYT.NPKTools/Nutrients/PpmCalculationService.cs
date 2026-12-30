@@ -7,7 +7,7 @@ namespace SYT.NPKTools.Nutrients;
 /// Provides services to calculate parts per million (ppm) concentrations of various nutrients
 /// based on a collection of fertilizers and a specified amount of water.
 /// </summary>
-public sealed class PpmCalculationService : IPpmCalculationService
+internal sealed class PpmCalculationService : IPpmCalculationService
 {
     /// <summary>
     /// Calculates ppm concentrations for a collection of fertilizers diluted in a specified amount of water.
@@ -30,7 +30,7 @@ public sealed class PpmCalculationService : IPpmCalculationService
         {
             totalNo3 += fertilizer.Nitrogen.Nitrate * fertilizer.Weight.Value;
             totalNh4 += fertilizer.Nitrogen.Ammonium * fertilizer.Weight.Value;
-            totalNh2 += fertilizer.Nitrogen.Amine * fertilizer.Weight.Value;
+            totalNh2 += fertilizer.Nitrogen.Amide * fertilizer.Weight.Value;
             totalP += fertilizer.Phosphorus.Value * fertilizer.Weight.Value;
             totalK += fertilizer.Potassium.Value * fertilizer.Weight.Value;
             totalMg += fertilizer.Magnesium.Value * fertilizer.Weight.Value;
@@ -52,7 +52,7 @@ public sealed class PpmCalculationService : IPpmCalculationService
             nitrogen: new NitrogenPpm(
                 nitrate: totalNo3 / waterLiters * OptimizationSettings.ConversionFactor,
                 ammonium: totalNh4 / waterLiters * OptimizationSettings.ConversionFactor,
-                amine: totalNh2 / waterLiters * OptimizationSettings.ConversionFactor),
+                amide: totalNh2 / waterLiters * OptimizationSettings.ConversionFactor),
             phosphorus: new PhosphorusPpm(totalP / waterLiters * OptimizationSettings.ConversionFactor),
             potassium: new PotassiumPpm(totalK / waterLiters * OptimizationSettings.ConversionFactor),
             calcium: new CalciumPpm(totalCa / waterLiters * OptimizationSettings.ConversionFactor),

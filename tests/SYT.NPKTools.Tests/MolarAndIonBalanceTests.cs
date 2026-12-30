@@ -73,16 +73,16 @@ public class MolarAndIonBalanceTests
     public void AsMillimolar_KeepsTheThreeNitrogenFormsAndSumsThem()
     {
         // Arrange
-        Ppm ppm = new PpmBuilder().AddNitrate(140).AddAmmonium(14.007).AddAmine(28.014).AddLiters(100).Build();
+        Ppm ppm = new PpmBuilder().AddNitrate(140).AddAmmonium(14.007).AddAmide(28.014).AddLiters(100).Build();
 
         // Act
         MolarProfile result = ppm.AsMillimolar();
 
         // Assert
         result.Ammonium.Should().BeApproximately(1.0, 1e-4);
-        result.Amine.Should().BeApproximately(2.0, 1e-4);
+        result.Amide.Should().BeApproximately(2.0, 1e-4);
         result.Nitrogen.Should().BeApproximately(
-            result.Nitrate + result.Ammonium + result.Amine, Precision);
+            result.Nitrate + result.Ammonium + result.Amide, Precision);
     }
 
     // ---------------------------------------------------------------- milliequivalents
@@ -120,14 +120,14 @@ public class MolarAndIonBalanceTests
     public void IonBalance_Urea_CountsAsNitrogenButNotAsCharge()
     {
         // Arrange
-        Ppm ppm = new PpmBuilder().AddAmine(46.6).AddLiters(100).Build();
+        Ppm ppm = new PpmBuilder().AddAmide(46.6).AddLiters(100).Build();
 
         // Act
         MolarProfile molar = ppm.AsMillimolar();
         IonBalance ions = ppm.IonBalance();
 
         // Assert
-        molar.Amine.Should().BeGreaterThan(0);
+        molar.Amide.Should().BeGreaterThan(0);
         ions.Total.Should().Be(0);
         ions.AcidEquivalents.Should().Be(0);
     }

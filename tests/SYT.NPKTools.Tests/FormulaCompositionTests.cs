@@ -41,8 +41,8 @@ public class FormulaCompositionTests
         FormulaComposition.TryCreate("My potassium nitrate", "KNO3", ConcentrateType.A,
             out Fertilizer? potassium, out _).Should().BeTrue();
 
-        FertilizerBundleGenerator.IsMicro(zinc!).Should().BeTrue();
-        FertilizerBundleGenerator.IsMicro(potassium!).Should().BeFalse();
+        zinc!.IsMicro().Should().BeTrue();
+        potassium!.IsMicro().Should().BeFalse();
     }
 
     /// <summary>
@@ -95,7 +95,7 @@ public class FormulaCompositionTests
         [
             ("nitrate N", salt.Nitrogen.Nitrate, chelate ? 0 : formula!.NitratePercent),
             ("ammonium N", salt.Nitrogen.Ammonium, chelate ? 0 : formula!.AmmoniumPercent),
-            ("amide N", salt.Nitrogen.Amine, chelate ? 0 : formula!.AmidePercent),
+            ("amide N", salt.Nitrogen.Amide, chelate ? 0 : formula!.AmidePercent),
             ("all N", salt.Nitrogen.Value, chelate ? 0 : InFormula("N")),
             ("P", salt.Phosphorus.Value, InFormula("P")),
             ("K", salt.Potassium.Value, InFormula("K")),

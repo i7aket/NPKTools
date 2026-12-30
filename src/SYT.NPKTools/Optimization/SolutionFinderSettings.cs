@@ -112,7 +112,7 @@ public sealed class SolutionFinderSettings
     /// <param name="selenium">Selenium (Se) precision, where 0 leaves the element unconstrained.</param>
     /// <param name="sodium">Sodium (Na) precision, where 0 leaves the element unconstrained.</param>
     /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
-    public SolutionFinderSettings(RangeFactorSettings rangeFactor, NitrogenSettings nitrogen, PhosphorusSettings phosphorus, PotassiumSettings potassium, CalciumSettings calcium,
+    internal SolutionFinderSettings(RangeFactorSettings rangeFactor, NitrogenSettings nitrogen, PhosphorusSettings phosphorus, PotassiumSettings potassium, CalciumSettings calcium,
         MagnesiumSettings magnesium, SulfurSettings sulfur, ChlorineSettings chlorine, IronSettings iron, CopperSettings copper,
         ManganeseSettings manganese, ZincSettings zinc, BoronSettings boron, MolybdenumSettings molybdenum, SiliconSettings silicon,
         SeleniumSettings selenium, SodiumSettings sodium)

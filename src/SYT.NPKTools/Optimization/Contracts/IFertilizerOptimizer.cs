@@ -10,6 +10,7 @@ public interface IFertilizerOptimizer
 {
     /// <summary>
     /// Optimizes the amount of each fertilizer in a collection to meet specified nutrient targets based on the given settings.
+    /// The mix is the cheapest when every fertilizer has a price, and the lightest otherwise.
     /// </summary>
     /// <param name="target">The target PPM values for each nutrient, including volume of water.</param>
     /// <param name="sourceCollection">The collection of fertilizers available for optimization.</param>

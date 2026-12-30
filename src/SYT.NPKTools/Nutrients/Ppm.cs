@@ -123,7 +123,7 @@ public sealed class Ppm
     /// <param name="sodium">Sodium (Na) concentration in ppm.</param>
     /// <param name="liters">The volume of water, in liters, the concentrations apply to.</param>
     /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
-    public Ppm(NitrogenPpm nitrogen, PhosphorusPpm phosphorus, PotassiumPpm potassium, CalciumPpm calcium,
+    internal Ppm(NitrogenPpm nitrogen, PhosphorusPpm phosphorus, PotassiumPpm potassium, CalciumPpm calcium,
         MagnesiumPpm magnesium, SulfurPpm sulfur, IronPpm iron,
         CopperPpm copper, ManganesePpm manganese, ZincPpm zinc, BoronPpm boron, MolybdenumPpm molybdenum,
         ChlorinePpm chlorine, SiliconPpm silicon,
@@ -197,7 +197,7 @@ public sealed class Ppm
             Nitrogen.Nitrate);
         ReportFormatter.AppendLineIfNonZero(responseBuilder, $"{Labels.SubItemPrefix}{Labels.AmmoniumNh4}",
             Nitrogen.Ammonium);
-        ReportFormatter.AppendLineIfNonZero(responseBuilder, $"{Labels.SubItemPrefix}{Labels.AmineNh2}", Nitrogen.Amine);
+        ReportFormatter.AppendLineIfNonZero(responseBuilder, $"{Labels.SubItemPrefix}{Labels.AmideNh2}", Nitrogen.Amide);
         ReportFormatter.AppendLineIfNonZero(responseBuilder, Labels.Phosphorus, Phosphorus.Value);
         ReportFormatter.AppendLineIfNonZero(responseBuilder, Labels.Potassium, Potassium.Value);
         ReportFormatter.AppendLineIfNonZero(responseBuilder, Labels.Magnesium, Magnesium.Value);

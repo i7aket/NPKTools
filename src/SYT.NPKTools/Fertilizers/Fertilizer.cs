@@ -25,7 +25,7 @@ public sealed class Fertilizer : FertilizerAttributes
     /// The value to store in a link or a file. <see cref="Name"/> is wording and may be improved, and
     /// <see cref="RefId"/> is new every time the catalogue is built; this never changes its meaning.
     /// </remarks>
-    public string? CatalogueId { get; init; }
+    public string? CatalogueId { get; internal init; }
 
     /// <summary>
     /// Gets the weight, in grams, prescribed for the solution. Zero for a catalogue entry
@@ -56,8 +56,8 @@ public sealed class Fertilizer : FertilizerAttributes
     /// <param name="type">The concentrate tank the fertilizer belongs in.</param>
     /// <param name="refId">The identifier distinguishing this fertilizer within a collection.</param>
     /// <param name="weight">The weight prescribed for the solution.</param>
-    /// <param name="price">The monetary price of the fertilizer, used as the optimizer's cost objective.</param>
-    /// <param name="nitrogen">Nitrogen content, split into nitrate, ammonium and amine forms.</param>
+    /// <param name="price">The price of the fertilizer, or null when it is not known.</param>
+    /// <param name="nitrogen">Nitrogen content, split into nitrate, ammonium and amide forms.</param>
     /// <param name="phosphorus">Phosphorus (P) content.</param>
     /// <param name="potassium">Potassium (K) content.</param>
     /// <param name="calcium">Calcium (Ca) content, chelated and non-chelated.</param>
@@ -73,9 +73,9 @@ public sealed class Fertilizer : FertilizerAttributes
     /// <param name="silicon">Silicon (Si) content.</param>
     /// <param name="selenium">Selenium (Se) content.</param>
     /// <param name="sodium">Sodium (Na) content.</param>
-    /// <exception cref="ArgumentNullException">Thrown when any argument other than <paramref name="type"/> is null.</exception>
-    public Fertilizer(FertilizerName name, FertilizerFormula formula, ConcentrateType type, FertilizerReferenceId refId,
-        FertilizerWeight weight, FertilizerPrice price, FertilizerNitrogen nitrogen, FertilizerPhosphorus phosphorus,
+    /// <exception cref="ArgumentNullException">Thrown when any argument other than <paramref name="type"/> and <paramref name="price"/> is null.</exception>
+    internal Fertilizer(FertilizerName name, FertilizerFormula formula, ConcentrateType type, FertilizerReferenceId refId,
+        FertilizerWeight weight, FertilizerPrice? price, FertilizerNitrogen nitrogen, FertilizerPhosphorus phosphorus,
         FertilizerPotassium potassium, FertilizerCalcium calcium, FertilizerMagnesium magnesium,
         FertilizerSulfur sulfur, FertilizerIron iron,
         FertilizerCopper copper, FertilizerManganese manganese, FertilizerZinc zinc, FertilizerBoron boron,

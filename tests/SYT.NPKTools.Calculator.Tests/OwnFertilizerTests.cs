@@ -220,7 +220,7 @@ public class OwnFertilizerTests
         model.Keep(Bag("Shop zinc", new("Zn", LabelBasis.Element, 22.7), new("S", LabelBasis.Element, 11.1)));
 
         Fertilizer added = model.Catalogue.Single(f => f.Name.Value == "Shop zinc");
-        FertilizerBundleGenerator.IsMicro(added).Should().BeTrue();
+        added.IsMicro().Should().BeTrue();
     }
 
     /// <summary>

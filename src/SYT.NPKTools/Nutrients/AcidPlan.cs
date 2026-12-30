@@ -8,30 +8,30 @@ public sealed record AcidPlan
     /// <summary>
     /// Initializes a new instance of the <see cref="AcidPlan"/> record.
     /// </summary>
-    /// <param name="milliequivalentsPerLitre">Acidity to add, in meq/L.</param>
-    /// <param name="millilitres">Volume of the liquid acid, for the whole tank.</param>
+    /// <param name="milliequivalentsPerLiter">Acidity to add, in meq/L.</param>
+    /// <param name="milliliters">Volume of the liquid acid, for the whole tank.</param>
     /// <param name="nutrientSymbol">The element the acid contributes.</param>
     /// <param name="nutrientPpm">How much of that element it contributes, in ppm.</param>
     /// <param name="remainingBicarbonate">The bicarbonate the acid leaves, in meq/L.</param>
     internal AcidPlan(
-        double milliequivalentsPerLitre,
-        double millilitres,
+        double milliequivalentsPerLiter,
+        double milliliters,
         string nutrientSymbol,
         double nutrientPpm,
         double remainingBicarbonate)
     {
-        MilliequivalentsPerLitre = milliequivalentsPerLitre;
-        Millilitres = millilitres;
+        MilliequivalentsPerLiter = milliequivalentsPerLiter;
+        Milliliters = milliliters;
         NutrientSymbol = nutrientSymbol;
         NutrientPpm = nutrientPpm;
         RemainingBicarbonate = remainingBicarbonate;
     }
 
     /// <summary>Gets the acidity to add, in milliequivalents per litre.</summary>
-    public double MilliequivalentsPerLitre { get; }
+    public double MilliequivalentsPerLiter { get; }
 
-    /// <summary>Gets the volume of liquid acid for the whole tank, in millilitres.</summary>
-    public double Millilitres { get; }
+    /// <summary>Gets the volume of liquid acid for the whole tank, in milliliters.</summary>
+    public double Milliliters { get; }
 
     /// <summary>Gets the element symbol the acid contributes.</summary>
     public string NutrientSymbol { get; }

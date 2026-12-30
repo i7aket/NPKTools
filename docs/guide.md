@@ -340,7 +340,11 @@ grower actually asks: *what does this look like without the MKP?*
 
 Two bags of one salt under two names count as one salt. The recipe uses the first and lists the other in
 `recipe.Substitutes`, with the weight that would replace it. "Same" is exact — every declared percentage and
-the price — so a bag whose label rounds differently is a salt of its own.
+the price, if there is one — so a bag whose label rounds differently is a salt of its own.
+
+**Prices.** `FertilizerBuilder.AddPrice` takes what a gram, a kilogram or a bag of the same size costs, in any currency, as long
+as it is the same for every salt. This search looks for the cheapest mix when every salt it is given has a price, and
+for the lightest otherwise: next to a salt nobody has priced, a cost means nothing. `RecipeFinder` does not look at prices.
 
 Measured against the hand-written catalogue on three macro targets, counting distinct recipes returned. That was up to
 preview.4, when the search ran a second time without the sulfur target, so today there are fewer:
@@ -396,7 +400,7 @@ phosphates are barely soluble, so what stays dissolved at working strength falls
 ConcentratePlan plan = mix.AsConcentrate(concentrateLiters: 1);
 
 Console.WriteLine($"1:{plan.DilutionRatio:F0}");          // 1:100
-Console.WriteLine($"{plan.MillilitresPerLiter:F0} ml");   // 10 ml of each tank per liter
+Console.WriteLine($"{plan.MillilitersPerLiter:F0} ml");   // 10 ml of each tank per liter
 
 foreach (ConcentrateComponent c in plan.TankA.Components)
 {
@@ -505,7 +509,7 @@ foreach (string salt in plan.UnknownSolubility)
 For a salt of your own, take the figure off the bag:
 
 ```csharp
-SolubilityTable table = SolubilityTable.Default.With("My Own Salt", gramsPerLitreAt20C: 320);
+SolubilityTable table = SolubilityTable.Default.With("My Own Salt", gramsPerLiterAt20C: 320);
 ConcentratePlan plan = mix.AsConcentrate(concentrateLiters: 1, table);
 ```
 
@@ -549,24 +553,16 @@ services.AddNpkTools(new MyGlopSolver());
 Singletons are correct either way: everything here is stateless, apart from the bundle repository's
 immutable lazy cache.
 
-The factory is a convenience over public constructors, not a requirement — you can always assemble the
-graph yourself:
+To search bundles of your own, or to use an optimizer of your own, put the two together yourself:
 
 ```csharp
-using SYT.NPKTools;
-using SYT.NPKTools.Optimization;
-
-IFertilizerOptimizer adapter = new FertilizerOptimizationAdapter(
-    new SimplexOptimizationSolver(),
-    new OptimizationProblemMapper());
-
 IFertilizerOptimizationService service =
-    new FertilizerOptimizationService(adapter, new FertilizerBundleRepository());
+    new FertilizerOptimizationService(NpkTools.CreateOptimizer(), myBundles);   // an IFertilizerBundleRepository
 ```
 
 ## Nutrients covered
 
-Nitrogen (split into nitrate, ammonium and amine), phosphorus, potassium, magnesium, sulfur, calcium,
+Nitrogen (split into nitrate, ammonium and amide), phosphorus, potassium, magnesium, sulfur, calcium,
 and the trace elements iron, copper, manganese, zinc, boron, molybdenum, chlorine, silicon, selenium
 and sodium. Chelated and non-chelated fractions are tracked separately: iron carries all four chelate
 forms (EDTA, DTPA, EDDHA, HBED), while copper, manganese, zinc, calcium and magnesium carry EDTA only.
