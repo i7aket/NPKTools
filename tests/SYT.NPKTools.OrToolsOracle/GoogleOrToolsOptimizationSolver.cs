@@ -61,7 +61,9 @@ public sealed class GoogleOrToolsOptimizationSolver : IOptimizationProblemSolver
                 nameof(problem));
         }
 
-        Solver solver = Solver.CreateSolver("GLOP");
+        // Disposed here and not left to the garbage collector: the variables live in the native solver, but do not keep it
+        // alive, so it could be freed while their values are still being read below.
+        using Solver solver = Solver.CreateSolver("GLOP");
 
         Dictionary<string, Variable> variables = problem.Variables.ToDictionary(
             name => name.Key,

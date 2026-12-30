@@ -3,6 +3,9 @@
 One package, `SYT.NPKTools`, replaces the five `NPKTools.*` ones. It needs .NET 10, where they ran on .NET 8, and has no
 dependencies: OR-Tools and its native files are gone. Take the old packages out, or every type is there twice.
 
+`NPKTools.Optimizer` 1.x can crash the application when garbage is collected while it reads a result from OR-Tools.
+`SYT.NPKTools` cannot: its solver is C# all the way.
+
 ## Packages and namespaces
 
 | NPKTools 1.x | SYT.NPKTools |
