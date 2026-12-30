@@ -109,7 +109,7 @@ this library has been mixed and measured yet, so make a small batch first.
 ## Documentation
 
 - [The calculator on your page](https://github.com/i7aket/NPKTools/blob/main/docs/your-page.md): Blazor Server, WebAssembly, static pages, React, HTML
-- [The guide](https://github.com/i7aket/NPKTools/blob/main/docs/guide.md): everything in the table above, with the reasoning
+- [The guide](https://github.com/i7aket/NPKTools/blob/main/docs/guide.md): most of the table above at length, with the reasoning
 - [Worked examples](https://github.com/i7aket/NPKTools/blob/main/docs/examples.md), every one of them a test
 - [API reference](https://github.com/i7aket/NPKTools/blob/main/docs/api-reference.md)
 - [Questions the numbers raise](https://github.com/i7aket/NPKTools/blob/main/docs/faq.md)
