@@ -69,6 +69,7 @@ try {
   cpSync(join(import.meta.dirname, '..', 'samples', 'react'), sample.cwd, {
     recursive: true, filter: file => !['node_modules', '.next'].includes(basename(file)),
   });
+  cpSync(join(import.meta.dirname, 'site-react'), join(sample.cwd, 'app', 'two'), { recursive: true });
   execFileSync('npm ci --no-audit --no-fund && npm run build', { ...sample, stdio: 'inherit' });
   start('npm start', [], sample);
 

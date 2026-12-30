@@ -50,7 +50,7 @@ export default function Page() {
 
 | Property | Unless set | |
 |---|---|---|
-| `lang` | `en` | One of the eight. For `de-AT` give it `de`. |
+| `lang` | `en` | One of the eight. `de-AT` counts as `de`, and a language it does not have as `en`. |
 | `theme` | `auto` | `light`, `dark`, or what the visitor's system is set to. If your page has only one of the two, say which. |
 | `target` | the starter target | What the calculator opens with, in ppm, and the litres: `N=150 P=50 K=210 Ca=160 Mg=50 Fe=1.4 Mn=0.55 Zn=0.33 B=0.33 Cu=0.05 Mo=0.05 L=20`. Without the last six there is no iron in the recipe, nor any other micronutrient. |
 | `catalog` | the 39 salts of the library | A [file of fertilizers](fertilizer-format.md) to offer **instead of** them, as text or as an imported JSON file. |
@@ -67,6 +67,9 @@ Sample: [`react`](../samples/react/app/page.tsx), a Next.js application that lis
 ## Blazor Server
 
 For a Blazor Web App on .NET 10 with interactive server components, which is `dotnet new blazor`.
+
+> `SYT.NPKTools.Blazor` is not on NuGet yet. Until its first release the command below finds nothing, here and in the two ways
+> after this one. [`samples/`](../samples/README.md) says how to make the package yourself.
 
 ```bash
 dotnet add package SYT.NPKTools.Blazor --prerelease

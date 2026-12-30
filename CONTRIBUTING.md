@@ -179,6 +179,9 @@ git tag v1.0.0-preview.5
 git push origin v1.0.0-preview.5
 ```
 
+The first `blazor-v…` makes the note in `docs/your-page.md` untrue, and `v1.0.0` the `--prerelease` in `README.md` and
+`docs/guide.md`.
+
 A version pushed to NuGet.org can be unlisted but never replaced, so the workflow runs the full test suite first. Then it pushes
 to NuGet.org and GitHub Packages.
 

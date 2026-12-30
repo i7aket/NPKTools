@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const calculator = 'https://lab.mixsystems.net';
 
-export type Language = 'en' | 'ru' | 'uk' | 'nl' | 'de' | 'es' | 'pl' | 'tr';
+const languages = ['en', 'ru', 'uk', 'nl', 'de', 'es', 'pl', 'tr'] as const;
+export type Language = (typeof languages)[number];
 
 /** What to weigh, and what the solution then holds. */
 export type Recipe = {
@@ -38,8 +39,11 @@ export function NpkCalculator({ lang = 'en', theme = 'auto', target, catalog, on
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(600);
 
+  // The types do not keep a router from handing over "de-AT" or "fr", and there is no page for those.
+  const tag = languages.find(known => known === String(lang).split('-')[0].toLowerCase()) ?? 'en';
+
   // The first address stays. With another one the calculator would begin anew, without what the visitor has typed in.
-  const [src] = useState(`${calculator}/npk/embed/v1/${lang}/#${theme}`);
+  const [src] = useState(`${calculator}/npk/embed/v1/${encodeURIComponent(tag)}/#${encodeURIComponent(theme)}`);
 
   useEffect(() => {
     const listen = ({ origin, source, data }: MessageEvent) => {
@@ -60,14 +64,14 @@ export function NpkCalculator({ lang = 'en', theme = 'auto', target, catalog, on
     const ask = () => {
       // Until the calculator arrives there is an empty document in the frame, which this page may look into.
       if (!element || element.contentDocument) return;
-      element.contentWindow?.postMessage({ type: 'npktools:init', v: 1, lang, theme, target, catalog }, calculator);
+      element.contentWindow?.postMessage({ type: 'npktools:init', v: 1, lang: tag, theme, target, catalog }, calculator);
     };
 
     // A frame that came with the page from the server may have loaded before this runs.
     ask();
     element?.addEventListener('load', ask);
     return () => element?.removeEventListener('load', ask);
-  }, [lang, theme, target, catalog]);
+  }, [tag, theme, target, catalog]);
 
   return (
     <iframe ref={frame} src={src} title="NPKTools" loading="lazy" style={{ display: 'block', width: '100%', height, border: 0 }} />

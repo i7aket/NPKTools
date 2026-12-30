@@ -36,17 +36,7 @@ const until = async (what, check) => {
 
 // ---------------------------------------------------------------- the other sites
 
-const bag = (id, name, ...label) =>
-  ({ id, name, kind: 'solid', label: label.map(([nutrient, percent]) => ({ nutrient, as: 'element', percent })) });
-const shop = {
-  schema: 'npktools-fertilizers',
-  version: 1,
-  items: [
-    bag('shop-feed', 'Dükkân 4-18-38', ['N-NO3', 4], ['P', 7.86], ['K', 31.55]),
-    bag('shop-calcium', 'Dükkân Kalsiyum', ['N-NO3', 14.4], ['N-NH4', 1.1], ['Ca', 19]),
-    bag('shop-magnesium', 'Dükkân Magnezyum', ['Mg', 9.8], ['S', 13]),
-  ],
-};
+const shop = JSON.parse(readFileSync(join(import.meta.dirname, 'site-react', 'shop.json'), 'utf8'));
 
 // Remembers what it is told and by whom, as the page of docs/embed.md does.
 const page = (body, lang = 'en') => `<!DOCTYPE html>
@@ -61,7 +51,7 @@ const pages = {
   '/two': page(`<div id="one" data-npktools data-theme="dark"></div>${script}
     <div id="two" data-npktools data-lang="tr" data-target="N=150 P=30 K=120 Ca=160 Mg=30 L=50" data-catalog="/shop.json"></div>${script}`, 'de-AT'),
   '/shop.json': JSON.stringify(shop),
-  '/bad.json': JSON.stringify({ ...shop, items: [bag('bad', 'Bad', ['Ca', 190])] }),
+  '/bad.json': JSON.stringify({ ...shop, items: [{ id: 'bad', name: 'Bad', kind: 'solid', label: [{ nutrient: 'Ca', as: 'element', percent: 190 }] }] }),
   '/bad': page(`<div data-npktools data-catalog="/bad.json" data-target="nonsense"></div>${script}`),
   '/missing': page(`<div data-npktools data-catalog="/no-such-file.json"></div>${script}`),
   '/unknown': page(`<div data-npktools data-lang="fr" data-theme="pink"></div>${script}`),
@@ -444,6 +434,42 @@ try {
     same([await tab.evaluate(() => window.heights), await list()], [[], []], 'after messages to ignore');
     await frame.evaluate(() => parent.postMessage({ type: 'npktools:height', v: 1, px: 1e9 }, '*'));
     await until('the limit', () => tab.evaluate(() => window.heights.includes('20000px')));
+    same(errors, [], 'errors');
+    await context.close();
+  });
+
+  await check('two components on a page, each with its own language, theme, fertilizers and recipe', async () => {
+    const address = new URL('two', react).href;
+    const sent = await (await fetch(address)).text();
+    same([...sent.matchAll(/<iframe src="([^"]*)"/g)].map(([, src]) => src), [`${real}de/#auto`, `${real}en/#dark`], 'the frames in the page as sent');
+
+    const { context, tab, errors } = await open(address, { prepare: home });
+    const [one, two] = [await inside(tab, '#one iframe'), await inside(tab, '#two iframe')];
+    for (const frame of [one, two]) {
+      await frame.click('#start');
+      await live(frame);
+    }
+    same([await title(one), await title(two)], ['Rezept für 100 L', 'Recipe for 50 L'], 'the languages and the targets');
+    same([(await offered(one)).length, (await offered(two)).sort()], [39, shop.items.map(item => item.name).sort()], 'the fertilizers');
+
+    const background = frame => frame.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    same([await background(one), await background(two)], ['rgb(255, 255, 255)', 'rgb(14, 16, 23)'], 'the themes');
+
+    // Not with the mouse: the page scrolls up for that, and Chrome gives the click to the frame that was there a moment before.
+    await tab.$eval('button', button => button.click());
+    await until('the light theme', async () => await background(two) === 'rgb(255, 255, 255)');
+
+    // What one of them says is not taken for the other.
+    const told = () => tab.$$eval('output', found => found.map(output => output.textContent));
+    await until('both recipes', async () => (await told()).every(Boolean));
+    same(await told(), ['100', '50'], 'the recipes on the page');
+    await one.fill('[id$="-liters"]', '37');
+    await one.press('[id$="-liters"]', 'Tab');
+    await until('another recipe', async () => (await told()).includes('37'));
+    same(await told(), ['37', '50'], 'the recipes after one of them has changed');
+    await fits(tab, '#one iframe');
+    await fits(tab, '#two iframe');
+    await shot(tab, 'react-two');
     same(errors, [], 'errors');
     await context.close();
   });

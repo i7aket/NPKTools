@@ -1,0 +1,35 @@
+{
+  "schema": "npktools-fertilizers",
+  "version": 1,
+  "items": [
+    {
+      "id": "shop-feed",
+      "name": "Dükkân 4-18-38",
+      "kind": "solid",
+      "label": [
+        { "nutrient": "N-NO3", "as": "element", "percent": 4 },
+        { "nutrient": "P", "as": "element", "percent": 7.86 },
+        { "nutrient": "K", "as": "element", "percent": 31.55 }
+      ]
+    },
+    {
+      "id": "shop-calcium",
+      "name": "Dükkân Kalsiyum",
+      "kind": "solid",
+      "label": [
+        { "nutrient": "N-NO3", "as": "element", "percent": 14.4 },
+        { "nutrient": "N-NH4", "as": "element", "percent": 1.1 },
+        { "nutrient": "Ca", "as": "element", "percent": 19 }
+      ]
+    },
+    {
+      "id": "shop-magnesium",
+      "name": "Dükkân Magnezyum",
+      "kind": "solid",
+      "label": [
+        { "nutrient": "Mg", "as": "element", "percent": 9.8 },
+        { "nutrient": "S", "as": "element", "percent": 13 }
+      ]
+    }
+  ]
+}

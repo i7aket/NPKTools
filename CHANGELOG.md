@@ -175,9 +175,9 @@ names, `FindMacroSolutions` returns fewer recipes, and the EC of a finished solu
 - **Breaking: the EC of a finished solution reads 11% lower, closer to a meter.** `ppm.EstimateConductivity()` now
   multiplies by 0.89, the figure that fits six greenhouse solutions published by Wageningen, and all six come within
   10%. So do 32 of 34 more solutions that had no part in choosing it. Only one of those forty is known to be a
-  measurement, so take the EC as give or take 10%. The table and its limits are in the README. For the EC of water
-  call `water.EstimateConductivity()`: it and `WaterEstimator` are unchanged, `water.AsPpm().EstimateConductivity()`
-  is not.
+  measurement, so take the EC as give or take 10%. The table and its limits are in `docs/guide.md`. For the EC
+  of water call `water.EstimateConductivity()`: it and `WaterEstimator` are unchanged,
+  `water.AsPpm().EstimateConductivity()` is not.
 - **Breaking: `ConductivityEstimate.Correction` includes that factor**, so a typical feed has 0.81 where it had 0.91.
   `ValidatedIonicStrength` is 0.06 instead of 0.1, just past the strongest solution it was compared with, and
   `IsWithinValidatedRange` turns false from about 4 mS/cm.

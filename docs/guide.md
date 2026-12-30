@@ -528,7 +528,7 @@ services.AddSingleton(NpkTools.CreateTargetParser());
 **Or take the optional extension package** and do it in one line:
 
 ```bash
-dotnet add package SYT.NPKTools.DependencyInjection
+dotnet add package SYT.NPKTools.DependencyInjection --prerelease
 ```
 
 ```csharp
