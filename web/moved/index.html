@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!--
+    What is left at https://i7aket.github.io/NPKTools/, as its 404.html as well, so that it answers for every address there
+    was. Links with a recipe in them go on to the new address whole. What somebody saved here cannot go with them, because
+    a browser keeps it for the old address alone; so who has saved something is not sent on before they could download it.
+-->
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>NPKTools: the calculator has moved</title>
+    <link rel="canonical" href="https://lab.mixsystems.net/npk/" />
+    <style>
+        :root { color-scheme: light dark; }
+        body {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 32px 16px;
+            font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: light-dark(#0E1017, #F3F4F7);
+            background: light-dark(#FFFFFF, #0E1017);
+        }
+        h1 { margin: 0 0 12px; font-size: 32px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
+        a { color: light-dark(#4F669A, #9DB2E3); }
+        a:focus-visible { outline: 3px solid light-dark(#4F669A, #9DB2E3); outline-offset: 2px; }
+        section { margin: 20px 0; padding-top: 16px; border-top: 2px solid; }
+        section p { margin: 8px 0 0; }
+        .button { display: inline-block; padding: 10px 16px; font-weight: 600; color: inherit; text-decoration: none; border: 2px solid; }
+        #go { margin-top: 8px; color: #0E1017; background: #FD630B; border-color: #FD630B; }
+        [hidden] { display: none; }
+    </style>
+</head>
+
+<body>
+    <h1 id="moved">The calculator has moved</h1>
+    <p id="saved" hidden></p>
+
+    <section id="recipe" hidden>
+        <a class="button" download="npktools-recipe.json"></a>
+        <p></p>
+    </section>
+    <section id="fertilizers" hidden>
+        <a class="button" download="npktools-fertilizers.json"></a>
+        <p></p>
+    </section>
+
+    <p><a class="button" id="go" href="https://lab.mixsystems.net/npk/">Open the calculator</a></p>
+    <p>lab.mixsystems.net/npk</p>
+
+    <!-- "openRecipe" and "openFertilizers" are where to press in the calculator, in the words it has there. MovedPageTests compares. -->
+    <script type="application/json" id="words">
+        {
+            "en": {
+                "moved": "The calculator has moved",
+                "saved": "What you saved here does not move by itself. Download it, then open the file at the new address.",
+                "recipe": "Download my recipe",
+                "openRecipe": "Calculator → Save & transfer → Open",
+                "fertilizers": "Download my fertilizers",
+                "openFertilizers": "Fertilizers → Open file",
+                "go": "Open the calculator"
+            },
+            "ru": {
+                "moved": "Калькулятор переехал",
+                "saved": "То, что вы сохранили здесь, само не переносится. Скачайте файл и откройте его на новом адресе.",
+                "recipe": "Скачать мой рецепт",
+                "openRecipe": "Калькулятор → Сохранение и перенос → Открыть",
+                "fertilizers": "Скачать мои удобрения",
+                "openFertilizers": "Удобрения → Открыть файл",
+                "go": "Открыть калькулятор"
+            },
+            "uk": {
+                "moved": "Калькулятор переїхав",
+                "saved": "Те, що ви зберегли тут, саме не переноситься. Збережіть файл і відкрийте його за новою адресою.",
+                "recipe": "Зберегти мій рецепт у файл",
+                "openRecipe": "Калькулятор → Збереження й перенесення → Відкрити",
+                "fertilizers": "Зберегти мої добрива у файл",
+                "openFertilizers": "Добрива → Відкрити файл",
+                "go": "Відкрити калькулятор"
+            },
+            "nl": {
+                "moved": "De calculator is verhuisd",
+                "saved": "Wat u hier hebt opgeslagen, verhuist niet vanzelf mee. Download het en open het bestand op het nieuwe adres.",
+                "recipe": "Mijn recept downloaden",
+                "openRecipe": "Calculator → Opslaan en overzetten → Openen",
+                "fertilizers": "Mijn meststoffen downloaden",
+                "openFertilizers": "Meststoffen → Bestand openen",
+                "go": "Calculator openen"
+            },
+            "de": {
+                "moved": "Der Rechner ist umgezogen",
+                "saved": "Was Sie hier gespeichert haben, zieht nicht von selbst mit um. Laden Sie es herunter und öffnen Sie die Datei unter der neuen Adresse.",
+                "recipe": "Mein Rezept herunterladen",
+                "openRecipe": "Rechner → Speichern & Übertragen → Öffnen",
+                "fertilizers": "Meine Dünger herunterladen",
+                "openFertilizers": "Dünger → Datei öffnen",
+                "go": "Rechner öffnen"
+            },
+            "es": {
+                "moved": "La calculadora se ha mudado",
+                "saved": "Lo que guardó aquí no se traslada solo. Descárguelo y abra el archivo en la nueva dirección.",
+                "recipe": "Descargar mi receta",
+                "openRecipe": "Calculadora → Guardar y transferir → Abrir",
+                "fertilizers": "Descargar mis fertilizantes",
+                "openFertilizers": "Fertilizantes → Abrir archivo",
+                "go": "Abrir la calculadora"
+            },
+            "pl": {
+                "moved": "Kalkulator ma nowy adres",
+                "saved": "To, co zostało tu zapisane, nie przenosi się samo. Pobierz plik i otwórz go pod nowym adresem.",
+                "recipe": "Pobierz moją recepturę",
+                "openRecipe": "Kalkulator → Zapis i przenoszenie → Otwórz",
+                "fertilizers": "Pobierz moje nawozy",
+                "openFertilizers": "Nawozy → Otwórz plik",
+                "go": "Otwórz kalkulator"
+            },
+            "tr": {
+                "moved": "Hesaplayıcı taşındı",
+                "saved": "Burada kaydettikleriniz kendiliğinden taşınmaz. Dosyayı indirin ve yeni adreste açın.",
+                "recipe": "Reçetemi indir",
+                "openRecipe": "Hesaplayıcı → Kaydet ve taşı → Aç",
+                "fertilizers": "Gübrelerimi indir",
+                "openFertilizers": "Gübreler → Dosya aç",
+                "go": "Hesaplayıcıyı aç"
+            }
+        }
+    </script>
+
+    <script>
+        // Everything after the name of the repository, which is where the calculator was.
+        const address = 'https://lab.mixsystems.net/npk/' + location.pathname.split('/').slice(2).join('/') + location.search + location.hash;
+
+        const read = key => {
+            try {
+                return localStorage.getItem(key);
+            } catch {
+                // Blocked, so nothing was ever saved.
+                return null;
+            }
+        };
+
+        const list = read('npktools.state.v1.fertilizers');
+        const kept = {
+            recipe: read('npktools.state.v1'),
+            fertilizers: /"items":\s*\[\s*\]/.test(list) ? null : list,
+        };
+        const files = Object.keys(kept).filter(name => kept[name]);
+
+        if (files.length === 0 || read('npktools.moved')) {
+            location.replace(address);
+        }
+
+        const words = JSON.parse(document.getElementById('words').textContent);
+        const wanted = (read('npktools.language') ?? navigator.language).split('-')[0].toLowerCase();
+        const language = words[wanted] ? wanted : 'en';
+        const say = words[language];
+
+        document.documentElement.lang = language;
+        document.title = `NPKTools: ${say.moved}`;
+        document.getElementById('moved').textContent = say.moved;
+        document.getElementById('go').textContent = say.go;
+        document.getElementById('go').href = address;
+
+        const saved = document.getElementById('saved');
+        saved.textContent = say.saved;
+        saved.hidden = files.length === 0;
+
+        const left = new Set(files);
+        for (const name of files) {
+            const section = document.getElementById(name);
+            const link = section.querySelector('a');
+            link.textContent = say[name];
+            link.href = URL.createObjectURL(new Blob([kept[name]], { type: 'application/json' }));
+            section.querySelector('p').textContent = say[name === 'recipe' ? 'openRecipe' : 'openFertilizers'];
+            section.hidden = false;
+
+            // Whoever has all of it is sent straight on the next time.
+            link.addEventListener('click', () => {
+                left.delete(name);
+                if (left.size === 0) {
+                    localStorage.setItem('npktools.moved', '1');
+                }
+            });
+        }
+
+        // Another link pasted into this tab changes only the fragment, and that does not load the page again.
+        addEventListener('hashchange', () => location.reload());
+    </script>
+</body>
+
+</html>

@@ -1,11 +1,17 @@
 # scripts
 
 `package-smoke.sh` is run by CI: it installs the packed packages into an empty app and solves a recipe, then into
-every sample, which `samples-check.mjs` opens in Chrome and uses. The rest are three small harnesses for checking a change to the browser app. They exist because the two
+every sample, which `samples-check.mjs` opens in Chrome and uses.
+
+`build-site.mjs` builds the site as it is published, and CI runs it and then `site-smoke.mjs`, which serves the result the way
+Cloudflare Pages does. `site-headers.mjs` checks the headers it comes with, there or at the real address, and
+`site-links.mjs` opens old links in Chrome. See [the site](../docs/site.md).
+
+The rest are three small harnesses for checking a change to the browser app. They exist because the two
 questions that matter about an interface change — *did the words move?* and *does anything overflow?* —
 cannot be answered by reading a diff, and both were answered wrongly at least once by trying.
 
-The harnesses are not part of the build. They and `samples-check.mjs` need Node 24 or newer (for the built-in `WebSocket`) and
+The harnesses are not part of the build. They and the scripts that use Chrome need Node 24 or newer (for the built-in `WebSocket`) and
 Python 3.
 
 ## Start a Chrome that will talk to them

@@ -1,0 +1,69 @@
+# The site
+
+The calculator is at <https://lab.mixsystems.net/npk/>, a folder of MIX Lab, which is a static site on Cloudflare Pages.
+This repository builds the folder and MIX Lab publishes it. The old address, <https://i7aket.github.io/NPKTools/>, sends
+people on.
+
+## What is built
+
+```bash
+node scripts/build-site.mjs site
+```
+
+| | |
+|---|---|
+| `site/npk/` | the application, for the address `/npk/` and no other: its `<base href>` says so |
+| `site/_headers` | what Cloudflare Pages has to send with it |
+
+There is a copy of `index.html` for every page, so that `/npk/fertilizers` opens by itself, and one as `404.html`. A page
+added to `web/SYT.NPKTools.Calculator/Pages` gets one too. The `.br` and `.gz` files of `dotnet publish` are left out,
+because Cloudflare compresses by itself.
+
+The headers, from `web/site/_headers`:
+
+- everything in `_framework/` has a fingerprint in its name and is kept for a year; everything else is asked for again;
+- the policy lets the page run its own scripts, WebAssembly and the one import map written in it, by its hash, and get
+  nothing from anywhere else;
+- only the lab itself may show the page in a frame.
+
+## How it is published
+
+1. CI builds the folder on every push and pull request, serves it with the server of Cloudflare Pages under the rules of
+   the lab, checks the headers, and opens old links in Chrome (`scripts/site-smoke.mjs`).
+2. On `main`, `.github/workflows/pages.yml` puts what CI has checked in the release
+   [`site`](https://github.com/i7aket/NPKTools/releases/tag/site) as `npktools-site.tar.gz`. Its notes name the commit.
+3. MIX Lab takes that file when it deploys, before its call of `wrangler`:
+
+   ```bash
+   mkdir npk-site
+   curl -fsSL https://github.com/i7aket/NPKTools/releases/download/site/npktools-site.tar.gz | tar -xz -C npk-site
+   cat npk-site/_headers >> _headers
+   mv npk-site/npk npk
+   rm -r npk-site
+   ```
+
+   Not straight into its own folder: the `_headers` in the file would replace the one of the lab. Added to the end, its
+   rules win under `/npk/` and nowhere else.
+4. The same workflow then asks <https://lab.mixsystems.net/npk/> for the calculator and its headers, and only if all is
+   well puts `web/moved/index.html` at the old address. Until the lab has the folder this job fails, on purpose, and the
+   old address keeps the calculator it has. Run the job again afterwards.
+
+To check the real site at any time:
+
+```bash
+node scripts/site-headers.mjs https://lab.mixsystems.net/npk/
+```
+
+## A pull request
+
+It gets a preview at `https://npktools-pr-<number>.mix-lab.pages.dev/npk/`, linked from the pull request as a deployment.
+For that the repository needs the variable `CLOUDFLARE_ACCOUNT_ID` and the secret `CLOUDFLARE_API_TOKEN`, a token that may
+edit Cloudflare Pages. Without them, and for a fork, there is no preview, and the folder is the artifact `site` of the CI
+run. Such a token is for all of the account's Pages projects, so it can also deploy the lab itself.
+
+## The old address
+
+A link with a recipe goes on to the same path, query and fragment. What somebody saved in the browser cannot: local storage
+belongs to an address. So who has something saved gets a page, in the language they had chosen, with their recipe and their
+fertilizers to download and where to open the files. Once everything on it has been downloaded, the next visit goes
+straight on. Nothing is deleted there.

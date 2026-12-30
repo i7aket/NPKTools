@@ -1,10 +1,9 @@
 name: Calculator
 
-# Publishes web/SYT.NPKTools.Calculator to GitHub Pages. The app is a Blazor WebAssembly build with no
-# server side, which is the whole reason it can live on a static host at all.
+# Publishes the site that CI has built and checked. docs/site.md has the whole way.
 #
-# Before the first run, set Settings -> Pages -> Source to "GitHub Actions". Without that the deploy
-# step fails with a 404 on the Pages API, which reads as a permissions problem and is not one.
+#   release      npktools-site.tar.gz of the release "site", which MIX Lab puts at https://lab.mixsystems.net/npk/
+#   old-address  the page that sends people there from https://i7aket.github.io/NPKTools/
 #
 # It runs after CI has passed on a push to main, never beside it. workflow_run has no path filter, so a
 # documentation-only push republishes an identical site; that is cheaper than publishing a broken one.
@@ -17,11 +16,6 @@ on:
 
 permissions:
   contents: read
-  # Lets a manual run look up whether CI passed on its commit.
-  actions: read
-  # Both are required by actions/deploy-pages: the token it mints is scoped to a Pages deployment.
-  pages: write
-  id-token: write
 
 # A newer commit's site should win, but never by cancelling a deployment that is already writing —
 # that can leave the site half-published.
@@ -30,86 +24,102 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  release:
     # The event check matters: a pull request from a fork's own main also reports head_branch "main".
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    permissions:
+      # To read the artifact of the CI run.
+      actions: read
+      # To write to the release.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # The commit CI tested, which is not necessarily the newest one on main by now.
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
 
     steps:
-      - name: Require a green CI run for a manual deployment
-        if: github.event_name == 'workflow_dispatch'
+      - name: Find the green CI run
+        id: ci
         env:
-          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
         run: |
-          PASSED=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
-            --status success --json databaseId --jq length)
-          if [ "$PASSED" -eq 0 ]; then
-            echo "::error::CI has not passed on $GITHUB_SHA. Run it first."
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list --workflow ci.yml --commit "$COMMIT" --branch main --event push --status success \
+              --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          if [ -z "$RUN" ]; then
+            echo "::error::CI has not passed on $COMMIT. Run it first."
             exit 1
           fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
 
-      # The commit CI tested, which is not necessarily the newest one on main by now.
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - name: Download the site
+        uses: actions/download-artifact@v8
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          name: site
+          path: site
+          run-id: ${{ steps.ci.outputs.run }}
+          github-token: ${{ github.token }}
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      # Building the app needs nothing extra -- CI builds it on three platforms without this. Publishing
-      # is what relinks the runtime with Emscripten, and Emscripten ships in this workload rather than in
-      # the SDK. Installed explicitly so the publish does not depend on the runner image happening to
-      # carry it.
-      - name: Install the WebAssembly tools
-        run: dotnet workload install wasm-tools
-
-      - name: Publish the calculator
-        run: dotnet publish web/SYT.NPKTools.Calculator -c Release -o publish
-
-      # A project site is served from https://<user>.github.io/<repo>/, so every asset path in the app
-      # is off by that prefix unless the base href says so. Rewritten here rather than committed,
-      # because `dotnet run` locally serves from the root and a committed /NPKTools/ would break it.
-      - name: Point the base href at the project subpath
+      # A release and not the artifact itself, which needs a login to download and is gone after ninety days. The tag
+      # stays where it was first put: the notes say which commit the file is from.
+      - name: Put it in the release
         run: |
           set -euo pipefail
-          BASE="/${GITHUB_REPOSITORY#*/}/"
-          sed -i "s|<base href=\"/\" />|<base href=\"$BASE\" />|" publish/wwwroot/index.html
-          grep -q "<base href=\"$BASE\" />" publish/wwwroot/index.html || {
-            echo "::error::The base href was not rewritten. Check the tag in wwwroot/index.html."
-            exit 1
-          }
-          # index.html is pre-compressed at publish time, so the .br and .gz copies still carry the old
-          # base href. Serving one of those would silently undo the rewrite.
-          rm -f publish/wwwroot/index.html.br publish/wwwroot/index.html.gz
+          tar -czf npktools-site.tar.gz -C site npk _headers
+          NOTES="The calculator as a folder for https://lab.mixsystems.net/npk/, built from $COMMIT. Replaced with every change on main; docs/site.md says how it is used."
+          gh release view site > /dev/null 2>&1 \
+            || gh release create site --target "$COMMIT" --prerelease --title 'The site' --notes "$NOTES"
+          gh release upload site npktools-site.tar.gz --clobber
+          gh release edit site --notes "$NOTES"
 
-      # Jekyll runs over Pages content by default and drops every path beginning with an underscore,
-      # which is exactly where Blazor puts the runtime. Without this the site serves a blank page.
-      - name: Disable Jekyll
-        run: touch publish/wwwroot/.nojekyll
-
-      # A static host has no routing, so refreshing on any path other than / returns its 404 page.
-      # Serving the app as that page hands the path to the router, which is what makes a deep link work.
-      - name: Serve the app for unknown paths too
-        run: cp publish/wwwroot/index.html publish/wwwroot/404.html
-
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: publish/wwwroot
-
-  deploy:
-    needs: build
+  old-address:
+    needs: release
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Both are required by actions/deploy-pages: the token it mints is scoped to a Pages deployment.
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Until the calculator is there, people keep the one they have: this fails and leaves the old address alone. Run the
+      # job again once the lab has it.
+      - name: Check that the new address has the calculator
+        run: |
+          node scripts/site-headers.mjs https://lab.mixsystems.net/npk/ || {
+            echo "::error::https://lab.mixsystems.net/npk/ is not ready, so nobody is sent there. The old address stays as it is."
+            exit 1
+          }
+
+      - name: Put the page together
+        run: |
+          mkdir old
+          cp web/moved/index.html old/index.html
+          cp web/moved/index.html old/404.html
+
+      - name: Upload the page
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: old
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
