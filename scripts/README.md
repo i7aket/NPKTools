@@ -5,16 +5,17 @@ every sample, which `samples-check.mjs` opens in Chrome and uses.
 
 `build-site.mjs` builds the site as it is published, and CI runs it and then `site-smoke.mjs`, which serves the result the way
 Cloudflare Pages does. `site-headers.mjs` checks the headers it comes with, there or at the real address,
+`site-use.mjs` changes things, reloads and looks whether they are still there, and has axe look at the pages,
 `site-embed.mjs` puts the calculator on pages of two other sites, `samples/react` and `samples/html` and uses it there, with
 `site-react/` as one more page of `samples/react`, and
 `site-links.mjs` opens old links.
-The last two need Chrome. `embed-pages.cs` is part of the build: it writes the pages of `embed/v1/`. See
+The last three need Chrome. `embed-pages.cs` is part of the build: it writes the pages of `embed/v1/`. See
 [the site](../docs/site.md).
 
-`site-embed.mjs` is the one script here that uses Playwright. `site-smoke.mjs` installs it in a temporary directory, so the
-repository has no `package.json` and nothing to keep up to date but the version named there.
+`site-use.mjs` and `site-embed.mjs` use Playwright. `site-smoke.mjs` installs it and axe in a temporary directory, so the
+repository has no `package.json` and nothing to keep up to date but the versions named there.
 
-The rest are three small harnesses for checking a change to the browser app. They exist because the two
+The rest are `site-start.mjs`, which measures [how long the calculator takes to start](#site-startmjs--how-long-it-takes-to-start), and three small harnesses for checking a change to the browser app. They exist because the two
 questions that matter about an interface change — *did the words move?* and *does anything overflow?* —
 cannot be answered by reading a diff, and both were answered wrongly at least once by trying.
 
@@ -78,3 +79,23 @@ own box, and any page that scrolls sideways. Silence is the pass condition.
 times, because switching the language did not redraw the page. If you are auditing across languages,
 confirm the pages differ in length first — `rendered-text.mjs` per language will tell you in one line
 each. A harness that cannot fail is not a harness.
+
+## `site-start.mjs` — how long it takes to start
+
+```bash
+node scripts/site-start.mjs https://lab.mixsystems.net/npk/
+```
+
+Presses the button in the frame five times, each time with nothing kept, and prints the median from there to the recipe, for two phones
+and three networks. The Chrome is the one from above, without `--headless` for a figure to publish, and with nothing else running on the
+computer. It is not in CI: a machine shared with others would give another figure every time.
+
+On a real Android phone, with [USB debugging](https://developer.chrome.com/docs/devtools/remote-debugging) on, one tab open in Chrome and
+the screen on:
+
+```bash
+adb forward tcp:9222 localabstract:chrome_devtools_remote
+node scripts/site-start.mjs https://lab.mixsystems.net/npk/ 5 phone
+```
+
+It empties the cache of that Chrome. **Nobody has run it on a phone yet.**

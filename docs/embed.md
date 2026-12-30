@@ -9,7 +9,7 @@ Blazor [a package](your-page.md#blazor-server).
 ```
 
 What the visitor sees at once is a finished recipe, which is part of the page and about 20 KB with its styles and scripts.
-The calculator itself, 1.7 MB, comes when somebody presses the button.
+The calculator itself, 2.3 MB, comes when somebody presses the button. On a phone that takes [some seconds](site.md#how-long-it-takes-to-start).
 
 ## What you can set
 

@@ -47,6 +47,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The page says when the browser did not save the last change. It used to say nothing.
 - The README is a page long. What was in it is in `docs/`: `guide.md` for the library, `migrating.md` for the move from
   NPKTools 1.x, and the rest in `architecture.md` and `site.md`.
+- `docs/site.md` says how long the calculator takes to start on a phone: about 6 s on one like a Pixel 5 and 17 s on one like a
+  Moto G Power 2022, both on fast 4G. Those are a computer slowed down to them, not phones.
 - The calculator translates the name of a built-in salt only when it is the library's own. Under another name it is shown
   as given.
 

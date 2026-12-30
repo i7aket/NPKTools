@@ -255,9 +255,8 @@ anything depending on it is server-only. The problem is small enough that this c
 macronutrient bundle is at most 16 variables and 7 range constraints, and a full preset search is 22
 such problems.
 
-The library's own contribution to a download is **128 KB, or about 46 KB gzipped**. Everything else is
-the .NET runtime: a minimal WebAssembly app came to roughly 1.1 MB gzipped in total, and a full Blazor
-app with UI assets is naturally larger than that.
+The library's own contribution to a download is **347 KB, or about 129 KB gzipped**, and the interface's 516 and 179 KB. Everything
+else is the .NET runtime and Blazor. [The site](site.md#how-long-it-takes-to-start) has the whole of it, and how long it takes to start.
 
 The site itself is a shell: `Program.cs`, the header, the footer, the pages around the calculator, the legal page, the 404 page
 and `Embed/`, which is the calculator [in a frame on other people's pages](embed.md).

@@ -25,8 +25,8 @@ There is no server, no backend and no `HttpClient`: the calculation runs in the 
 dotnet run --project web/SYT.NPKTools.Calculator
 ```
 
-The whole site is **5.2 MB of files, 1.7 MB in brotli**, and reaches the first recipe about 1.2 s after the request on a warm
-local server. Globalization data is left out, because every number is parsed and formatted through the invariant culture on
+To start, the calculator loads **6.1 MB of files, 2.3 MB as Cloudflare compresses them**; [how long that takes](#how-long-it-takes-to-start)
+depends on the phone more than on the network. Globalization data is left out, because every number is parsed and formatted through the invariant culture on
 purpose: the three ICU files were 2.5 MB on disk and 1.1 MB of first load buying nothing. Removing them moved no figure. The
 documented tap-water anchor still reads 454 µS/cm, 2.27 meq/L and 139 ppm HCO₃⁻ in the published build.
 
@@ -105,12 +105,47 @@ open in a new tab (`target="_blank"`), because the headers let nobody but the la
 
 The footer is for the site alone. `SYT.NPKTools.Blazor` on somebody else's page has none: that page has an operator of its own.
 
+## How long it takes to start
+
+From a press of *Calculate your own* in the frame to the recipe on the screen, with nothing kept from an earlier visit. The median of five
+starts from <https://lab.mixsystems.net/npk/> on 30 December 2026, in Chrome 159:
+
+| | Network as it is | Fast 4G | Slow 4G |
+|---|---|---|---|
+| Like a Pixel 5 | 4.9 s | **5.6 s** | 17.9 s |
+| Like a Moto G Power 2022 | 15.3 s | **17.2 s** | 29.3 s |
+
+**No phone was measured.** This is a desktop computer, slowed down until it scores what Chrome's own DevTools
+[take these phones to score](https://github.com/ChromeDevTools/devtools-frontend/blob/main/front_end/panels/mobile_throttling/CalibrationController.ts):
+1000 and 264. The two networks are [presets of DevTools](https://github.com/ChromeDevTools/devtools-frontend/blob/main/front_end/core/sdk/NetworkManager.ts)
+as well, 9 and 1.6 Mbit/s. The score is of JavaScript and not of WebAssembly, and only the main thread is slowed down, so a real phone,
+which also has slower memory and gets warm, may well take longer.
+
+Loading the files is the smaller part unless the network is slow. Without a limit on it, and with one more measurement that marks the steps:
+
+| | Pixel 5 | Moto G Power 2022 |
+|---|---|---|
+| .NET is loaded and running | 2.0 to 3.7 s | 6.9 to 7.6 s |
+| the first recipe is worked out | 1.4 to 1.8 s | 6.1 to 7.4 s |
+| it is drawn | 0.5 to 0.7 s | 2.3 to 2.9 s |
+| every change after that | 0.8 to 1.4 s | 2.9 to 4.6 s |
+
+We had set ourselves 5 seconds, a guideline of ours. This is more, so **a calculation in TypeScript is the first project after 1.0**, with a
+file of examples that both it and the library have to agree on.
+
+To measure again, `node scripts/site-start.mjs https://lab.mixsystems.net/npk/`; `scripts/README.md` says how, on a real phone too.
+
 ## How it is published
 
 1. CI builds the folder on every push and pull request, serves it with the server of Cloudflare Pages under the rules of
-   the lab, checks the headers, uses the calculator on pages of other sites and in
-   [two of the samples](../samples/README.md), and opens old links, all in Chrome
-   (`scripts/site-smoke.mjs`).
+   the lab and checks it (`scripts/site-smoke.mjs`), all but the first in Chrome:
+   - the headers, and that the runtime is at most 2.55 MB compressed, a guideline of ours a tenth above what it was;
+   - that a reload, a new tab and the address in another browser bring back what somebody has changed, and a reload the
+     fertilizers they have typed in;
+   - with axe, WCAG 2.2 A and AA: the calculator, the fertilizers, the legal page and the frame, in both themes, at the width of a phone and of a
+     desktop;
+   - the calculator on pages of other sites and in [two of the samples](../samples/README.md);
+   - old links.
 2. On `main`, `.github/workflows/pages.yml` puts what CI has checked in the release
    [`site`](https://github.com/i7aket/NPKTools/releases/tag/site) as `npktools-site.tar.gz`. Its notes name the commit.
 3. MIX Lab takes that file when it deploys, before its call of `wrangler`:

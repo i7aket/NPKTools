@@ -11,7 +11,7 @@ About five minutes, whatever the page is made of:
 | [Blazor without interactivity](#blazor-without-interactivity) | a package | on your server, one finished recipe |
 
 In HTML and React the calculator stands in a frame that comes from our site, so it is always the current one. The visitor first
-sees a finished recipe, about 20 KB, and presses a button to load the calculator, 1.7 MB. The package is part of your own
+sees a finished recipe, about 20 KB, and presses a button to load the calculator, 2.3 MB. The package is part of your own
 application: nothing comes from us, and your code has the setup and the recipe as C# objects.
 
 Every way has a complete application in [`samples/`](../samples/README.md), which CI builds, opens in Chrome and uses.
