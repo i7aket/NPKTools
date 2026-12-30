@@ -50,9 +50,12 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
+      # When the test process crashes, the log says "Passed!" and counts only the tests that had finished. --blame-crash
+      # names the test it was running and leaves a dump, and both are uploaded with the results below.
       - name: Test
         run: >
           dotnet test --no-build --configuration Release
+          --blame-crash --blame-crash-dump-type mini
           --logger "trx;LogFileName=test-results.trx"
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
