@@ -445,4 +445,57 @@ public class GoogleOrToolsOptimizationSolverTests
         result["y"].Should().BeApproximately(7.5, 0.01);
     }
 
+
+    /// <summary>
+    /// The native solver owns the variables, and reading them does not keep it alive. Left to the garbage collector, it was
+    /// freed while <c>Solve</c> was still reading: the answer came back with zeros in it, or the process crashed, which is
+    /// what stopped the tests on macOS (https://github.com/google/or-tools/issues/528).
+    /// </summary>
+    /// <remarks>
+    /// Only the last variable is not zero, so the solver has to last through all of the reading, and a hundred of them make that
+    /// long enough to be caught. It takes a Release build: a Debug build keeps every local to the end of its method. On
+    /// Windows x64 the bug shows only now and then, because a copy of the handle is usually left on the stack.
+    /// </remarks>
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Solve_WhileGarbageIsCollected_ReadsEveryVariable()
+    {
+        const string last = "x99";
+        OptimizationProblem problem = new()
+        {
+            Variables = Enumerable.Range(0, 100).ToDictionary(i => $"x{i}", _ => 0d),
+            Objective = new() { Coefficients = new Dictionary<string, double> { [last] = 1 }, IsMinimization = true },
+            Constraints =
+            [
+                new() { Name = "c", Coefficients = new Dictionary<string, double> { [last] = 1 }, LowerBound = 1, UpperBound = 2 },
+            ],
+        };
+
+        bool done = false;
+        Thread collector = new(() =>
+        {
+            while (!Volatile.Read(ref done))
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+        });
+        collector.Start();
+
+        int wrong = 0;
+        try
+        {
+            for (int i = 0; i < 3000; i++)
+            {
+                wrong += Math.Abs(Solver.Solve(problem)![last] - 1) < 1e-9 ? 0 : 1;
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref done, true);
+            collector.Join();
+        }
+
+        wrong.Should().Be(0);
+    }
 }
