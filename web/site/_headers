@@ -1,0 +1,20 @@
+
+# The headers of the calculator on Cloudflare Pages. scripts/build-site.mjs puts this file beside npk/, with the hash of
+# the import map in it.
+#
+# Pages reads one _headers, at the root of what is deployed. There, that is the file of MIX Lab with this one added to
+# its end. The rules of the lab for /* come first and do not suit an application, and a header set twice is joined with a
+# comma, so everything is taken off ("!") before it is set. The empty line above is for a file without one at its end. See
+# docs/site.md.
+
+/npk/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '{importmap}'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'
+  ! X-Frame-Options
+  ! Cache-Control
+  Cache-Control: no-cache
+
+# Every name in here has a fingerprint of the content in it.
+/npk/_framework/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

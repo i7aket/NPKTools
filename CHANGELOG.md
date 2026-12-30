@@ -22,6 +22,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **The calculator has a new address**, <https://lab.mixsystems.net/npk/>. Links to the old one open the same recipe there.
+  Whoever has a recipe or fertilizers saved in the browser can download them at the old address, which says where to open
+  the files at the new one.
+- The runtime is kept by the browser for a year instead of ten minutes, a page such as `/npk/fertilizers` opens by itself
+  instead of as an error, and the page may load nothing from any other site.
 - **Breaking:** the fertilizers people add are `FertilizerDefinition`s. `CustomSalt` is gone, and so are
   `CalculatorState.CustomSalts` (now `Fertilizers`) and `CalculatorModel.CustomSalts`, `TryAddCustomSalt` and
   `RemoveCustomSalt` (now `Own`, `TryKeep` and `Remove`). `CalculatorModel.Apply` says whether all of the setup could be used.

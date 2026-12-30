@@ -97,3 +97,70 @@ jobs:
         with:
           name: nupkgs
           path: ./nupkgs/*
+
+  # The site as it is published. pages.yml publishes this artifact and builds nothing itself, so what goes out is what was
+  # checked here.
+  site:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Node and Chrome are for the check. Chrome comes with the runner.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Publishing is what relinks the runtime with Emscripten, and Emscripten ships in this workload rather than in the
+      # SDK. Installed explicitly so the publish does not depend on the runner image happening to carry it.
+      - name: Install the WebAssembly tools
+        run: dotnet workload install wasm-tools
+
+      - name: Build the site
+        run: node scripts/build-site.mjs site
+
+      - name: Check its headers and what old links open
+        run: node scripts/site-smoke.mjs site
+
+      - name: Upload the site
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site
+          if-no-files-found: error
+
+  # A pull request gets an address of its own, which GitHub shows on it as a deployment. Skipped until the repository has
+  # the variable CLOUDFLARE_ACCOUNT_ID and the secret CLOUDFLARE_API_TOKEN (docs/site.md), and for forks and Dependabot,
+  # which are given no secrets.
+  preview:
+    needs: site
+    if: >
+      github.event_name == 'pull_request' && vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: https://npktools-pr-${{ github.event.number }}.mix-lab.pages.dev/npk/
+
+    steps:
+      - name: Download the site
+        uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+
+      # Any branch but main is a preview, and leaves the lab as it is.
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: >
+          npx --yes wrangler@4.177.0 pages deploy site
+          --project-name=mix-lab --branch=npktools-pr-${{ github.event.number }}

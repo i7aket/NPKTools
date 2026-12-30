@@ -19,7 +19,7 @@ dotnet add package SYT.NPKTools
 
 **Documentation:** [worked examples](docs/examples.md) (every one of them a test) ·
 [API reference](docs/api-reference.md) · [architecture](docs/architecture.md) ·
-[FAQ](docs/faq.md) · [contributing](CONTRIBUTING.md)
+[FAQ](docs/faq.md) · [the site](docs/site.md) · [contributing](CONTRIBUTING.md)
 
 > **This is `1.0.0-preview.5`.** It supersedes the `NPKTools.*` packages, which are no longer
 > updated. If you are coming from those, see [Migrating from NPKTools 1.x](#migrating-from-npktools-1x).
@@ -726,11 +726,8 @@ number is parsed and formatted through the invariant culture on purpose, so the 
 2.5 MB on disk and 1.1 MB of first load buying nothing. Removing them moved no figure — the documented
 tap-water anchor still reads 454 µS/cm, 2.27 meq/L and 139 ppm HCO₃⁻ in the published build.
 
-`.github/workflows/pages.yml` deploys it to GitHub Pages after CI has passed on a push to `main`. To
-turn it on, set **Settings → Pages → Source** to **GitHub Actions**; until that is done the deploy step
-fails on the Pages API rather than for want of permissions. The workflow rewrites the
-`<base href>` to the project subpath, writes `.nojekyll` so the `_framework` directory is not dropped,
-and serves `index.html` as `404.html` so a refreshed deep link reaches the router instead of a dead end.
+It is published at <https://lab.mixsystems.net/npk/>. [The site](docs/site.md) says how it is built and checked, how it
+gets there and what is left at the old address.
 
 ### How a setup is kept, and how it moves between browsers
 

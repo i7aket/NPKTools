@@ -5,9 +5,10 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
-  <!-- The stylesheet is read as text: see StylesheetTests. -->
+  <!-- Read as text: see StylesheetTests and MovedPageTests. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\src\SYT.NPKTools.Blazor\wwwroot\npktools.css" LogicalName="npktools.css" />
+    <EmbeddedResource Include="..\..\web\moved\index.html" LogicalName="moved.html" />
   </ItemGroup>
 
   <ItemGroup>

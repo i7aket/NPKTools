@@ -2,7 +2,7 @@
 
 A fertilizer calculator for your Blazor page. A target in ppm, the salts at hand and the source water go in; what to weigh
 comes out, with how close it gets, the EC and the warnings. It works on Blazor Server and in WebAssembly, on .NET 10.
-[Try it](https://i7aket.github.io/NPKTools/).
+[Try it](https://lab.mixsystems.net/npk/).
 
 This is a preview: names can still change between versions.
 
