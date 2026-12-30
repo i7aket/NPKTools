@@ -21,7 +21,7 @@ public abstract record SettingsFieldBase
     /// </summary>
     /// <param name="value">The precision value, ranging from 0 to 1.
     /// A value of 0 indicates infinite precision, while values greater than 0 specify the allowable precision percentage.</param>
-    protected SettingsFieldBase(double value = 1)
+    private protected SettingsFieldBase(double value = 1)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value, 1);

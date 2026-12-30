@@ -8,7 +8,7 @@ namespace SYT.NPKTools.Nutrients;
 /// into a PpmTarget object. This parser supports a predefined set of elements and ensures that
 /// the input format is correctly followed.
 /// </summary>
-public sealed class PpmTargetParser : IPpmTargetParser
+internal sealed class PpmTargetParser : IPpmTargetParser
 {
     private static readonly CompositeFormat ErrorParsePair =
         CompositeFormat.Parse("Unable to parse '{0}' as an element=value pair.");

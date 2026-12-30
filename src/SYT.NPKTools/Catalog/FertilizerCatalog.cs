@@ -164,8 +164,8 @@ public static class FertilizerCatalog
     {
         double? density = salt.CatalogueId switch
         {
-            "phosphoric-acid-75" => Acid.Phosphoric75.DensityGramsPerMillilitre,
-            "phosphoric-acid-85" => Acid.Phosphoric85.DensityGramsPerMillilitre,
+            "phosphoric-acid-75" => Acid.Phosphoric75.DensityGramsPerMilliliter,
+            "phosphoric-acid-85" => Acid.Phosphoric85.DensityGramsPerMilliliter,
             _ => null,
         };
 

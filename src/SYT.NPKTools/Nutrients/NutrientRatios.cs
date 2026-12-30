@@ -90,7 +90,7 @@ public sealed record NutrientRatios
     /// </summary>
     /// <param name="ppm">The nutrient concentrations to describe.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="ppm"/> is null.</exception>
-    public NutrientRatios(Ppm ppm)
+    internal NutrientRatios(Ppm ppm)
     {
         ArgumentNullException.ThrowIfNull(ppm);
 

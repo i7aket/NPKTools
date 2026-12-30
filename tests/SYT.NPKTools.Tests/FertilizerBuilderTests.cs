@@ -95,7 +95,7 @@ namespace NPKTools.Core.Tests
             Assert.Equal(no3 + nh4 + nh2, fertilizerResultModel.Nitrogen.Value);
             Assert.Equal(no3, fertilizerResultModel.Nitrogen.Nitrate);
             Assert.Equal(nh4, fertilizerResultModel.Nitrogen.Ammonium);
-            Assert.Equal(nh2, fertilizerResultModel.Nitrogen.Amine);
+            Assert.Equal(nh2, fertilizerResultModel.Nitrogen.Amide);
             Assert.Equal(p, fertilizerResultModel.Phosphorus.Value);
             Assert.Equal(k, fertilizerResultModel.Potassium.Value);
             Assert.Equal(caNonChelated + caEdta, fertilizerResultModel.Calcium.Value);
@@ -146,6 +146,21 @@ namespace NPKTools.Core.Tests
             // Assert
             act.Should().Throw<InvalidOperationException>()
                 .WithMessage($"*Property No3 has already been set.*");
+        }
+
+        /// <summary>
+        /// A price of 1 is a price. It used to be what a fertilizer without one had, so the two could not be told apart.
+        /// </summary>
+        [Fact]
+        [Trait("Category", "Unit")]
+        public void Build_WithoutAPrice_HasNoPriceRatherThanOne()
+        {
+            Fertilizer unpriced = new FertilizerBuilder().AddK(40).Build();
+            Fertilizer priced = new FertilizerBuilder().AddK(40).AddPrice(1).Build();
+
+            unpriced.Price.Should().BeNull();
+            unpriced.With(new FertilizerWeight(5)).Price.Should().BeNull();
+            new SYT.NPKTools.FertilizerAttributesComparer().Equals(unpriced, priced).Should().BeFalse();
         }
     }
 }

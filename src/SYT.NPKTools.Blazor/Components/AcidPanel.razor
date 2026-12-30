@@ -63,11 +63,11 @@
                 <div class="npk-metrics" style="margin-top:8px">
                     <div class="npk-metric">
                         <div class="npk-label">@T["acid.metric.volume"]</div>
-                        <div class="npk-value">@plan.Millilitres.ToString("F1", CultureInfo.InvariantCulture) <span class="npk-unit">mL</span></div>
+                        <div class="npk-value">@plan.Milliliters.ToString("F1", CultureInfo.InvariantCulture) <span class="npk-unit">mL</span></div>
                     </div>
                     <div class="npk-metric">
                         <div class="npk-label">@T["acid.metric.strength"]</div>
-                        <div class="npk-value">@plan.MilliequivalentsPerLitre.ToString("F2", CultureInfo.InvariantCulture) <span class="npk-unit">meq/L</span></div>
+                        <div class="npk-value">@plan.MilliequivalentsPerLiter.ToString("F2", CultureInfo.InvariantCulture) <span class="npk-unit">meq/L</span></div>
                     </div>
                     <div class="npk-metric">
                         <div class="npk-label">@T.Format("acid.metric.adds", plan.NutrientSymbol)</div>
@@ -159,7 +159,7 @@
             ? null
             : Acid.All.FirstOrDefault(candidate =>
                 Model.TargetFields[candidate.NutrientSymbol] is > 0 and var target
-                && plan.MilliequivalentsPerLitre * candidate.MilligramsOfNutrientPerMilliequivalent
+                && plan.MilliequivalentsPerLiter * candidate.MilligramsOfNutrientPerMilliequivalent
                     <= target);
 
     private Task OnEnabledChanged(ChangeEventArgs e)

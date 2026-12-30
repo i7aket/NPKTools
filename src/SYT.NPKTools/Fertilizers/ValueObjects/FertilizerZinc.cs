@@ -6,7 +6,7 @@ namespace SYT.NPKTools.Fertilizers;
 /// <summary>
 /// Represents the zinc content in the fertilizer, differentiated by non-chelated and EDTA forms.
 /// </summary>
-public record FertilizerZinc
+public sealed record FertilizerZinc
 {
     public double ZnNonChelated { get; }
     public double ZnEdta { get; }

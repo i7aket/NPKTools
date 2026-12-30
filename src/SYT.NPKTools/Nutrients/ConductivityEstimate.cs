@@ -138,7 +138,7 @@ public sealed record ConductivityEstimate
     /// An empirical figure from the six solutions of Wageningen thesis 121235, not a physical constant. It is
     /// not applied to plain water, where nothing has been checked.
     /// </remarks>
-    public const double FinishedSolutionFactor = 0.89;
+    public static double FinishedSolutionFactor => 0.89;
 
     /// <summary>
     /// The ionic strength, in mol/L, up to which this estimate was compared with published solutions.
@@ -147,7 +147,7 @@ public sealed record ConductivityEstimate
     /// The strongest of them, a tomato solution at 4.0 mS/cm, is at 0.059. A working nutrient solution sits
     /// around 0.02–0.04.
     /// </remarks>
-    public const double ValidatedIonicStrength = 0.06;
+    public static double ValidatedIonicStrength => 0.06;
 
     /// <summary>
     /// Gets a value indicating whether the solution is no stronger than the ones this estimate was checked on.

@@ -3,3 +3,6 @@
 
 # Bash does not accept CRLF, so scripts keep LF on Windows too
 *.sh text eol=lf
+
+# Written by dotnet pack, not by hand
+CompatibilitySuppressions.xml linguist-generated=true

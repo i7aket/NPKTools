@@ -168,7 +168,7 @@ public class ReferenceDataTests
         ammonium.EstimateConductivity().Ammonium.Should().BeApproximately(73.5, 1e-9);
 
         Ppm blank = new PpmBuilder().AddLiters(100).Build();
-        blank.EstimateConductivity(bicarbonateMeqPerLitre: 1).Bicarbonate
+        blank.EstimateConductivity(bicarbonateMeqPerLiter: 1).Bicarbonate
             .Should().BeApproximately(44.5, 1e-9);
     }
 

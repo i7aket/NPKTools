@@ -5,25 +5,20 @@ using SYT.NPKTools.Nutrients;
 namespace SYT.NPKTools.Optimization;
 
 /// <summary>
-/// Provides an implementation of <see cref="IFertilizerOptimizer"/> using a specific optimization problem solver and mapper.
+/// Provides an implementation of <see cref="IFertilizerOptimizer"/> using a specific optimization problem solver.
 /// </summary>
-public sealed class FertilizerOptimizationAdapter : IFertilizerOptimizer
+internal sealed class FertilizerOptimizationAdapter : IFertilizerOptimizer
 {
     private readonly IOptimizationProblemSolver _optimizationProblemSolver;
-    private readonly IOptimizationProblemMapper _mapper;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FertilizerOptimizationAdapter"/> class.
     /// </summary>
     /// <param name="optimizationProblemSolver">The solver used to find optimal solutions for the fertilizer optimization problem.</param>
-    /// <param name="mapper">The mapper used to convert between the domain model and the optimization problem/solution format.</param>
-    public FertilizerOptimizationAdapter(IOptimizationProblemSolver optimizationProblemSolver,
-        IOptimizationProblemMapper mapper)
+    public FertilizerOptimizationAdapter(IOptimizationProblemSolver optimizationProblemSolver)
     {
         ArgumentNullException.ThrowIfNull(optimizationProblemSolver);
-        ArgumentNullException.ThrowIfNull(mapper);
         _optimizationProblemSolver = optimizationProblemSolver;
-        _mapper = mapper;
     }
 
     /// <summary>
@@ -44,12 +39,12 @@ public sealed class FertilizerOptimizationAdapter : IFertilizerOptimizer
         ArgumentNullException.ThrowIfNull(settings);
         ThrowIf.NullOrEmpty(sourceCollection);
 
-        OptimizationProblem problem = _mapper.CreateOptimizationProblem(target, sourceCollection, settings);
+        OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, sourceCollection, settings);
 
         Dictionary<string, double>? result = _optimizationProblemSolver.Solve(problem);
 
         return result == null
             ? default
-            : _mapper.CreateSolution(result, sourceCollection, target.Liters.Value);
+            : OptimizationProblemMapper.CreateSolution(result, sourceCollection, target.Liters.Value);
     }
 }

@@ -7,13 +7,6 @@ namespace SYT.NPKTools.Tests;
 
 public class OptimizationProblemMapperTests
 {
-    protected IOptimizationProblemMapper Mapper;
-
-    public OptimizationProblemMapperTests()
-    {
-        Mapper = new OptimizationProblemMapper();
-    }
-
     [Fact]
     [Trait("Category", "Unit")]
     public void CreateOptimizationProblem_ShouldCorrectlyMapInputsToOptimizationProblem()
@@ -581,7 +574,7 @@ public class OptimizationProblemMapperTests
         };
 
         // Act
-        OptimizationProblem optimizationProblem = Mapper.CreateOptimizationProblem(target, sourceCollection, settings);
+        OptimizationProblem optimizationProblem = OptimizationProblemMapper.CreateOptimizationProblem(target, sourceCollection, settings);
 
         // Assert
         double tolerance = 0.0001;
@@ -874,7 +867,7 @@ public class OptimizationProblemMapperTests
         Solution expectedMapResult = new Solution(expectedFertilizers, waterLiters);
 
         //Act
-        Solution result = Mapper.CreateSolution(solution, sourceCollection, waterLiters);
+        Solution result = OptimizationProblemMapper.CreateSolution(solution, sourceCollection, waterLiters);
         //Assert
 
         // Assert
@@ -946,7 +939,7 @@ public class OptimizationProblemMapperTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            Mapper.CreateOptimizationProblem(target, sourceCollection, settings));
+            OptimizationProblemMapper.CreateOptimizationProblem(target, sourceCollection, settings));
     }
 
     [Fact]
@@ -967,7 +960,7 @@ public class OptimizationProblemMapperTests
         };
 
         // Act & Assert
-        Assert.Throws<ArgumentOutOfRangeException>(() => Mapper.CreateSolution(solution, sourceCollection));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OptimizationProblemMapper.CreateSolution(solution, sourceCollection));
     }
 
     [Fact]
@@ -983,7 +976,7 @@ public class OptimizationProblemMapperTests
         IReadOnlyList<Fertilizer> sourceCollection = new List<Fertilizer>();
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => Mapper.CreateSolution(solution, sourceCollection));
+        Assert.Throws<ArgumentException>(() => OptimizationProblemMapper.CreateSolution(solution, sourceCollection));
     }
 
     /// <summary>
@@ -1000,7 +993,7 @@ public class OptimizationProblemMapperTests
         SolutionFinderSettings settings = new SolutionFinderSettingsBuilder().AddN(1).Build();
 
         // Act
-        OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, shelf, settings);
+        OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, shelf, settings);
 
         // Assert
         string first = shelf[0].RefId.Value.ToString();
@@ -1027,7 +1020,7 @@ public class OptimizationProblemMapperTests
         };
 
         // Act
-        Solution? solution = Mapper.CreateSolution(weights, shelf, 10);
+        Solution? solution = OptimizationProblemMapper.CreateSolution(weights, shelf, 10);
 
         // Assert
         Assert.Equal(["Bag one", "Epsom"], solution!.Select(f => f.Name.Value));
@@ -1053,7 +1046,7 @@ public class OptimizationProblemMapperTests
         };
 
         // Act
-        Solution? solution = Mapper.CreateSolution(weights, shelf);
+        Solution? solution = OptimizationProblemMapper.CreateSolution(weights, shelf);
 
         // Assert
         Assert.Empty(solution!.Substitutes);
@@ -1075,7 +1068,7 @@ public class OptimizationProblemMapperTests
         Dictionary<string, double> weights = new() { [shelf[0].RefId.Value.ToString()] = gramsPerLiter };
 
         // Act
-        Solution? solution = Mapper.CreateSolution(weights, shelf, 100);
+        Solution? solution = OptimizationProblemMapper.CreateSolution(weights, shelf, 100);
 
         // Assert
         Assert.NotNull(solution);
@@ -1111,7 +1104,7 @@ public class OptimizationProblemMapperTests
             .Build();
 
         // Act
-        OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, sourceCollection, settings);
+        OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, sourceCollection, settings);
 
         // Assert
         Assert.Contains("Na", problem.Constraints.Select(c => c.Name));
@@ -1122,56 +1115,52 @@ public class OptimizationProblemMapperTests
     public void CreateSolution_NullSolutionValues_ThrowsArgumentNullException()
     {
         // Arrange
-        OptimizationProblemMapper mapper = new OptimizationProblemMapper();
         Dictionary<string, double> nullSolutionValues = null;
         IReadOnlyList<Fertilizer> sourceCollection = [new FertilizerBuilder().Build()];
         double waterLiters = 1.0;
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() =>
-            mapper.CreateSolution(nullSolutionValues, sourceCollection, waterLiters));
+            OptimizationProblemMapper.CreateSolution(nullSolutionValues, sourceCollection, waterLiters));
     }
 
     [Fact]
     public void CreateSolution_EmptySolutionValues_ThrowsArgumentException()
     {
         // Arrange
-        OptimizationProblemMapper mapper = new OptimizationProblemMapper();
         Dictionary<string, double> emptySolutionValues = new Dictionary<string, double>();
         IReadOnlyList<Fertilizer> sourceCollection = [new FertilizerBuilder().Build()];
         double waterLiters = 1.0;
 
         // Act & Assert
         Assert.Throws<ArgumentException>(
-            () => mapper.CreateSolution(emptySolutionValues, sourceCollection, waterLiters));
+            () => OptimizationProblemMapper.CreateSolution(emptySolutionValues, sourceCollection, waterLiters));
     }
 
     [Fact]
     public void CreateSolution_NullSourceCollection_ThrowsArgumentNullException()
     {
         // Arrange
-        OptimizationProblemMapper mapper = new OptimizationProblemMapper();
         Dictionary<string, double> solutionValues = new Dictionary<string, double> { { "key", 1.0 } };
         IReadOnlyList<Fertilizer> nullSourceCollection = null;
         double waterLiters = 1.0;
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() =>
-            mapper.CreateSolution(solutionValues, nullSourceCollection, waterLiters));
+            OptimizationProblemMapper.CreateSolution(solutionValues, nullSourceCollection, waterLiters));
     }
 
     [Fact]
     public void CreateSolution_EmptySourceCollection_ThrowsArgumentException()
     {
         // Arrange
-        OptimizationProblemMapper mapper = new OptimizationProblemMapper();
         Dictionary<string, double> solutionValues = new Dictionary<string, double> { { "key", 1.0 } };
         IReadOnlyList<Fertilizer> emptySourceCollection = new List<Fertilizer>();
         double waterLiters = 1.0;
 
         // Act & Assert
         Assert.Throws<ArgumentException>(
-            () => mapper.CreateSolution(solutionValues, emptySourceCollection, waterLiters));
+            () => OptimizationProblemMapper.CreateSolution(solutionValues, emptySourceCollection, waterLiters));
     }
 
     // Additional test for checking non-positive waterLiters
@@ -1181,11 +1170,10 @@ public class OptimizationProblemMapperTests
     public void CreateSolution_NonPositiveWaterLiters_ThrowsArgumentException(double waterLiters)
     {
         // Arrange
-        OptimizationProblemMapper mapper = new OptimizationProblemMapper();
         Dictionary<string, double> solutionValues = new Dictionary<string, double> { { "key", 1.0 } };
         IReadOnlyList<Fertilizer> sourceCollection = [new FertilizerBuilder().Build()];
 
         // Act & Assert
-        Assert.Throws<ArgumentOutOfRangeException>(() => mapper.CreateSolution(solutionValues, sourceCollection, waterLiters));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OptimizationProblemMapper.CreateSolution(solutionValues, sourceCollection, waterLiters));
     }
 }

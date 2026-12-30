@@ -36,7 +36,7 @@ public class TankProfileTests
     public void Plus_KeepsAllThreeNitrogenFormsSeparate()
     {
         // Arrange
-        WaterProfile water = new WaterProfileBuilder().AddNitrate(6).AddAmmonium(2).AddAmine(1).Build();
+        WaterProfile water = new WaterProfileBuilder().AddNitrate(6).AddAmmonium(2).AddAmide(1).Build();
 
         // Act
         Ppm tank = SaltsOnly().Plus(water);
@@ -44,7 +44,7 @@ public class TankProfileTests
         // Assert
         tank.Nitrogen.Nitrate.Should().Be(149);
         tank.Nitrogen.Ammonium.Should().Be(9);
-        tank.Nitrogen.Amine.Should().Be(1);
+        tank.Nitrogen.Amide.Should().Be(1);
         tank.Nitrogen.Value.Should().Be(159);
     }
 
@@ -216,7 +216,7 @@ public class TankProfileTests
 
         // Act
         ConductivityEstimate without = profile.EstimateConductivity();
-        ConductivityEstimate with = profile.EstimateConductivity(bicarbonateMeqPerLitre: 1);
+        ConductivityEstimate with = profile.EstimateConductivity(bicarbonateMeqPerLiter: 1);
 
         // Assert
         with.Bicarbonate.Should().BeApproximately(44.5, 0.01);

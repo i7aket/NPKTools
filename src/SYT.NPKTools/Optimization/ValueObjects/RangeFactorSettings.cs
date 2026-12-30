@@ -16,7 +16,7 @@ namespace SYT.NPKTools.Optimization;
 /// unconstrained regardless of this value.
 /// </para>
 /// </remarks>
-public record RangeFactorSettings
+public sealed record RangeFactorSettings
 {
     /// <summary>
     /// Gets the range factor, in the range (0, 1].

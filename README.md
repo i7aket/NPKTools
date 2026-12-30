@@ -118,7 +118,7 @@ this library has been mixed and measured yet, so make a small batch first.
 
 ## Migrating from NPKTools 1.x
 
-One package replaces the six, and most of the move is a find-and-replace. [The table](https://github.com/i7aket/NPKTools/blob/main/docs/migrating.md) has every name.
+One package replaces the five, and most of the move is a find-and-replace. [The table](https://github.com/i7aket/NPKTools/blob/main/docs/migrating.md) has every name.
 
 ## Developers
 

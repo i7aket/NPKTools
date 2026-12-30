@@ -28,7 +28,7 @@ public sealed record MolarProfile
     internal MolarProfile(
         double nitrate,
         double ammonium,
-        double amine,
+        double amide,
         double phosphorus,
         double potassium,
         double calcium,
@@ -47,7 +47,7 @@ public sealed record MolarProfile
     {
         Nitrate = nitrate;
         Ammonium = ammonium;
-        Amine = amine;
+        Amide = amide;
         Phosphorus = phosphorus;
         Potassium = potassium;
         Calcium = calcium;
@@ -71,11 +71,11 @@ public sealed record MolarProfile
     /// <summary>Gets ammonium nitrogen in mM.</summary>
     public double Ammonium { get; }
 
-    /// <summary>Gets amine nitrogen — urea — in mM.</summary>
-    public double Amine { get; }
+    /// <summary>Gets amide nitrogen — urea — in mM.</summary>
+    public double Amide { get; }
 
     /// <summary>Gets total nitrogen in mM, across all three forms.</summary>
-    public double Nitrogen => Nitrate + Ammonium + Amine;
+    public double Nitrogen => Nitrate + Ammonium + Amide;
 
     /// <summary>Gets phosphorus in mM.</summary>
     public double Phosphorus { get; }

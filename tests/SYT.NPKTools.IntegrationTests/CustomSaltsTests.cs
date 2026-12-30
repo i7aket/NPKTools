@@ -141,7 +141,7 @@ public class CustomSaltsTests
 
         // Assert — concentrating moves the water, not the salt, so the dose reconstitutes that recipe
         Assert.Equal(100, plan.DilutionRatio, 9);
-        Assert.Equal(10, plan.MillilitresPerLiter, 9);
+        Assert.Equal(10, plan.MillilitersPerLiter, 9);
         Assert.Equal(
             recipe.Sum(f => f.Weight.Value),
             plan.TankA.TotalGrams + plan.TankB.TotalGrams,

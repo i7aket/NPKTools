@@ -18,11 +18,11 @@
   -->
 
   <!--
-    The unit tests exercise two internal helpers directly: ThrowIf's guard clauses, and
-    ReportFormatter's culture handling — the latter is the regression test for a shipped bug, so it
-    asserts on the formatter itself rather than only through the public report methods.
+    The unit tests exercise the classes behind the interfaces directly, and helpers such as ThrowIf's guard
+    clauses. The differential tests need the problem that the mapper builds, to give two solvers the same one.
   -->
   <ItemGroup>
+    <InternalsVisibleTo Include="SYT.NPKTools.OrTools.Tests" />
     <InternalsVisibleTo Include="SYT.NPKTools.Tests" />
   </ItemGroup>
 

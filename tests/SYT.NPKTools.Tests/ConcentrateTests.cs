@@ -134,7 +134,7 @@ public class ConcentrateTests
         double workingLiters,
         double concentrateLiters,
         double expectedRatio,
-        double expectedMillilitresPerLiter)
+        double expectedMillilitersPerLiter)
     {
         // Arrange
         Solution solution = new([CalciumNitrate(100)], workingLiters);
@@ -144,7 +144,7 @@ public class ConcentrateTests
 
         // Assert
         plan.DilutionRatio.Should().BeApproximately(expectedRatio, Precision);
-        plan.MillilitresPerLiter.Should().BeApproximately(expectedMillilitresPerLiter, Precision);
+        plan.MillilitersPerLiter.Should().BeApproximately(expectedMillilitersPerLiter, Precision);
     }
 
     /// <summary>

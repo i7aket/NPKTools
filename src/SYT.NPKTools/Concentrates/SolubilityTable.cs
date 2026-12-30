@@ -36,24 +36,24 @@ public sealed class SolubilityTable
     /// <summary>
     /// Initializes a new instance of the <see cref="SolubilityTable"/> class.
     /// </summary>
-    /// <param name="gramsPerLitreAt20C">
+    /// <param name="gramsPerLiterAt20C">
     /// Solubility in grams per litre of water at 20 °C, keyed by fertilizer name. Names are matched
     /// case-insensitively. Use <see cref="double.PositiveInfinity"/> for a salt that is miscible.
     /// </param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="gramsPerLitreAt20C"/> is null.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="gramsPerLiterAt20C"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when any value is zero, negative or NaN.</exception>
-    public SolubilityTable(IEnumerable<KeyValuePair<string, double>> gramsPerLitreAt20C)
+    public SolubilityTable(IEnumerable<KeyValuePair<string, double>> gramsPerLiterAt20C)
     {
-        ArgumentNullException.ThrowIfNull(gramsPerLitreAt20C);
+        ArgumentNullException.ThrowIfNull(gramsPerLiterAt20C);
 
         _gramsPerLitre = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
 
-        foreach ((string name, double limit) in gramsPerLitreAt20C)
+        foreach ((string name, double limit) in gramsPerLiterAt20C)
         {
             if (double.IsNaN(limit) || limit <= 0)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(gramsPerLitreAt20C),
+                    nameof(gramsPerLiterAt20C),
                     limit,
                     $"'{name}' has a solubility of {limit}, which is not a quantity that can dissolve.");
             }
@@ -149,22 +149,22 @@ public sealed class SolubilityTable
     /// Returns a copy of this table with one salt's limit added or replaced.
     /// </summary>
     /// <param name="fertilizerName">The fertilizer's name, matched case-insensitively.</param>
-    /// <param name="gramsPerLitreAt20C">
+    /// <param name="gramsPerLiterAt20C">
     /// How much dissolves in a litre of water at 20 °C. A bag label or supplier datasheet is the right
     /// source for a salt of your own.
     /// </param>
     /// <returns>A new table; this one is unchanged.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="fertilizerName"/> is null or blank.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <paramref name="gramsPerLitreAt20C"/> is zero, negative or NaN.
+    /// Thrown when <paramref name="gramsPerLiterAt20C"/> is zero, negative or NaN.
     /// </exception>
-    public SolubilityTable With(string fertilizerName, double gramsPerLitreAt20C)
+    public SolubilityTable With(string fertilizerName, double gramsPerLiterAt20C)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fertilizerName);
 
         Dictionary<string, double> merged = new(_gramsPerLitre, StringComparer.OrdinalIgnoreCase)
         {
-            [fertilizerName] = gramsPerLitreAt20C
+            [fertilizerName] = gramsPerLiterAt20C
         };
 
         return new SolubilityTable(merged);

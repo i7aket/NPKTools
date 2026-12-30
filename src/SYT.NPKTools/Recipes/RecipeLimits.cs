@@ -112,7 +112,7 @@ public sealed record RecipeLimits
     {
         ArgumentNullException.ThrowIfNull(solution);
 
-        double reduced = solution.Nitrogen.Ammonium + solution.Nitrogen.Amine;
+        double reduced = solution.Nitrogen.Ammonium + solution.Nitrogen.Amide;
         IEnumerable<LimitWarning> all =
         [
             .. reduced > AmmoniumTrace ? [new LimitWarning(Names.N, reduced, AmmoniumShare * solution.Nitrogen.Value)] : Array.Empty<LimitWarning>(),

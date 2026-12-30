@@ -91,7 +91,7 @@ public class FertilizerValueObjectTests
         FertilizerNitrogen nitrogen = new FertilizerNitrogen(10, 5, 1);
         nitrogen.Nitrate.Should().Be(10);
         nitrogen.Ammonium.Should().Be(5);
-        nitrogen.Amine.Should().Be(1);
+        nitrogen.Amide.Should().Be(1);
         nitrogen.Value.Should().Be(16);
     }
 
@@ -310,9 +310,9 @@ public class FertilizerValueObjectTests
     [InlineData(0, -5, 0)]
     [InlineData(0, 0, -1)]
     public void FertilizerNitrogen_WithNegativeValue_ShouldThrowException(double nitrate, double ammonium,
-        double amine)
+        double amide)
     {
-        Action act = () => new FertilizerNitrogen(nitrate, ammonium, amine);
+        Action act = () => new FertilizerNitrogen(nitrate, ammonium, amide);
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
 
@@ -480,11 +480,11 @@ public class FertilizerValueObjectTests
         // Arrange
         double nitrate = 10;
         double ammonium = 5;
-        double amine = 1;
+        double amide = 1;
         double expectedValue = 16;
 
         // Act
-        FertilizerNitrogen fertilizerNitrogen = new FertilizerNitrogen(nitrate, ammonium, amine);
+        FertilizerNitrogen fertilizerNitrogen = new FertilizerNitrogen(nitrate, ammonium, amide);
 
         // Assert
         fertilizerNitrogen.Value.Should().Be(expectedValue);

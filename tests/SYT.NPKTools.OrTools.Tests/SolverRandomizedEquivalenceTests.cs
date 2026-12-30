@@ -25,7 +25,6 @@ namespace SYT.NPKTools.OrTools.Tests;
 /// </remarks>
 public class SolverRandomizedEquivalenceTests
 {
-    private static readonly OptimizationProblemMapper Mapper = new();
     private static readonly GoogleOrToolsOptimizationSolver OrTools = new();
     private static readonly SimplexOptimizationSolver Simplex = new();
 
@@ -98,7 +97,7 @@ public class SolverRandomizedEquivalenceTests
             .AddN(0.8).AddP(0.8).AddK(0.8).AddCa(0.8).AddMg(0.8)
             .Build();
 
-        OptimizationProblem problem = Mapper.CreateOptimizationProblem(target, catalogue, settings);
+        OptimizationProblem problem = OptimizationProblemMapper.CreateOptimizationProblem(target, catalogue, settings);
 
         Dictionary<string, double>? fromOrTools = OrTools.Solve(problem);
         Dictionary<string, double>? fromSimplex = Simplex.Solve(problem);

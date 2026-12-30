@@ -70,7 +70,7 @@ public class StartScreenTests
         foreach (RecipeView recipe in model.Recipes)
         {
             recipe.Mix.Select(f => f.Name.Value).Should().NotContain(["Urea", "Urea Phosphate (UP)", "Potassium Chloride"]);
-            recipe.InTank.Nitrogen.Amine.Should().Be(0);
+            recipe.InTank.Nitrogen.Amide.Should().Be(0);
             recipe.InTank.Chlorine.Value.Should().Be(0);
             recipe.InTank.Nitrogen.Value.Should().BeApproximately(150, 1.5);
             recipe.InTank.Phosphorus.Value.Should().BeApproximately(50, 0.5);

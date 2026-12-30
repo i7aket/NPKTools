@@ -3,4 +3,4 @@ namespace SYT.NPKTools.Nutrients;
 /// <summary>
 /// Represents the measured concentration of magnesium (Mg) in parts per million.
 /// </summary>
-public record MagnesiumPpm(double Value) : ElementFieldBase(Value);
+public sealed record MagnesiumPpm(double Value) : ElementFieldBase(Value);

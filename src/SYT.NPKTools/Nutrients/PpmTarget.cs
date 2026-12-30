@@ -98,11 +98,11 @@ public sealed class PpmTarget
     /// for zero.
     /// </summary>
     /// <remarks>
-    /// <see cref="PpmTargetParser"/> and <see cref="PpmTargetBuilder"/> fill this in; a target constructed directly
-    /// sets every element. <see cref="Recipes.RecipeFinder"/> tells the two apart. The older
+    /// <see cref="IPpmTargetParser"/> and <see cref="PpmTargetBuilder"/> fill this in.
+    /// <see cref="Recipes.RecipeFinder"/> tells the two apart. The older
     /// <see cref="IFertilizerOptimizationService"/> does so for sulfur only, and reads any other element as zero.
     /// </remarks>
-    public IReadOnlySet<string> Unset { get; init; } = new HashSet<string>();
+    public IReadOnlySet<string> Unset { get; internal init; } = new HashSet<string>();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PpmTarget"/> class.
@@ -125,7 +125,7 @@ public sealed class PpmTarget
     /// <param name="na">Sodium (Na) target in ppm.</param>
     /// <param name="liters">The volume of water, in liters, the targets apply to.</param>
     /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
-    public PpmTarget(
+    internal PpmTarget(
         NitrogenPpmTarget n,
         PhosphorusPpmTarget p,
         PotassiumPpmTarget k,

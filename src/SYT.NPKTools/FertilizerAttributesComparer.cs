@@ -51,7 +51,7 @@ public sealed class FertilizerAttributesComparer : IEqualityComparer<FertilizerA
         unchecked // Overflow is fine, just wrap
         {
             int hash = 19;
-            hash = hash * 31 + obj.Price.GetHashCode();
+            hash = hash * 31 + (obj.Price?.GetHashCode() ?? 0);
             hash = hash * 31 + obj.Nitrogen.GetHashCode();
             hash = hash * 31 + obj.Phosphorus.GetHashCode();
             hash = hash * 31 + obj.Potassium.GetHashCode();

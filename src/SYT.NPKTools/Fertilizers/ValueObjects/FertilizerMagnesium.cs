@@ -2,7 +2,7 @@ namespace SYT.NPKTools.Fertilizers;
 /// <summary>
 /// Represents the magnesium content in the fertilizer, differentiated by non-chelated and EDTA forms.
 /// </summary>
-public record FertilizerMagnesium
+public sealed record FertilizerMagnesium
 {
     public double MgNonChelated { get; }
     public double MgEdta { get; }

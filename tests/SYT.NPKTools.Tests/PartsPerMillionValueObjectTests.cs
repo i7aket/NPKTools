@@ -307,11 +307,11 @@ public class PartsPerMillionValueObjectTests
         // Arrange
         double nitrate = 10;
         double ammonium = 5;
-        double amine = 2;
-        double expectedTotal = nitrate + ammonium + amine;
+        double amide = 2;
+        double expectedTotal = nitrate + ammonium + amide;
 
         // Act
-        NitrogenPpm nitrogen = new NitrogenPpm(nitrate, ammonium, amine);
+        NitrogenPpm nitrogen = new NitrogenPpm(nitrate, ammonium, amide);
 
         // Assert
         nitrogen.Value.Should().Be(expectedTotal);

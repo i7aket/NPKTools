@@ -9,8 +9,8 @@ namespace SYT.NPKTools.Nutrients;
 /// <para>
 /// Three groups rather than two, because the library already draws the finer distinction and an
 /// interface that draws only the coarse one loses information. <see cref="Micro"/> is what
-/// <see cref="FertilizerBundleGenerator"/> doses for. <see cref="CounterIons"/> is chlorine
-/// and sodium: they arrive with other salts rather than being dosed for, which is why the generator
+/// <see cref="IFertilizerOptimizationService.FindMicroSolutions"/> doses for. <see cref="CounterIons"/> is chlorine
+/// and sodium: they arrive with other salts rather than being dosed for, which is why the search
 /// leaves them out of its own micro list — reporting them as uncovered would be noise.
 /// </para>
 /// <para>

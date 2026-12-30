@@ -35,6 +35,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **The calculator has a new address**, <https://lab.mixsystems.net/npk/>. Links to the old one open the same recipe there.
   Whoever has a recipe or fertilizers saved in the browser can download them at the old address, which says where to open
   the files at the new one.
+- **Breaking: the public API is what will stay in 1.0.** What nobody had to call is hidden, and the names are settled.
+  `docs/migrating.md` has the table from NPKTools 1.x. Since 1.0.0-preview.5:
+  - **A fertilizer without a price has none.** `Fertilizer.Price` was 1, which could not be told from a real price of 1, and is null
+    now. `IFertilizerOptimizer` and the services on it look for the cheapest mix when every salt has a price, and for the
+    lightest otherwise. Before, a salt nobody had priced competed at a price of 1.
+  - `FertilizerOptimizationAdapter`, `OptimizationProblemMapper` with its interface, `PpmCalculationService`, `PpmTargetParser`,
+    `FertilizerBundleRepository` and `FertilizerBundleGenerator` are not public. `NpkTools.Create…` gives what they did, and
+    `FertilizerBundleGenerator.IsMicro(salt)` is `salt.IsMicro()`.
+  - `Fertilizer`, `Ppm`, `PpmTarget`, `WaterProfile` and `SolutionFinderSettings` are made by their builders only: the constructors
+    with up to twenty numbers in a row are not public. Neither is `new NutrientRatios(ppm)`: call `ppm.Ratios()`.
+  - No record or builder can be derived from, and the `…BuilderBase<T>` classes are gone.
+  - `Amine` is `Amide`, which is what the nitrogen of urea is: `FertilizerNitrogen.Amide`, `NitrogenPpm.Amide`,
+    `MolarProfile.Amide`, `PpmBuilder.AddAmide`.
+  - Litres are spelled one way, `Liter`: `MilliequivalentsPerLiter`, `Milliliters`, `MillilitersPerLiter`, `EquivalentsPerLiter`,
+    `DensityGramsPerMilliliter`, and the parameters named after them.
+  - `ConductivityEstimate.FinishedSolutionFactor` and `ValidatedIonicStrength` are properties instead of constants, so a better
+    figure reaches applications without compiling them again.
+- **A breaking change fails the build.** Every pack compares the API with the last release.
 - The runtime is kept by the browser for a year instead of ten minutes, a page such as `/npk/fertilizers` opens by itself
   instead of as an error, and the page may load nothing from any other site.
 - **Breaking:** the fertilizers people add are `FertilizerDefinition`s. `CustomSalt` is gone, and so are

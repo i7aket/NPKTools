@@ -38,6 +38,20 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
+  <!--
+    `dotnet pack` compares the package with the last one on NuGet and fails when something that was public is gone or
+    has changed, down to the name of a parameter, which callers may have written out. CI packs on every change.
+
+    The baseline is the last release: the first change after one moves it on and deletes the CompatibilitySuppressions.xml
+    beside the projects, and the release workflow refuses to publish until that is done. The file lists the breaks that
+    were meant. CONTRIBUTING.md says how to add one.
+  -->
+  <PropertyGroup>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.0.0-preview.5</PackageValidationBaselineVersion>
+    <ApiCompatEnableRuleCannotChangeParameterName>true</ApiCompatEnableRuleCannotChangeParameterName>
+  </PropertyGroup>
+
   <!-- Debugging support: SourceLink ships in the SDK, so no PackageReference is needed. -->
   <PropertyGroup>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

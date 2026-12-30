@@ -7,7 +7,7 @@ namespace SYT.NPKTools.Fertilizers;
 /// Represents the copper content in the fertilizer, detailing both non-chelated and EDTA-chelated forms.
 /// This class calculates the total copper content by summing both forms, providing a comprehensive view of available copper nutrients.
 /// </summary>
-public record FertilizerCopper
+public sealed record FertilizerCopper
 {
     public double CuNonChelated { get; }
     public double CuEdta { get; }

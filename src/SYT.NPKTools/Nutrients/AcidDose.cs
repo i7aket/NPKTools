@@ -46,45 +46,45 @@ public static class AcidDose
     /// <summary>
     /// Works out the acid a tank needs, and what that acid contributes.
     /// </summary>
-    /// <param name="alkalinityMilliequivalentsPerLitre">The water's alkalinity, in meq/L.</param>
+    /// <param name="alkalinityMilliequivalentsPerLiter">The water's alkalinity, in meq/L.</param>
     /// <param name="waterPh">The pH of the untreated water.</param>
     /// <param name="targetPh">The pH to reach.</param>
     /// <param name="acid">The acid to use.</param>
-    /// <param name="litres">The volume of the tank.</param>
+    /// <param name="liters">The volume of the tank.</param>
     /// <returns>The plan. Zero throughout when nothing needs neutralising.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="acid"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown when the alkalinity is negative, a pH is outside 0–14, or the volume is not positive.
     /// </exception>
     public static AcidPlan Calculate(
-        double alkalinityMilliequivalentsPerLitre,
+        double alkalinityMilliequivalentsPerLiter,
         double waterPh,
         double targetPh,
         Acid acid,
-        double litres)
+        double liters)
     {
         ArgumentNullException.ThrowIfNull(acid);
-        ArgumentOutOfRangeException.ThrowIfNegative(alkalinityMilliequivalentsPerLitre);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(litres);
+        ArgumentOutOfRangeException.ThrowIfNegative(alkalinityMilliequivalentsPerLiter);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(liters);
 
         double residualFraction = BicarbonateFraction(targetPh);
         double waterFraction = BicarbonateFraction(waterPh);
 
-        if (alkalinityMilliequivalentsPerLitre <= 0 || targetPh >= waterPh)
+        if (alkalinityMilliequivalentsPerLiter <= 0 || targetPh >= waterPh)
         {
-            return new AcidPlan(0, 0, acid.NutrientSymbol, 0, alkalinityMilliequivalentsPerLitre);
+            return new AcidPlan(0, 0, acid.NutrientSymbol, 0, alkalinityMilliequivalentsPerLiter);
         }
 
-        double totalCarbonate = alkalinityMilliequivalentsPerLitre / waterFraction;
+        double totalCarbonate = alkalinityMilliequivalentsPerLiter / waterFraction;
         double freeProtons = Math.Pow(10, -targetPh) * 1000;
         double residual = (totalCarbonate * residualFraction) - freeProtons;
-        double needed = Math.Max(0, alkalinityMilliequivalentsPerLitre - residual);
+        double needed = Math.Max(0, alkalinityMilliequivalentsPerLiter - residual);
 
         return new AcidPlan(
             needed,
-            needed * litres / acid.EquivalentsPerLitre,
+            needed * liters / acid.EquivalentsPerLiter,
             acid.NutrientSymbol,
             needed * acid.MilligramsOfNutrientPerMilliequivalent,
-            Math.Max(0, alkalinityMilliequivalentsPerLitre - needed));
+            Math.Max(0, alkalinityMilliequivalentsPerLiter - needed));
     }
 }

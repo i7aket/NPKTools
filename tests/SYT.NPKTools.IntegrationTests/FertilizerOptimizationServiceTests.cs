@@ -15,12 +15,9 @@ public class FertilizerOptimizationServiceTests
         // Exercises the shipped default. The OR-Tools backend has its own tests, and
         // SolverEquivalenceTests proves the two agree on every preset bundle.
         IOptimizationProblemSolver solver = new SimplexOptimizationSolver();
-        IOptimizationProblemMapper mapper = new OptimizationProblemMapper();
-        IFertilizerOptimizer optimizer = new FertilizerOptimizationAdapter(solver, mapper);
-        IFertilizerBundleRepository bundles = new FertilizerBundleRepository();
-        FertilizerOptimizationService = new FertilizerOptimizationService(optimizer, bundles);
+        FertilizerOptimizationService = NpkTools.CreateOptimizationService(solver);
 
-        Calc = new PpmCalculationService();
+        Calc = NpkTools.CreatePpmCalculator();
     }
 
     [Fact]
@@ -196,7 +193,7 @@ public class FertilizerOptimizationServiceTests
     [Trait("Category", "Integration")]
     public void FindMacroSolutions_WithASulfurTarget_MeetsItInEverySolution(double sulfur)
     {
-        Solutions found = FertilizerOptimizationService.FindMacroSolutions(new PpmTargetParser().Parse(
+        Solutions found = FertilizerOptimizationService.FindMacroSolutions(NpkTools.CreateTargetParser().Parse(
             FormattableString.Invariant($"N=150 P=50 K=200 Ca=100 Mg=50 S={sulfur} L=100")));
 
         Assert.True(sulfur == 0 || found.Count > 0);
@@ -211,7 +208,7 @@ public class FertilizerOptimizationServiceTests
     public void FindMacroSolutions_WithoutASulfurTarget_LeavesSulfurOpen()
     {
         Solutions found = FertilizerOptimizationService.FindMacroSolutions(
-            new PpmTargetParser().Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100"));
+            NpkTools.CreateTargetParser().Parse("N=150 P=50 K=200 Ca=100 Mg=50 L=100"));
 
         Assert.NotEmpty(found);
         Assert.Contains(found, solution => Calc.CalculatePpm(solution, solution.WaterLiters).Sulfur.Value > 50);

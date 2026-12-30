@@ -92,6 +92,14 @@ jobs:
             exit 1
           fi
 
+          # Packing compares the public API with this version. An old one lets through a break of anything added since.
+          BASELINE=$(grep -oPm1 '(?<=<PackageValidationBaselineVersion>)[^<]+' src/Directory.Build.props)
+          PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' --exclude "v$VERSION" HEAD)
+          if [ "$PACKAGES" = library ] && [ "v$BASELINE" != "$PREVIOUS" ]; then
+            echo "::error::The API is compared with $BASELINE, and the last release is $PREVIOUS. Set PackageValidationBaselineVersion in src/Directory.Build.props."
+            exit 1
+          fi
+
           # The components are built against the library in this commit and installed with the one on NuGet. If those two
           # differ, the first sign of it is a MissingMethodException on somebody's page.
           if [ "$PACKAGES" = blazor ] && ! git diff --quiet "v$LIBRARY" -- src/SYT.NPKTools; then

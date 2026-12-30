@@ -3,7 +3,7 @@ namespace SYT.NPKTools.Fertilizers;
 /// Represents the calcium content in the fertilizer, detailing both non-chelated and EDTA-chelated forms.
 /// This class provides a total combined value of both forms of calcium for comprehensive nutrient analysis.
 /// </summary>
-public record FertilizerCalcium
+public sealed record FertilizerCalcium
 {
     public double CaNonChelated { get; set; }
     public double CaEdta { get; set; }

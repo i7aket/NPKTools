@@ -3,4 +3,4 @@ namespace SYT.NPKTools.Optimization;
 /// <summary>
 /// Precision setting for magnesium (Mg) during optimization. A value of 0 leaves the element unconstrained; values up to 1 tighten the allowed deviation.
 /// </summary>
-public record MagnesiumSettings(double Value = 1) : SettingsFieldBase(Value);
+public sealed record MagnesiumSettings(double Value = 1) : SettingsFieldBase(Value);

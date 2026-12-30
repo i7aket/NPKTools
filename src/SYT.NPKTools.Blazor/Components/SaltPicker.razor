@@ -2,7 +2,7 @@
 
 @*
     The shelf. Lifted out of Home.razor because a list plus an entry form is more than a page should
-    hold inline, and the grouping is not ours to decide — FertilizerBundleGenerator.IsMicro classifies
+    hold inline, and the grouping is not ours to decide — FertilizerExtensions.IsMicro classifies
     by composition, so a salt the grower adds lands in the right group without a flag to get wrong.
 *@
 
@@ -35,7 +35,7 @@
     @{ HashSet<string> own = [.. Model.Own.Select(one => one.Id)]; }
     <div class="npk-salt-list">
         @foreach (IGrouping<bool, Fertilizer> group in Model.Catalogue
-            .GroupBy(FertilizerBundleGenerator.IsMicro)
+            .GroupBy(FertilizerExtensions.IsMicro)
             .OrderBy(g => g.Key))
         {
             <div class="npk-salt-group">@(group.Key ? T["salts.group.micro"] : T["salts.group.macro"])</div>

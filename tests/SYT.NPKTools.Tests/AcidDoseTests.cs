@@ -47,8 +47,8 @@ public class AcidDoseTests
     {
         AcidPlan plan = AcidDose.Calculate(ModerateAlkalinity, 7.6, 5.8, Acid.Nitric60, 100);
 
-        plan.MilliequivalentsPerLitre.Should().BeApproximately(2.089, 0.005);
-        (plan.MilliequivalentsPerLitre / ModerateAlkalinity).Should().BeApproximately(0.768, 0.005);
+        plan.MilliequivalentsPerLiter.Should().BeApproximately(2.089, 0.005);
+        (plan.MilliequivalentsPerLiter / ModerateAlkalinity).Should().BeApproximately(0.768, 0.005);
     }
 
     /// <summary>
@@ -60,7 +60,7 @@ public class AcidDoseTests
     {
         AcidPlan plan = AcidDose.Calculate(ModerateAlkalinity, 7.6, 5.8, Acid.Nitric60, 100);
 
-        plan.Millilitres.Should().BeApproximately(16.05, 0.1);
+        plan.Milliliters.Should().BeApproximately(16.05, 0.1);
         plan.NutrientSymbol.Should().Be("N");
         plan.NutrientPpm.Should().BeApproximately(29.3, 0.1);
     }
@@ -78,7 +78,7 @@ public class AcidDoseTests
 
         plan.NutrientSymbol.Should().Be("P");
         plan.NutrientPpm.Should().BeApproximately(64.7, 0.5);
-        plan.Millilitres.Should().BeApproximately(14.3, 0.1);
+        plan.Milliliters.Should().BeApproximately(14.3, 0.1);
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public class AcidDoseTests
         AcidPlan plan = AcidDose.Calculate(ModerateAlkalinity, 7.6, 5.8, Acid.Sulfuric98, 100);
 
         plan.NutrientSymbol.Should().Be("S");
-        plan.Millilitres.Should().BeApproximately(5.69, 0.1);
+        plan.Milliliters.Should().BeApproximately(5.69, 0.1);
         plan.NutrientPpm.Should().BeApproximately(33.5, 0.5);
     }
 
@@ -110,11 +110,11 @@ public class AcidDoseTests
     [InlineData("Sulfuric98", 36.69)]
     [InlineData("Sulfuric37", 9.63)]
     [Trait("Category", "Unit")]
-    public void EquivalentsPerLitre_MatchTheTable(string id, double expected)
+    public void EquivalentsPerLiter_MatchTheTable(string id, double expected)
     {
         Acid acid = Acid.All.Single(a => a.Id == id);
 
-        acid.EquivalentsPerLitre.Should().BeApproximately(expected, 0.02);
+        acid.EquivalentsPerLiter.Should().BeApproximately(expected, 0.02);
     }
 
     /// <summary>
@@ -135,8 +135,8 @@ public class AcidDoseTests
     {
         AcidPlan plan = AcidDose.Calculate(alkalinity, waterPh, targetPh, Acid.Nitric60, 100);
 
-        plan.MilliequivalentsPerLitre.Should().Be(0);
-        plan.Millilitres.Should().Be(0);
+        plan.MilliequivalentsPerLiter.Should().Be(0);
+        plan.Milliliters.Should().Be(0);
         plan.NutrientPpm.Should().Be(0);
     }
 
@@ -174,7 +174,7 @@ public class AcidDoseTests
         AcidPlan small = AcidDose.Calculate(ModerateAlkalinity, 7.6, 5.8, Acid.Nitric60, 10);
         AcidPlan large = AcidDose.Calculate(ModerateAlkalinity, 7.6, 5.8, Acid.Nitric60, 1000);
 
-        large.Millilitres.Should().BeApproximately(small.Millilitres * 100, 0.01);
+        large.Milliliters.Should().BeApproximately(small.Milliliters * 100, 0.01);
         large.NutrientPpm.Should().BeApproximately(small.NutrientPpm, 1e-9);
     }
 
@@ -187,6 +187,6 @@ public class AcidDoseTests
     {
         Acid custom = new(AcidKind.Nitric, 60, 1.367);
 
-        custom.EquivalentsPerLitre.Should().BeApproximately(Acid.Nitric60.EquivalentsPerLitre, 1e-9);
+        custom.EquivalentsPerLiter.Should().BeApproximately(Acid.Nitric60.EquivalentsPerLiter, 1e-9);
     }
 }

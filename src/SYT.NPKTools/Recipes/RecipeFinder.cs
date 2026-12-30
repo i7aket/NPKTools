@@ -89,7 +89,6 @@ public static class RecipeFinder
     private static readonly string[] Balanced = [Names.N, Names.P, Names.K, Names.Ca, Names.Mg];
 
     private static readonly PpmCalculationService Calculator = new();
-    private static readonly OptimizationProblemMapper Mapper = new();
 
     /// <summary>
     /// Where each element is found in a target and in a solution.
@@ -315,7 +314,7 @@ public static class RecipeFinder
             // Ammonium in the water can be made up for with nitrate, but not by going over on nitrogen. Where that would
             // take more than the target has room for, the salts keep to the share among themselves.
             double share = request.Limits.AmmoniumShare;
-            double room = share * _water.Nitrogen.Value - _water.Nitrogen.Ammonium - _water.Nitrogen.Amine;
+            double room = share * _water.Nitrogen.Value - _water.Nitrogen.Ammonium - _water.Nitrogen.Amide;
             if (room < 0 || salts.Any(salt => OverTheShare(salt) > 0))
             {
                 bool reachable = room >= 0
@@ -394,7 +393,7 @@ public static class RecipeFinder
 
             return doses.Count == 0
                 ? new Solution([], request.Target.Liters.Value)
-                : Mapper.CreateSolution(doses, request.Fertilizers, request.Target.Liters.Value);
+                : OptimizationProblemMapper.CreateSolution(doses, request.Fertilizers, request.Target.Liters.Value);
         }
 
         // Measured from the weights rather than read off the solver, so it is what weighing them out gives.
@@ -469,7 +468,7 @@ public static class RecipeFinder
 
         /// <summary>The ammonium and amide in a salt beyond the share of its own nitrogen, in percent of the salt.</summary>
         private double OverTheShare(Fertilizer salt) =>
-            salt.Nitrogen.Ammonium + salt.Nitrogen.Amine - request.Limits.AmmoniumShare * salt.Nitrogen.Value;
+            salt.Nitrogen.Ammonium + salt.Nitrogen.Amide - request.Limits.AmmoniumShare * salt.Nitrogen.Value;
 
         private static bool IsForMicronutrients(Fertilizer salt) => MainMicronutrients(salt).Length > 0;
 
@@ -637,7 +636,7 @@ public static class RecipeFinder
             double From(string element) => acid?.NutrientSymbol == element ? acid.NutrientPpm : 0;
 
             return new WaterProfile(
-                new(water.Nitrogen.Nitrate + From(Names.N), water.Nitrogen.Ammonium, water.Nitrogen.Amine),
+                new(water.Nitrogen.Nitrate + From(Names.N), water.Nitrogen.Ammonium, water.Nitrogen.Amide),
                 new(water.Phosphorus.Value + From(Names.P)),
                 water.Potassium, water.Calcium, water.Magnesium,
                 new(water.Sulfur.Value + From(Names.S)),

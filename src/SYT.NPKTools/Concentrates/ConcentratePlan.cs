@@ -49,7 +49,7 @@ public sealed record ConcentratePlan(
     /// <summary>
     /// Gets the millilitres of each tank to add per liter of finished solution.
     /// </summary>
-    public double MillilitresPerLiter => 1000d / DilutionRatio;
+    public double MillilitersPerLiter => 1000d / DilutionRatio;
 
     /// <summary>
     /// Gets both tanks.

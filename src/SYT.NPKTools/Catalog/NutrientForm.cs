@@ -15,7 +15,7 @@ internal sealed record NutrientForm(
     [
         new("N-NO3", null, f => f.Nitrogen.Nitrate, (b, percent) => b.AddNo3(percent)),
         new("N-NH4", null, f => f.Nitrogen.Ammonium, (b, percent) => b.AddNh4(percent)),
-        new("N-urea", null, f => f.Nitrogen.Amine, (b, percent) => b.AddNh2(percent)),
+        new("N-urea", null, f => f.Nitrogen.Amide, (b, percent) => b.AddNh2(percent)),
         new("P", null, f => f.Phosphorus.Value, (b, percent) => b.AddP(percent)),
         new("K", null, f => f.Potassium.Value, (b, percent) => b.AddK(percent)),
         new("Ca", null, f => f.Calcium.CaNonChelated, (b, percent) => b.AddCaNonChelated(percent)),

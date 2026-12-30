@@ -39,7 +39,7 @@ public class RecipeLimitsTests
         recipe.Elements.SingleOrDefault(e => e.Element == element)?.Actual ?? 0;
 
     private static double AmmoniumShare(Recipe recipe) =>
-        (recipe.InTank.Nitrogen.Ammonium + recipe.InTank.Nitrogen.Amine) / recipe.InTank.Nitrogen.Value;
+        (recipe.InTank.Nitrogen.Ammonium + recipe.InTank.Nitrogen.Amide) / recipe.InTank.Nitrogen.Value;
 
     /// <summary>
     /// Sulfur is asked for, iron is not, and iron sulfate is the only salt with sulfur. It used to be poured in for
@@ -99,7 +99,7 @@ public class RecipeLimitsTests
     {
         Recipe recipe = Find(Start, ReducedNitrogen, new WaterProfileBuilder().AddAmmonium(40).Build()).Recipes[0];
 
-        double reduced = recipe.InTank.Nitrogen.Ammonium + recipe.InTank.Nitrogen.Amine - 40;
+        double reduced = recipe.InTank.Nitrogen.Ammonium + recipe.InTank.Nitrogen.Amide - 40;
         reduced.Should().BeLessThanOrEqualTo(0.1001 * (recipe.InTank.Nitrogen.Value - 40));
         recipe.InTank.Nitrogen.Value.Should().BeLessThan(200);
         recipe.Warnings.Should().ContainSingle().Which.Element.Should().Be("N");

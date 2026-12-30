@@ -8,9 +8,14 @@ namespace SYT.NPKTools.Fertilizers;
 public class FertilizerAttributes
 {
     /// <summary>
-    /// Represents the monetary price of the fertilizer.
+    /// Gets the price of the fertilizer, or null when none was given.
     /// </summary>
-    public FertilizerPrice Price { get; }
+    /// <remarks>
+    /// <see cref="Optimization.IFertilizerOptimizer"/> and the search built on it look for the cheapest mix when every
+    /// fertilizer they are given has a price, and for the lightest otherwise. <see cref="Recipes.RecipeFinder"/>
+    /// does not look at prices.
+    /// </remarks>
+    public FertilizerPrice? Price { get; }
 
     /// <summary>
     /// Represents the nitrogen (N) content in the fertilizer.
@@ -96,8 +101,8 @@ public class FertilizerAttributes
     /// <summary>
     /// Initializes a new instance of the <see cref="FertilizerAttributes"/> class.
     /// </summary>
-    /// <param name="price">The monetary price of the fertilizer, used as the optimizer's cost objective.</param>
-    /// <param name="nitrogen">Nitrogen content, split into nitrate, ammonium and amine forms.</param>
+    /// <param name="price">The price of the fertilizer, or null when it is not known.</param>
+    /// <param name="nitrogen">Nitrogen content, split into nitrate, ammonium and amide forms.</param>
     /// <param name="phosphorus">Phosphorus (P) content.</param>
     /// <param name="potassium">Potassium (K) content.</param>
     /// <param name="calcium">Calcium (Ca) content, chelated and non-chelated.</param>
@@ -113,9 +118,9 @@ public class FertilizerAttributes
     /// <param name="silicon">Silicon (Si) content.</param>
     /// <param name="selenium">Selenium (Se) content.</param>
     /// <param name="sodium">Sodium (Na) content.</param>
-    /// <exception cref="ArgumentNullException">Thrown when any argument is null.</exception>
-    public FertilizerAttributes(
-        FertilizerPrice price,
+    /// <exception cref="ArgumentNullException">Thrown when any argument other than <paramref name="price"/> is null.</exception>
+    internal FertilizerAttributes(
+        FertilizerPrice? price,
         FertilizerNitrogen nitrogen,
         FertilizerPhosphorus phosphorus,
         FertilizerPotassium potassium,
@@ -133,7 +138,6 @@ public class FertilizerAttributes
         FertilizerSelenium selenium,
         FertilizerSodium sodium)
     {
-        ArgumentNullException.ThrowIfNull(price);
         Price = price;
 
         ArgumentNullException.ThrowIfNull(nitrogen);

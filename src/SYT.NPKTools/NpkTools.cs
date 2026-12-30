@@ -9,8 +9,7 @@ namespace SYT.NPKTools;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The pieces are all constructible by hand — this only saves you assembling the four-object graph
-/// the optimizer needs. Every returned type is stateless (the bundle repository caches lazily and
+/// This is where the services come from: the classes behind the interfaces are not public. Every returned type is stateless (the bundle repository caches lazily and
 /// immutably), so a single instance can be shared for the lifetime of the process.
 /// </para>
 /// <para>
@@ -50,9 +49,7 @@ public static class NpkTools
     /// </param>
     /// <returns>A ready-to-use <see cref="IFertilizerOptimizer"/>.</returns>
     public static IFertilizerOptimizer CreateOptimizer(IOptimizationProblemSolver? solver = null) =>
-        new FertilizerOptimizationAdapter(
-            solver ?? new SimplexOptimizationSolver(),
-            new OptimizationProblemMapper());
+        new FertilizerOptimizationAdapter(solver ?? new SimplexOptimizationSolver());
 
     /// <summary>
     /// Creates the ppm calculator, which measures the nutrient concentrations a fertilizer mixture

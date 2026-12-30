@@ -83,7 +83,7 @@ bundles are generated from what you ticked.
 flowchart LR
     shelf["the ticked salts"] --> gen["bundle generation<br/>the whole shelf, then the shelf<br/>minus each salt in turn"]
     gen --> lp["for each bundle:<br/>OptimizationProblem"]
-    lp --> map["IOptimizationProblemMapper"]
+    lp --> map["the mapper"]
     map --> solver["IOptimizationProblemSolver<br/><i>SimplexOptimizationSolver</i>"]
     solver --> weights["weights, or nothing"]
     weights --> dedupe["distinct recipes<br/>→ Solutions"]
@@ -116,8 +116,10 @@ Three components in a pipeline:
 - **Mapper** turns the nutrient target and the available fertilizers into a linear program —
   variables, constraints and an objective — and turns the solver's answer back into concrete
   fertilizer weights.
-- **Solver** minimises the objective (by default, cost) subject to the constraints.
-- **Adapter** drives the two and is what `IFertilizerOptimizer` exposes.
+- **Solver** minimises the objective subject to the constraints: the cost when every salt has a price, the weight
+  otherwise.
+- **Adapter** drives the two and is what `IFertilizerOptimizer` exposes. It and the mapper are not public:
+  `NpkTools.CreateOptimizer(solver)` puts them together.
 
 Each element is constrained to `target ± target × (1 − p)`, where `p` is the **smaller** of that
 element's precision setting and the global `RangeFactorSettings`. The looser of the two therefore
@@ -218,7 +220,7 @@ Misses are solved for in thousandths of a target, because the managed solver's t
 | `SYT.NPKTools.Fertilizers` | what a salt is: `Fertilizer`, `FertilizerBuilder`, `ChemicalFormula`, `FormulaComposition` |
 | `SYT.NPKTools.Catalog` | fertilizers by their labels: `FertilizerDefinition`, its checks, and `FertilizerCatalog`, which reads and writes [the file](fertilizer-format.md) |
 | `SYT.NPKTools.Recipes` | `RecipeFinder`, its request, its result and `RecipeLimits` |
-| `SYT.NPKTools.Optimization` | the search: contracts, the simplex solver, the problem mapper, settings |
+| `SYT.NPKTools.Optimization` | the search: contracts, the simplex solver, settings |
 | `SYT.NPKTools.Concentrates` | A/B tanks, solubility, saturation, `ConcentratePlan` and its warnings |
 | `SYT.NPKTools.Internal` | not public API; do not reach into it |
 
@@ -226,11 +228,13 @@ Misses are solved for in thousandths of a target, because the managed solver's t
 declare `namespace SYT.NPKTools` and `namespace SYT.NPKTools.Optimization`; a `<see cref="..."/>` written
 from the folder path will not compile.
 
-Seven public interfaces: `IPpmTargetParser`, `IPpmCalculationService`, `IFertilizerOptimizer`,
-`IFertilizerOptimizationService`, `IFertilizerBundleRepository`, `IOptimizationProblemMapper`,
-`IOptimizationProblemSolver`. Six are reachable through `NpkTools`; the exception is
-`IOptimizationProblemMapper`, which `CreateOptimizer` constructs itself with no overload to pass one, so
-substituting a mapper means building `FertilizerOptimizationAdapter` directly.
+Six public interfaces: `IPpmTargetParser`, `IPpmCalculationService`, `IFertilizerOptimizer`,
+`IFertilizerOptimizationService`, `IFertilizerBundleRepository` and `IOptimizationProblemSolver`. `NpkTools` makes all
+of them but the last, which it takes. The classes behind them are public only where somebody has to name one:
+`SimplexOptimizationSolver`, `CustomFertilizerBundleRepository` and `FertilizerOptimizationService`.
+
+**What is public is kept.** `dotnet pack` compares the library with its last release and fails on a break, in CI on every
+change. [CONTRIBUTING.md](../CONTRIBUTING.md#changing-the-public-api) says what to do about one.
 
 ## Two design rules that explain most of the code
 

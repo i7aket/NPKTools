@@ -6,8 +6,8 @@ using static SYT.NPKTools.Internal.Labels;
 namespace SYT.NPKTools.Fertilizers;
 
 /// <summary>
-/// Human-readable renderings of a <see cref="Fertilizer"/>.
-/// All output uses the invariant culture so reports are reproducible across machines.
+/// Human-readable renderings of a <see cref="Fertilizer"/>, and what kind of salt it is.
+/// All text uses the invariant culture so reports are reproducible across machines.
 /// </summary>
 public static class FertilizerExtensions
 {
@@ -31,7 +31,7 @@ public static class FertilizerExtensions
         ReportFormatter.AppendLineIfNonZero(stringBuilder, $"{SubItemPrefix}{NitrateNo3}", fertilizer.Nitrogen.Nitrate);
         ReportFormatter.AppendLineIfNonZero(stringBuilder, $"{SubItemPrefix}{AmmoniumNh4}",
             fertilizer.Nitrogen.Ammonium);
-        ReportFormatter.AppendLineIfNonZero(stringBuilder, $"{SubItemPrefix}{AmineNh2}", fertilizer.Nitrogen.Amine);
+        ReportFormatter.AppendLineIfNonZero(stringBuilder, $"{SubItemPrefix}{AmideNh2}", fertilizer.Nitrogen.Amide);
         ReportFormatter.AppendLineIfNonZero(stringBuilder, Phosphorus, fertilizer.Phosphorus.Value);
         ReportFormatter.AppendLineIfNonZero(stringBuilder, Potassium, fertilizer.Potassium.Value);
         ReportFormatter.AppendLineIfNonZero(stringBuilder, Calcium, fertilizer.Calcium.Value);
@@ -94,5 +94,25 @@ public static class FertilizerExtensions
         return string.Join(" | ", nutrients
             .Where(nutrient => nutrient.Value > 0)
             .Select(nutrient => string.Create(CultureInfo.InvariantCulture, $"{nutrient.Symbol} {nutrient.Value:N2}")));
+    }
+
+    /// <summary>
+    /// Reports whether a salt belongs to the micro tier.
+    /// </summary>
+    /// <remarks>
+    /// Carrying any micronutrient is what decides it, even when the salt also carries a macro element.
+    /// Iron sulfate is a micro salt whose sulfur is incidental: dosing it to meet a sulfur target would
+    /// mean iron at a hundred times the intended rate. This mirrors how the built-in catalogue is split.
+    /// </remarks>
+    /// <param name="fertilizer">The salt to classify.</param>
+    /// <returns><see langword="true"/> when the salt carries at least one micronutrient.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="fertilizer"/> is null.</exception>
+    public static bool IsMicro(this Fertilizer fertilizer)
+    {
+        ArgumentNullException.ThrowIfNull(fertilizer);
+
+        return fertilizer.Iron.Value > 0 || fertilizer.Copper.Value > 0 || fertilizer.Manganese.Value > 0
+            || fertilizer.Zinc.Value > 0 || fertilizer.Boron.Value > 0 || fertilizer.Molybdenum.Value > 0
+            || fertilizer.Silicon.Value > 0 || fertilizer.Selenium.Value > 0;
     }
 }

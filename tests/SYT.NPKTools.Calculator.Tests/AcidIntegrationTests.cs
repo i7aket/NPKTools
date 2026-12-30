@@ -53,8 +53,8 @@ public class AcidIntegrationTests
         model.Recalculate();
 
         model.Acid.Should().NotBeNull();
-        model.Acid!.MilliequivalentsPerLitre.Should().BeApproximately(2.09, 0.05);
-        model.Acid.Millilitres.Should().BeApproximately(16.05, 0.5);
+        model.Acid!.MilliequivalentsPerLiter.Should().BeApproximately(2.09, 0.05);
+        model.Acid.Milliliters.Should().BeApproximately(16.05, 0.5);
         model.Acid.NutrientPpm.Should().BeApproximately(29.3, 0.5);
     }
 
@@ -100,7 +100,7 @@ public class AcidIntegrationTests
 
         without.Recipes[0].Conductivity.Bicarbonate.Should().BeApproximately(without.Alkalinity * 44.5, 1e-6);
         with.Recipes[0].Conductivity.Bicarbonate.Should()
-            .BeApproximately((with.Alkalinity - with.Acid!.MilliequivalentsPerLitre) * 44.5, 1e-6);
+            .BeApproximately((with.Alkalinity - with.Acid!.MilliequivalentsPerLiter) * 44.5, 1e-6);
         with.WaterConductivity!.MicroSiemensPerCm.Should().BeApproximately(471, 1);
     }
 
