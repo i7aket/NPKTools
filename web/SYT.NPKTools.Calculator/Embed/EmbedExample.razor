@@ -1,0 +1,29 @@
+@* What a frame shows before anybody asks for the calculator. scripts/embed-pages.cs writes it into a page while the site is
+   built, so that nothing of .NET is loaded for it. The model is the one of the calculator, and so is the recipe. *@
+<main>
+    <div class="embed-start">
+        <p>@T["embed.example"]</p>
+        <div class="npk"><button type="button" id="start">@T["embed.start"]</button></div>
+        <div class="embed-progress" role="status"><span id="loading" hidden>@T["embed.loading"]</span></div>
+    </div>
+    <NpkRecipe Recipe="_recipe" Language="@Tag" />
+</main>
+<SiteFooter T="T" InFrame="true" />
+
+@code {
+    /// <summary>The language, as one of the eight tags.</summary>
+    [Parameter, EditorRequired]
+    public required string Tag { get; set; }
+
+    private Translations T { get; } = new();
+
+    private Recipe? _recipe;
+
+    protected override void OnInitialized()
+    {
+        T.Use(Language.Match(Tag));
+        CalculatorModel model = new();
+        model.Recalculate();
+        _recipe = model.Recipes[0].Found;
+    }
+}

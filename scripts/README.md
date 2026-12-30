@@ -4,8 +4,13 @@
 every sample, which `samples-check.mjs` opens in Chrome and uses.
 
 `build-site.mjs` builds the site as it is published, and CI runs it and then `site-smoke.mjs`, which serves the result the way
-Cloudflare Pages does. `site-headers.mjs` checks the headers it comes with, there or at the real address, and
-`site-links.mjs` opens old links in Chrome. See [the site](../docs/site.md).
+Cloudflare Pages does. `site-headers.mjs` checks the headers it comes with, there or at the real address,
+`site-embed.mjs` puts the calculator on pages of two other sites and uses it there, and `site-links.mjs` opens old links.
+The last two need Chrome. `embed-pages.cs` is part of the build: it writes the pages of `embed/v1/`. See
+[the site](../docs/site.md).
+
+`site-embed.mjs` is the one script here that uses Playwright. `site-smoke.mjs` installs it in a temporary directory, so the
+repository has no `package.json` and nothing to keep up to date but the version named there.
 
 The rest are three small harnesses for checking a change to the browser app. They exist because the two
 questions that matter about an interface change — *did the words move?* and *does anything overflow?* —

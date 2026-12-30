@@ -19,12 +19,17 @@ There is a copy of `index.html` for every page, so that `/npk/fertilizers` opens
 added to `web/SYT.NPKTools.Calculator/Pages` gets one too. The `.br` and `.gz` files of `dotnet publish` are left out,
 because Cloudflare compresses by itself.
 
+`site/npk/embed/v1/` is [the calculator for other people's pages](embed.md): a page for each language, 14 KB at most, with a recipe
+in it that `scripts/embed-pages.cs` works out from the same model the calculator uses, and nothing that loads .NET until
+somebody asks for it. Those pages are made by the build, so `dotnet run` does not have them.
+
 The headers, from `web/site/_headers`:
 
 - everything in `_framework/` has a fingerprint in its name and is kept for a year; everything else is asked for again;
 - the policy lets the page run its own scripts, WebAssembly and the one import map written in it, by its hash, and get
   nothing from anywhere else;
-- only the lab itself may show the page in a frame.
+- only the lab itself may show the page in a frame, except for `embed/`, which any site may. It says so by leaving
+  `frame-ancestors` out: `*` would not allow a page opened from a disk.
 
 ## Who runs it, and what it keeps
 
@@ -36,15 +41,16 @@ what the browser keeps, the disclaimer and the line on trademarks. None of it ha
 `/npk/legal` says what is stored, and that nothing typed in is sent anywhere and there are no cookies and no analytics. A
 change to any of that changes the page too.
 
-Whatever else shows the calculator to people, such as an embed for other sites, needs the same three links. In a frame they
-open in a new tab (`target="_blank"`), because the headers let nobody but the lab show the page in a frame.
+Whatever else shows the calculator to people needs the same three links, and the pages of `embed/` have them. In a frame they
+open in a new tab (`target="_blank"`), because the headers let nobody but the lab show those pages in a frame.
 
 The footer is for the site alone. `SYT.NPKTools.Blazor` on somebody else's page has none: that page has an operator of its own.
 
 ## How it is published
 
 1. CI builds the folder on every push and pull request, serves it with the server of Cloudflare Pages under the rules of
-   the lab, checks the headers, and opens old links in Chrome (`scripts/site-smoke.mjs`).
+   the lab, checks the headers, uses the calculator on pages of other sites and opens old links, both in Chrome
+   (`scripts/site-smoke.mjs`).
 2. On `main`, `.github/workflows/pages.yml` puts what CI has checked in the release
    [`site`](https://github.com/i7aket/NPKTools/releases/tag/site) as `npktools-site.tar.gz`. Its notes name the commit.
 3. MIX Lab takes that file when it deploys, before its call of `wrangler`:

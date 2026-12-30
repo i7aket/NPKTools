@@ -1,0 +1,102 @@
+@page "/embed/v1"
+@page "/embed/v1/{Tag}"
+@layout EmbedLayout
+@inject IJSRuntime Js
+@implements IDisposable
+
+@* The calculator in a frame on somebody else's page, once it has been asked for. Until then the page is EmbedExample.
+   frame.js brings what the page around it wants, and takes the recipe back to it; docs/embed.md has the messages. It stores
+   nothing: in a frame the storage is not the one of our own site, and the page around it may not want any. *@
+<main>
+    @if (_unreadable)
+    {
+        <div class="npk">
+            <div class="npk-notice npk-warn" role="status">
+                <Icon Kind="IconKind.Warning" />
+                <span>@T["embed.catalog.failed"]</span>
+            </div>
+        </div>
+    }
+    @* Both are read once, so with another of either it is another calculator. *@
+    <NpkCalculator @key="(_target, _list)" Language="@T.Current.Tag" Catalog="_catalog" InitialState="_opening"
+                   RecipeChanged="Tell" />
+</main>
+<SiteFooter T="T" InFrame="true" />
+
+@code {
+    [Parameter]
+    public string? Tag { get; set; }
+
+    private Translations T { get; } = new();
+
+    private DotNetObjectReference<EmbedPage>? _self;
+
+    private string? _target;
+    private string? _list;
+    private CalculatorState? _opening;
+    private IReadOnlyList<FertilizerDefinition>? _catalog;
+    private bool _unreadable;
+
+    // In a browser, and nowhere else: what the page around it has asked for is here before the first thing is drawn.
+    private IJSInProcessRuntime Page => (IJSInProcessRuntime)Js;
+
+    protected override void OnInitialized()
+    {
+        _self = DotNetObjectReference.Create(this);
+        Page.InvokeVoid("npktools.connect", _self);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Page.InvokeVoid("npktools.shown");
+        }
+    }
+
+    /// <summary>Does what the page around the frame asks for. Called by the script, at the start and whenever that changes.</summary>
+    /// <param name="language">A tag such as <c>de</c>, or null for the language of the address.</param>
+    /// <param name="target">The target to open with, or null for the starter one.</param>
+    /// <param name="list">The file of fertilizers to offer, or null for the ones of the library.</param>
+    [JSInvokable]
+    public void Init(string? language, string? target, string? list)
+    {
+        T.Use(Language.Match(language ?? Tag));
+
+        if ((target, list) != (_target, _list))
+        {
+            (_target, _list) = (target, list);
+
+            FertilizerFile? file = list is null ? null : FertilizerCatalog.Read(list);
+            _unreadable = file?.HasErrors == true;
+            _catalog = _unreadable ? null : file?.Items;
+            foreach (FertilizerProblem problem in file?.Problems ?? [])
+            {
+                Say(problem.IsError, $"catalog{(problem.Item is { } item ? $", number {item + 1}" : null)}: {problem.Message}");
+            }
+
+            CalculatorModel model = new(_catalog);
+            if (target is not null)
+            {
+                model.TargetText = target;
+            }
+
+            if (model.Error is not null)
+            {
+                Say(isError: true, $"target: {model.Error}");
+            }
+
+            _opening = model.Capture();
+        }
+
+        StateHasChanged();
+    }
+
+    // To whoever owns the page around it, in the console of the browser. A visitor can do nothing about a file.
+    private static void Say(bool isError, string what) => (isError ? Console.Error : Console.Out).WriteLine($"NPKTools: {what}");
+
+    private void Tell(Recipe? recipe) =>
+        Page.InvokeVoid("npktools.recipe", recipe is null ? null : EmbedRecipe.Write(recipe, T));
+
+    public void Dispose() => _self?.Dispose();
+}
