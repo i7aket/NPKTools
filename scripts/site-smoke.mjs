@@ -1,5 +1,6 @@
-// Serves a built site as Cloudflare Pages would, with the rules of MIX Lab before its own, and checks its headers, the
-// calculator on other people's pages, samples/react and samples/html among them, and what old links open.
+// Serves a built site as Cloudflare Pages would, with the rules of MIX Lab before its own, and checks its headers and its size,
+// what a reload keeps, that axe finds nothing, the calculator on other people's pages, samples/react and samples/html among
+// them, and what old links open.
 //
 //   node scripts/build-site.mjs site && node scripts/site-smoke.mjs site
 //
@@ -80,8 +81,9 @@ try {
 
   check('site-headers.mjs', server + 'npk/');
 
-  // Two sites in one page are two processes of Chrome, and Playwright sees through both. It is there for this run only.
-  execFileSync('npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1', { cwd: root, shell: true, stdio: 'ignore' });
+  // Two sites in one page are two processes of Chrome, and Playwright sees through both. It and axe are there for this run only.
+  execFileSync('npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 axe-core@4.14.1', { cwd: root, shell: true, stdio: 'ignore' });
+  check('site-use.mjs', server, root);
   check('site-embed.mjs', server, root, react);
   check('site-links.mjs', server);
 } finally {
