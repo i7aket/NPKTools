@@ -10,9 +10,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const [oldHost, newHost] = ['https://i7aket.github.io', 'https://lab.mixsystems.net'];
-const served = process.argv[2];
+const served = new URL(process.argv[2]).origin;
 const movedPage = readFileSync(join(import.meta.dirname, '..', 'web', 'moved', 'index.html'));
 
+const errors = [];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (what, check) => {
   for (let i = 0; i < 120; i++) {
@@ -20,7 +21,7 @@ const until = async (what, check) => {
     if (found) return found;
     await wait(500);
   }
-  throw new Error(`waited a minute for ${what}`);
+  throw new Error([`waited a minute for ${what}`, ...errors].join('\n'));
 };
 const same = (actual, expected, what) => {
   const [a, b] = [actual, expected].map(value => JSON.stringify(value));
@@ -35,7 +36,6 @@ await new Promise(r => (ws.onopen = r));
 
 let id = 0;
 const pending = new Map();
-const errors = [];
 const visited = [];
 const send = (method, params = {}) =>
   new Promise(res => { const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
@@ -53,7 +53,8 @@ async function answer({ requestId, request, resourceType }) {
     return send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
   }
 
-  const response = await fetch(new URL(pathname + search, served), { redirect: 'manual' });
+  // Joined as text: to new URL(path, base) a path that starts with two slashes is another host.
+  const response = await fetch(served + pathname + search, { redirect: 'manual' });
   const responseHeaders = [...response.headers].map(([name, value]) => ({ name, value }))
     .filter(({ name }) => !['content-encoding', 'content-length', 'transfer-encoding'].includes(name));
   const body = Buffer.from(await response.arrayBuffer()).toString('base64');
@@ -215,4 +216,5 @@ try {
 }
 
 same(errors, [], 'errors');
-await send('Browser.close');
+// Not awaited: Chrome can be gone before it answers, and that ends the script as well.
+send('Browser.close');
