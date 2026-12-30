@@ -111,7 +111,7 @@ itself call `water.EstimateConductivity()`.
 `AsTdsPpm(double scale = 500)`, a property per ion's contribution, `IonicStrength`, `Correction`,
 `FinishedSolutionFactor`, `ValidatedIonicStrength` and **`IsWithinValidatedRange`**. `MicroSiemensPerCm` is the
 ideal sum times `Correction`; for a feed `Correction` includes `FinishedSolutionFactor`, 0.89, for water it does not.
-Take a feed's figure as give or take 10%: [the README](../README.md#predict-what-the-ec-meter-will-say) has the
+Take a feed's figure as give or take 10%: [the guide](guide.md#predict-what-the-ec-meter-will-say) has the
 published solutions behind that and what they do not prove. `IsWithinValidatedRange` is false above an ionic strength
 of 0.06 mol/L, about 4 mS/cm; a concentrate is far past it.
 

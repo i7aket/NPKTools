@@ -22,7 +22,7 @@ public class RecipeFinderEquivalenceTests
     private static readonly (string Macro, string Sulfur)[] Targets =
     [
         ("N=150 P=50 K=210 Ca=160 Mg=50", " S=65"),    // the calculator's opening target
-        ("N=150 P=50 K=200 Ca=100 Mg=50", " S=60"),    // README
+        ("N=150 P=50 K=200 Ca=100 Mg=50", " S=60"),    // docs/guide.md
         ("N=168 P=31 K=273 Ca=180 Mg=48", " S=112"),   // Steiner
         ("N=210 P=31 K=234 Ca=200 Mg=48", " S=64"),    // Hoagland
         ("N=190 P=45 K=310 Ca=150 Mg=45", " S=80"),    // tomato

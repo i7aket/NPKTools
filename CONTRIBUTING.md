@@ -6,7 +6,7 @@ number is worse here than an error message, because an error message gets read.
 
 The repository is `i7aket/NPKTools`; the packages are `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` and
 `SYT.NPKTools.Blazor`. Older documents and issues call it *NPKOptimizer* — that name is
-from 1.x and is only kept in [the migration section of the README](README.md#migrating-from-npktools-1x).
+from 1.x and is only kept in [the page on migrating](docs/migrating.md).
 
 ## What you need
 
@@ -173,6 +173,25 @@ The version is in the project files and the tag repeats it; the workflow refuses
 
 The components ask for the version of the library in `src/Directory.Build.props`, so a change to the library that they use goes
 out first. The workflow stops a `blazor-v…` tag when `src/SYT.NPKTools` has changed since that version was tagged.
+
+```bash
+git tag v1.0.0-preview.5
+git push origin v1.0.0-preview.5
+```
+
+A version pushed to NuGet.org can be unlisted but never replaced, so the workflow runs the full test suite first. Then it pushes
+to NuGet.org and GitHub Packages.
+
+Authentication to NuGet.org uses **trusted publishing** rather than a stored API key: the job requests
+an OIDC token from GitHub, NuGet.org validates it against a policy and issues a key that expires in an
+hour. There is no long-lived secret in this repository to leak or rotate. The policy must match the
+workflow exactly — repository owner, repository name, workflow file `release.yml`, and environment
+`nuget` — so renaming this file or changing that environment breaks publishing until the policy is
+updated to match.
+
+Always release through the workflow. `dotnet pack` records the current branch in the nuspec's
+`<repository>` element, so a package built locally on a feature branch carries that branch name in its
+public metadata; packing from a tag ref records the tag.
 
 ## Reporting something rather than fixing it
 

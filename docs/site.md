@@ -4,6 +4,65 @@ The calculator is at <https://lab.mixsystems.net/npk/>, a folder of MIX Lab, whi
 This repository builds the folder and MIX Lab publishes it. The old address, <https://i7aket.github.io/NPKTools/>, sends
 people on.
 
+## What is on it
+
+The whole chain on one page: source water in, deducted from the target, the salts you actually own, the recipes they
+make, and each recipe's ppm against the target, mM, meq/L, ratios, EC, TDS and A/B concentrate with solubility checked.
+
+One recipe comes first, the lightest of the closest, with "Exact" or the largest miss beside it, and the others wait
+behind a button. When the ticked salts cannot meet the target, the page names the one bag that would help most.
+Whatever is too little for your scales goes into a stock bottle; [the questions](faq.md#why-does-it-want-me-to-make-a-stock-bottle)
+say what may share one and where that comes from.
+
+It opens with six ordinary macronutrient salts, the greenhouse bag of calcium nitrate among them, and one
+source of each micronutrient ticked. The rest of the catalogue, urea and potassium chloride included, is there to
+tick. The starting target is one of four [ready-made ones](faq.md#where-do-the-ready-made-targets-come-from), next to
+Hoagland, Steiner and tomato. All of them come out exactly from those salts in pure water, micronutrients included.
+
+There is no server, no backend and no `HttpClient`: the calculation runs in the browser. To run it from the source:
+
+```bash
+dotnet run --project web/SYT.NPKTools.Calculator
+```
+
+The whole site is **5.2 MB of files, 1.7 MB in brotli**, and reaches the first recipe about 1.2 s after the request on a warm
+local server. Globalization data is left out, because every number is parsed and formatted through the invariant culture on
+purpose: the three ICU files were 2.5 MB on disk and 1.1 MB of first load buying nothing. Removing them moved no figure. The
+documented tap-water anchor still reads 454 µS/cm, 2.27 meq/L and 139 ppm HCO₃⁻ in the published build.
+
+## How a setup is kept, and how it moves between browsers
+
+Three mechanisms, and they are not alternatives — each answers a question the others cannot:
+
+| | Answers | Reaches another browser | Survives clearing site data |
+|---|---|---|---|
+| **Automatic** (local storage) | don't lose my work when I close the tab | no | no |
+| **The link** | carry this elsewhere, or send it to someone | yes | yes, if you kept the link |
+| **The file** | keep several of these, and edit them | yes | yes |
+
+Local storage is written on every edit, so closing the tab costs nothing. It is bound to one browser
+profile on one origin — that is how browser storage works, not a shortcoming of the app. The exception
+is a setup opened from a link while this browser remembers a different one: that is shown under a notice
+and is not saved until you press **Keep this one**, and **Back to mine** returns to your own.
+
+The link carries the whole setup in the fragment, so copying the address *is* the transfer. It names each
+ticked salt by its permanent id, `potassium-nitrate`, so it opens with the same salts whatever joins the
+catalogue later. How many salts there were comes last, so a link cut short anywhere in a chat window asks you
+to check the setup instead of passing off part of it as the whole. Links written before the ids counted
+positions in the catalogue of their day; that list is frozen in `LegacyCatalogue.cs`, and they still open.
+Your own fertilizers travel in the link when they are ticked, with the figures of their labels. Pasting a link into an already-open tab applies it, which is the way a
+shared link actually gets used.
+
+The file is the indented JSON behind **Download file**, with every field spelled out because someone may
+open it in a text editor years later. Files with the salts' old names still load. It is the one to use for a
+recipe you rely on.
+An unreadable file is refused with a message and leaves the setup on screen untouched.
+
+Fertilizers of your own have a page, **My fertilizers**, and a list that "Forget" does not touch. It has a
+[file](fertilizer-format.md) of its own too: clearing the site data deletes the list like everything else, so download it.
+
+Nothing leaves the device. There is no account to sync to and no request to make.
+
 ## What is built
 
 ```bash
@@ -49,7 +108,8 @@ The footer is for the site alone. `SYT.NPKTools.Blazor` on somebody else's page 
 ## How it is published
 
 1. CI builds the folder on every push and pull request, serves it with the server of Cloudflare Pages under the rules of
-   the lab, checks the headers, uses the calculator on pages of other sites and opens old links, both in Chrome
+   the lab, checks the headers, uses the calculator on pages of other sites and in
+   [two of the samples](../samples/README.md), and opens old links, all in Chrome
    (`scripts/site-smoke.mjs`).
 2. On `main`, `.github/workflows/pages.yml` puts what CI has checked in the release
    [`site`](https://github.com/i7aket/NPKTools/releases/tag/site) as `npktools-site.tar.gz`. Its notes name the commit.

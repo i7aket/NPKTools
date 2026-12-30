@@ -67,7 +67,8 @@ Visitors can add their own bags from the label, oxides included. `NpkFertilizers
 ## More
 
 - [All the parameters, colours and themes](https://github.com/i7aket/NPKTools/blob/main/docs/architecture.md#the-calculator-on-another-page)
-- [Three complete applications](https://github.com/i7aket/NPKTools/tree/main/samples): Server, WebAssembly and a static page
+- [Complete applications](https://github.com/i7aket/NPKTools/tree/main/samples): Server, WebAssembly and a static page
+- [The same calculator without Blazor](https://github.com/i7aket/NPKTools/blob/main/docs/your-page.md), in React or plain HTML
 - [What the figures are worth](https://github.com/i7aket/NPKTools/blob/main/docs/faq.md). No recipe from this library has been
   mixed and measured yet: the EC is an estimate, give or take 10%.
 - [Changes](https://github.com/i7aket/NPKTools/blob/main/CHANGELOG.md)
