@@ -7,7 +7,7 @@ comes out, with how close it gets, the EC and the warnings. It works on Blazor S
 This is a preview: names can still change between versions.
 
 ```bash
-dotnet add package SYT.NPKTools.Blazor --prerelease
+dotnet add package SYT.NPKTools.Blazor --version 1.0.0-preview.1
 ```
 
 ## The calculator

@@ -13,11 +13,12 @@ Say what you want in the tank, in ppm, and which bags of fertilizer you have. NP
 - **Writing .NET?** Take the library. It has no dependencies and nothing native, so it runs on a server and in the browser.
 
 ```bash
-dotnet add package SYT.NPKTools --prerelease
+dotnet add package SYT.NPKTools --version 1.0.0-rc.1
 ```
 
-> **This is `1.0.0-preview.5`**, for .NET 10. It supersedes the `NPKTools.*` packages, which are no longer
-> updated. If you are coming from those, see [Migrating from NPKTools 1.x](#migrating-from-npktools-1x).
+> **This is `1.0.0-rc.1`**, for .NET 10: what is public in it is what 1.0.0 will have, unless somebody finds a mistake.
+> [What changed since preview.5](https://github.com/i7aket/NPKTools/blob/main/CHANGELOG.md). It supersedes the `NPKTools.*` packages,
+> which are no longer updated: see [Migrating from NPKTools 1.x](#migrating-from-npktools-1x).
 
 ## Quick start
 

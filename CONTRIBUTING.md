@@ -20,7 +20,7 @@ The solution file is **`SYT.NPKTools.slnx`**, not a `.sln`. Bare commands find i
 
 ```bash
 dotnet build                       # Debug
-dotnet test                        # about 820 tests, a couple of seconds after a warm build
+dotnet test                        # about 1,600 tests, a minute or two after a warm build
 dotnet format                      # before every commit
 dotnet format --verify-no-changes  # what CI runs
 ```
@@ -198,16 +198,17 @@ The components ask for the version of the library in `src/Directory.Build.props`
 out first. The workflow stops a `blazor-v…` tag when `src/SYT.NPKTools` has changed since that version was tagged.
 
 ```bash
-git tag v1.0.0-preview.5
-git push origin v1.0.0-preview.5
+git tag v1.0.0-rc.1
+git push origin v1.0.0-rc.1
 ```
+
+A new version also goes into the commands that install it, `README.md`, `SECURITY.md` and a heading of `CHANGELOG.md`:
+`InstallCommandTests` names the pages that still have another one.
 
 **The first change after a release of the library** sets `PackageValidationBaselineVersion` in `src/Directory.Build.props` to the
 version that came out, once NuGet.org has it, and deletes `src/SYT.NPKTools/CompatibilitySuppressions.xml`: those breaks are
-released. The workflow refuses the next release if the version there is not the last tag.
-
-The first `blazor-v…` makes the note in `docs/your-page.md` untrue, and `v1.0.0` the `--prerelease` in `README.md` and
-`docs/guide.md`.
+released. The workflow refuses the next release if the version there is not the last tag. If the components are to come out with
+this version of the library, tag them before that: deleting the file is a change to `src/SYT.NPKTools`, and stops their tag.
 
 A version pushed to NuGet.org can be unlisted but never replaced, so the workflow runs the full test suite first. Then it pushes
 to NuGet.org and GitHub Packages.

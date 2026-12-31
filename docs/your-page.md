@@ -68,12 +68,12 @@ Sample: [`react`](../samples/react/app/page.tsx), a Next.js application that lis
 
 For a Blazor Web App on .NET 10 with interactive server components, which is `dotnet new blazor`.
 
-> `SYT.NPKTools.Blazor` is not on NuGet yet. Until its first release the command below finds nothing, here and in the two ways
-> after this one. [`samples/`](../samples/README.md) says how to make the package yourself.
-
 ```bash
-dotnet add package SYT.NPKTools.Blazor --prerelease
+dotnet add package SYT.NPKTools.Blazor --version 1.0.0-preview.1
 ```
+
+If NuGet does not find it, that version is not out yet, and [`samples/`](../samples/README.md) says how to make the package
+yourself. `SYT.NPKTools`, the library, comes along with it.
 
 In the `<head>` of `App.razor`:
 
@@ -97,7 +97,13 @@ Sample: [`Server`](../samples/Server/Pages/Home.razor).
 
 ## Blazor WebAssembly
 
-The same package in a standalone application, `dotnet new blazorwasm`. In the `<head>` of `wwwroot/index.html`:
+The same package in a standalone application, `dotnet new blazorwasm`:
+
+```bash
+dotnet add package SYT.NPKTools.Blazor --version 1.0.0-preview.1
+```
+
+In the `<head>` of `wwwroot/index.html`:
 
 ```html
 <link rel="stylesheet" href="_content/SYT.NPKTools.Blazor/npktools.css" />
@@ -118,7 +124,11 @@ Sample: [`WebAssembly`](../samples/WebAssembly/Pages/Home.razor).
 ## Blazor without interactivity
 
 A page that is only rendered on the server cannot react to what somebody types. It can show a recipe that your code has worked
-out, without a line of JavaScript. The package and the stylesheet are those of [Blazor Server](#blazor-server):
+out, without a line of JavaScript. The stylesheet is that of [Blazor Server](#blazor-server), and so is the package:
+
+```bash
+dotnet add package SYT.NPKTools.Blazor --version 1.0.0-preview.1
+```
 
 ```razor
 @using SYT.NPKTools

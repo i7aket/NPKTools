@@ -13,4 +13,16 @@
     <ProjectReference Include="..\..\src\SYT.NPKTools.DependencyInjection\SYT.NPKTools.DependencyInjection.csproj" />
   </ItemGroup>
 
+  <!-- Read as text: see InstallCommandTests. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\README.md" LogicalName="README.md" />
+    <EmbeddedResource Include="..\..\SECURITY.md" LogicalName="SECURITY.md" />
+    <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <EmbeddedResource Include="..\..\docs\*.md" LogicalName="docs/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\samples\README.md" LogicalName="samples/README.md" />
+    <EmbeddedResource Include="..\..\src\Directory.Build.props" LogicalName="src/Directory.Build.props" />
+    <EmbeddedResource Include="..\..\src\SYT.NPKTools.Blazor\README.md" LogicalName="src/SYT.NPKTools.Blazor/README.md" />
+    <EmbeddedResource Include="..\..\src\SYT.NPKTools.Blazor\SYT.NPKTools.Blazor.csproj" LogicalName="src/SYT.NPKTools.Blazor/SYT.NPKTools.Blazor.csproj" />
+  </ItemGroup>
+
 </Project>

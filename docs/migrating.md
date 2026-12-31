@@ -1,10 +1,15 @@
 # Migrating from NPKTools 1.x
 
 One package, `SYT.NPKTools`, replaces the five `NPKTools.*` ones. It needs .NET 10, where they ran on .NET 8, and has no
-dependencies: OR-Tools and its native files are gone. Take the old packages out, or every type is there twice.
+dependencies: OR-Tools and its native files are gone. Take the old packages out, or every type is there twice:
 
-`NPKTools.Optimizer` 1.x can crash the application when garbage is collected while it reads a result from OR-Tools.
-`SYT.NPKTools` cannot: its solver is C# all the way.
+```bash
+dotnet remove package NPKTools.Optimizer     # and any other NPKTools.* there is
+dotnet add package SYT.NPKTools --version 1.0.0-rc.1
+```
+
+`NPKTools.Optimizer` 1.x can crash the application, or give zeros for weights without an error, when garbage is collected while
+it reads a result from OR-Tools. `SYT.NPKTools` cannot: its solver is C# all the way.
 
 ## Packages and namespaces
 

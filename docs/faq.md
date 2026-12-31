@@ -6,7 +6,7 @@ or your bag that is easy to mistake for a fault — and each answer says which.
 If something here turns out to be a real fault, the fastest bug report is **the link the app puts in the
 address bar**: it carries the whole setup, so the problem is reproducible exactly.
 
-## "No recipe for this combination"
+## "Cannot solve."
 
 Two different failures wear the same words, and the message tells you which one you have.
 

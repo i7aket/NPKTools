@@ -4,7 +4,7 @@
 
 | Package | Version | Supported |
 | --- | --- | --- |
-| `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` | 1.0.0-preview.5 | Yes |
+| `SYT.NPKTools`, `SYT.NPKTools.DependencyInjection` | 1.0.0-rc.1 | Yes |
 | the `NPKTools.*` packages | 1.1.x and earlier | No — superseded; see [CHANGELOG.md](CHANGELOG.md) for the migration table |
 
 ## Reporting a vulnerability
@@ -21,12 +21,14 @@ you have one. You can expect an acknowledgement within a week.
 ## Scope
 
 NPKTools is a set of computational libraries. They perform no I/O, open no network connections, read
-no files, and execute no external processes. The realistic threat surface is therefore small and
-consists mostly of input handling:
+no files, and execute no external processes. `SYT.NPKTools.Blazor` reads a file that the visitor
+opens, and uses the local storage and the address of the page if the application asks it to. The
+realistic threat surface is therefore small and consists mostly of input handling:
 
-- `PpmTargetParser.Parse` accepts arbitrary strings. It is the only component that parses untrusted
-  text. Malformed input is expected to raise `FormatException` or `ArgumentException`, never to hang
-  or crash the process.
+- Three things parse text that may come from anybody. `IPpmTargetParser.Parse` raises `FormatException` or
+  `ArgumentException` for malformed input. `ChemicalFormula.TryParse` returns false and refuses more than 200
+  characters. `FertilizerCatalog.Read` returns the problems of a file and refuses more than 200 KB or 200
+  fertilizers. None of them may hang or crash the process.
 - The optimizer accepts caller-supplied fertilizer catalogues and nutrient targets. Solving is
   bounded: `SimplexOptimizationSolver` caps itself at 10,000 pivots, so a pathological input returns
   no solution rather than looping forever.
