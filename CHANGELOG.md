@@ -43,7 +43,7 @@ Coming from preview.5:
   | `Acid.DensityGramsPerMillilitre`, `.EquivalentsPerLitre` | `DensityGramsPerMilliliter`, `EquivalentsPerLiter` |
   | `ConcentratePlan.MillilitresPerLiter` | `MillilitersPerLiter` |
   | `FertilizerNitrogen.Amine`, `NitrogenPpm.Amine`, `MolarProfile.Amine`, and the parameter `amine` | `Amide`, `amide` |
-  | `PpmBuilder.AddAmine` | `AddAmide` |
+  | `PpmBuilder.AddAmine`, `WaterProfileBuilder.AddAmine` | `AddAmide` |
   | the parameters `alkalinityMilliequivalentsPerLitre` and `litres` of `AcidDose.Calculate`, `bicarbonateMeqPerLitre` of `EstimateConductivity`, `gramsPerLitreAt20C` of `SolubilityTable`, `densityGramsPerMillilitre` of `Acid` | the same with `Liter`. It matters if you write them out |
 
 - **What nobody had to call is not public.**
