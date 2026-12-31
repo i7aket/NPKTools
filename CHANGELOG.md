@@ -5,6 +5,63 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-31
+
+**The release candidate of the library**, `SYT.NPKTools` and `SYT.NPKTools.DependencyInjection`. What is public now is what
+1.0.0 will have, unless somebody finds a mistake, so this is the time to say that a name is wrong.
+
+Coming from preview.5:
+
+1. If your application has OR-Tools in it, read the next section first. It is about wrong weights.
+2. Compile, and take the new names from the tables below.
+3. If you call `AddPrice`, read what a missing price means now.
+
+`docs/migrating.md` is for those who come from `NPKTools.*` 1.x.
+
+### Fixed
+
+- **Wrong weights from OR-Tools, without an error.** The example of a solver in `tests/SYT.NPKTools.OrToolsOracle` could return
+  zeros instead of weights, or crash the application, when garbage was collected while it read the result. The more an
+  application does at the same time, the likelier that is.
+  - **You use the packages `SYT.NPKTools.*` as they are:** you are not affected. There is no OR-Tools in them, and nothing to do.
+  - **You copied that example:** write `using` in front of `Solver solver = Solver.CreateSolver("GLOP");`, and work out again
+    any recipe you kept from it.
+  - **You use `NPKTools.Optimizer` 1.x:** it has the same code inside and will not be mended. `docs/migrating.md` is the way
+    out. Until then, distrust a recipe with a salt missing or at zero.
+
+### Breaking changes
+
+- **A fertilizer without a price has none.** `Fertilizer.Price` was 1, which could not be told from a real price of 1, and is
+  null now. `IFertilizerOptimizer` and the services on it look for the cheapest mix when every salt has a price, and for the
+  lightest otherwise. Before, a salt nobody had priced competed at a price of 1. If you priced only some of the salts, price
+  them all, or expect other recipes. `RecipeFinder` never looked at prices.
+- **New names.** Litres are spelled one way, `Liter`, and the nitrogen of urea is an amide:
+
+  | preview.5 | rc.1 |
+  | --- | --- |
+  | `AcidPlan.MilliequivalentsPerLitre`, `.Millilitres` | `MilliequivalentsPerLiter`, `Milliliters` |
+  | `Acid.DensityGramsPerMillilitre`, `.EquivalentsPerLitre` | `DensityGramsPerMilliliter`, `EquivalentsPerLiter` |
+  | `ConcentratePlan.MillilitresPerLiter` | `MillilitersPerLiter` |
+  | `FertilizerNitrogen.Amine`, `NitrogenPpm.Amine`, `MolarProfile.Amine`, and the parameter `amine` | `Amide`, `amide` |
+  | `PpmBuilder.AddAmine` | `AddAmide` |
+  | the parameters `alkalinityMilliequivalentsPerLitre` and `litres` of `AcidDose.Calculate`, `bicarbonateMeqPerLitre` of `EstimateConductivity`, `gramsPerLitreAt20C` of `SolubilityTable`, `densityGramsPerMillilitre` of `Acid` | the same with `Liter`. It matters if you write them out |
+
+- **What nobody had to call is not public.**
+
+  | preview.5 | rc.1 |
+  | --- | --- |
+  | `FertilizerOptimizationAdapter`, `OptimizationProblemMapper`, `IOptimizationProblemMapper` | `NpkTools.CreateOptimizer(solver)` |
+  | `new PpmCalculationService()`, `new PpmTargetParser()` | `NpkTools.CreatePpmCalculator()`, `NpkTools.CreateTargetParser()` |
+  | `new FertilizerBundleRepository()`, `FertilizerBundleGenerator` | `NpkTools.CreateBundleRepository()`, and with your salts in the brackets |
+  | `FertilizerBundleGenerator.IsMicro(salt)` | `salt.IsMicro()` |
+  | the constructors of `Fertilizer`, `Ppm`, `PpmTarget`, `WaterProfile` and `SolutionFinderSettings`, with up to twenty numbers in a row | their builders |
+  | `new NutrientRatios(ppm)` | `ppm.Ratios()` |
+  | `fertilizer with { CatalogueId = … }`, `target with { Unset = … }` | `FertilizerBuilder.AddCatalogueId`; `Unset` is what the parser or the builder was not told |
+
+- **No record or builder can be derived from**, and the `…BuilderBase<T>` classes are gone.
+- `ConductivityEstimate.FinishedSolutionFactor` and `ValidatedIonicStrength` are properties instead of constants, so a better
+  figure reaches applications without compiling them again.
+
 ### Added
 
 - **Fertilizers by their labels.** `FertilizerDefinition` takes the figures as they are printed, in elements or in oxides, and
@@ -12,16 +69,30 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   element, a total that includes the chelated part, a formula that gives another figure, urea, chloride.
 - **A file for them**, JSON, version 1, in `docs/fertilizer-format.md`. `FertilizerCatalog.Read` checks all of it and never
   throws for a bad file; `Write` gives the same text for the same list. At most 200 KB and 200 fertilizers.
-- `<NpkCalculator Catalog="…" />` offers a list of your own instead of the 39 salts, which are
-  `FertilizerCatalog.BuiltIn` to put on it as well.
-- **A page for your own fertilizers.** Type a bag in the way it is printed, P₂O₅ and K₂O included, and see at once what that is
-  in elements. Change it, copy it, delete it and take that back, tick what you have, search by name, brand or element. The
-  list goes into a file and comes back from one, and the page reminds you to download it: a browser can lose it.
-- `<NpkFertilizers StorageKey="…" />` is that page for your application. It shares the list with an `<NpkCalculator />` that has
-  the same key.
-- **The site says who runs it**, BezKordoniv OÜ, with links to the legal notice and the privacy policy at the foot of every page.
-  A new page, <https://lab.mixsystems.net/npk/legal>, says in all eight languages what the browser keeps, how to delete it, what
-  the calculator does not promise, and whose the brand names are.
+- `FertilizerCatalog.BuiltIn` is the built-in catalogue, 39 salts, in that form.
+
+### Changed
+
+- **A breaking change fails the build.** Every pack compares the API with the last release.
+- The README is a page long. What was in it is in `docs/`: `guide.md` for the library, `migrating.md` for the move from
+  NPKTools 1.x, and the rest in `architecture.md` and `site.md`.
+- Every page that installs a package names the version, and a test holds it to the project files.
+- The documentation was compared with the code again. If you relied on it: `FindMacroSolutions` holds an element that the target
+  does not mention at zero, all but sulfur, and `RangeFactor` is for `IFertilizerOptimizer.Optimize` only. It said otherwise.
+
+### Known issues
+
+- **No recipe from this library has been mixed and measured.** The EC is compared with published solutions only: take it as
+  give or take 10%, and do not add salt to reach it.
+- **The older search, `FindMacroSolutions`, still picks urea**, because it weighs the least and has no limits. Use
+  `RecipeFinder`, or leave urea out of the collection you pass.
+
+## The site, up to 2026-12-31
+
+What growers see at the calculator. None of it is in the library; the calculator's own changes are in the section after this one.
+
+### Added
+
 - **The calculator on any page, with two lines of HTML**, WordPress included: a finished recipe that is there at once, and the
   calculator when somebody presses the button. It takes on the language, the theme, a target and a list of fertilizers, and
   tells the page the recipe. `docs/embed.md` has all of it, and what will not change in `/npk/embed/v1/`.
@@ -29,78 +100,58 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   theme, the target and the fertilizers as properties and the recipe in `onRecipe`.
 - `docs/your-page.md` has the steps for every kind of page: HTML, React, Blazor Server, WebAssembly and static Blazor. Each has
   a sample that CI builds and uses.
+- **The site says who runs it**, BezKordoniv OÜ, with links to the legal notice and the privacy policy at the foot of every page.
+  A new page, <https://lab.mixsystems.net/npk/legal>, says in all eight languages what the browser keeps, how to delete it, what
+  the calculator does not promise, and whose the brand names are.
+- `docs/site.md` says how long the calculator takes to start on a phone: about 6 s on one like a Pixel 5 and 17 s on one like a
+  Moto G Power 2022, both on fast 4G. Those are a computer slowed down to them, not phones.
 
 ### Changed
 
 - **The calculator has a new address**, <https://lab.mixsystems.net/npk/>. Links to the old one open the same recipe there.
   Whoever has a recipe or fertilizers saved in the browser can download them at the old address, which says where to open
   the files at the new one.
-- **Breaking: the public API is what will stay in 1.0.** What nobody had to call is hidden, and the names are settled.
-  `docs/migrating.md` has the table from NPKTools 1.x. Since 1.0.0-preview.5:
-  - **A fertilizer without a price has none.** `Fertilizer.Price` was 1, which could not be told from a real price of 1, and is null
-    now. `IFertilizerOptimizer` and the services on it look for the cheapest mix when every salt has a price, and for the
-    lightest otherwise. Before, a salt nobody had priced competed at a price of 1.
-  - `FertilizerOptimizationAdapter`, `OptimizationProblemMapper` with its interface, `PpmCalculationService`, `PpmTargetParser`,
-    `FertilizerBundleRepository` and `FertilizerBundleGenerator` are not public. `NpkTools.Create…` gives what they did, and
-    `FertilizerBundleGenerator.IsMicro(salt)` is `salt.IsMicro()`.
-  - `Fertilizer`, `Ppm`, `PpmTarget`, `WaterProfile` and `SolutionFinderSettings` are made by their builders only: the constructors
-    with up to twenty numbers in a row are not public. Neither is `new NutrientRatios(ppm)`: call `ppm.Ratios()`.
-  - No record or builder can be derived from, and the `…BuilderBase<T>` classes are gone.
-  - `Amine` is `Amide`, which is what the nitrogen of urea is: `FertilizerNitrogen.Amide`, `NitrogenPpm.Amide`,
-    `MolarProfile.Amide`, `PpmBuilder.AddAmide`.
-  - Litres are spelled one way, `Liter`: `MilliequivalentsPerLiter`, `Milliliters`, `MillilitersPerLiter`, `EquivalentsPerLiter`,
-    `DensityGramsPerMilliliter`, and the parameters named after them.
-  - `ConductivityEstimate.FinishedSolutionFactor` and `ValidatedIonicStrength` are properties instead of constants, so a better
-    figure reaches applications without compiling them again.
-- **A breaking change fails the build.** Every pack compares the API with the last release.
-- The runtime is kept by the browser for a year instead of ten minutes, a page such as `/npk/fertilizers` opens by itself
-  instead of as an error, and the page may load nothing from any other site.
-- **Breaking:** the fertilizers people add are `FertilizerDefinition`s. `CustomSalt` is gone, and so are
-  `CalculatorState.CustomSalts` (now `Fertilizers`) and `CalculatorModel.CustomSalts`, `TryAddCustomSalt` and
-  `RemoveCustomSalt` (now `Own`, `TryKeep` and `Remove`). `CalculatorModel.Apply` says whether all of the setup could be used.
 - Fertilizers you have typed in before are on the new list by themselves, and weigh out what they did. The setup as it was
   before is copied first and stays in the browser. Links and files made before still open.
 - Your own fertilizers outlive "Forget", somebody else's link and somebody else's recipe file. They used to be replaced.
-- A density, a brand and a source can be kept with a fertilizer. Recipes are still in grams, for a liquid too.
-- The page says when the browser did not save the last change. It used to say nothing.
-- The README is a page long. What was in it is in `docs/`: `guide.md` for the library, `migrating.md` for the move from
-  NPKTools 1.x, and the rest in `architecture.md` and `site.md`.
-- `docs/site.md` says how long the calculator takes to start on a phone: about 6 s on one like a Pixel 5 and 17 s on one like a
-  Moto G Power 2022, both on fast 4G. Those are a computer slowed down to them, not phones.
-- The calculator translates the name of a built-in salt only when it is the library's own. Under another name it is shown
-  as given.
+- The runtime is kept by the browser for a year instead of ten minutes, a page such as `/npk/fertilizers` opens by itself
+  instead of as an error, and the page may load nothing from any other site.
 
-### Fixed
+## [SYT.NPKTools.Blazor 1.0.0-preview.1] - 2026-12-31
 
-- **The example of a solver on OR-Tools**, `tests/SYT.NPKTools.OrToolsOracle`, could crash the application or return zeros
-  instead of weights, when garbage was collected at the wrong moment. If you copied it, add the `using` in front of
-  `Solver solver`. `NPKTools.Optimizer` 1.x has the same code inside and crashes too: `docs/migrating.md` is the way out.
-  The packages `SYT.NPKTools.*` have no OR-Tools in them and are not affected.
-
-## [SYT.NPKTools.Blazor 1.0.0-preview.1] - 2026-12-29
-
-The first version of the calculator as a package. `SYT.NPKTools` and `SYT.NPKTools.DependencyInjection` stay at
-1.0.0-preview.5: nothing in them has changed. The site gets everything below too.
+The first version of the calculator as a package, with a version of its own. It needs `SYT.NPKTools` 1.0.0-rc.1, which NuGet
+brings along. It is a preview: names can still change. The site has everything below too.
 
 ### Added
 
 - **The calculator can stand on somebody else's Blazor page**, more than once and with nothing to register. Each
   `<NpkCalculator />` has its own setup and language, so on a server no two visitors share one. Its parameters:
-  `Language`, `InitialState`, `StateChanged`, `RecipeChanged`, `StorageKey`, `SyncUrl`, `Sections` and `Class`, all in
+  `Language`, `InitialState`, `Catalog`, `StateChanged`, `RecipeChanged`, `StorageKey`, `SyncUrl`, `Sections` and `Class`, all in
   `docs/architecture.md`. Unless asked to, it stores nothing and leaves the address alone.
-- Three applications that use it, in `samples/`: Blazor Server, WebAssembly and a static page.
+- `<NpkCalculator Catalog="…" />` offers a list of your own instead of the 39 salts, which are
+  `FertilizerCatalog.BuiltIn` to put on it as well.
+- **A page for the visitor's own fertilizers.** Type a bag in the way it is printed, P₂O₅ and K₂O included, and see at once what
+  that is in elements. Change it, copy it, delete it and take that back, tick what you have, search by name, brand or element.
+  The list goes into a file and comes back from one, and the page reminds you to download it: a browser can lose it.
+  `<NpkFertilizers StorageKey="…" />` puts it into your application. It shares the list with an `<NpkCalculator />` that has the
+  same key.
 - `<NpkRecipe Recipe="…" />` shows a finished recipe anywhere, static pages included, without JavaScript. It says which water
   the recipe is for.
+- Three applications that use it, in `samples/`: Blazor Server, WebAssembly and a static page.
 - On a page without a render mode `<NpkCalculator />` is a ready-made recipe with a note on how to get the calculator. While
   an interactive page is prerendered, the fields are switched off until they work, so nothing typed too early is lost.
 - **Its styles stay its own.** The stylesheet has no rule for the page around the calculator, and the page's rules for
   buttons, tables and headings do not reach in. The layout follows the width of the calculator rather than of the window,
   the theme follows the page's `color-scheme`, and the colours, the corners and the font are `--npk-*` variables.
+- A density, a brand and a source can be kept with a fertilizer. Recipes are still in grams, for a liquid too.
 
 ### Changed
 
 - On a touch screen every button, field and summary is at least 44 px high. The one that removes a salt of your own was 28.
   With a mouse, checkboxes are 24 px instead of 20.
+- The page says when the browser did not save the last change. It used to say nothing.
+- The calculator translates the name of a built-in salt only when it is the library's own. Under another name it is shown
+  as given.
 
 ### Fixed
 

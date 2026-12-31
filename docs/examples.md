@@ -164,8 +164,17 @@ and it comes along with the magnesium and the potassium.
 If your own shelf "cannot" solve, that is usually why. Three ways out: use `RecipeFinder`, which gives the closest mix; add
 a salt that supplies one element
 more independently — potassium sulfate is the classic, because it frees potassium from nitrogen — or
-**lower** `RangeFactor` in `SolutionFinderSettings` below its default of 1, which turns the equalities
-into ranges. Note the direction: 1 is the tightest it goes, and a value above 1 is rejected.
+allow a range instead of an equality. The `Find…` methods always want the exact figures, so that goes through the optimizer:
+
+```csharp
+Solution? mix = NpkTools.CreateOptimizer().Optimize(target, shelf[..4], new SolutionFinderSettingsBuilder()
+    .AddRangeFactor(0.95)                              // up to 5 % off, either way
+    .AddN(1).AddP(1).AddK(1).AddCa(1).AddMg(1)         // an element without a line here is left free
+    .Build());
+```
+
+With 0.95 the first four salts do have a mix, and with 1, the default and the tightest, they have none. A value above 1 is
+rejected. The mix is the lightest one in the range, so most elements come out at its lower end, here 5 % under.
 
 `AddType` decides which concentrate tank a salt belongs in — `A` for calcium, `B` for sulfates and
 phosphates. It matters only if you make a concentrate, and then it matters a lot.
@@ -270,9 +279,9 @@ plan.Warnings;             // and whether this one will actually dissolve
 ```
 
 Calcium is never stored beside sulfate or phosphate: at working strength they stay in solution, at
-concentrate strength they make gypsum and a phosphate precipitate. This very recipe is flagged for it:
-`plan.HasPrecipitationRisk` is true, because it takes some phosphorus from monocalcium phosphate, whose
-calcium then sits in tank B beside the sulfates. That salt alone in a tank is not flagged.
+concentrate strength they make gypsum and a phosphate precipitate. This recipe has no warnings. One that takes
+its phosphorus from monocalcium phosphate does, `plan.HasPrecipitationRisk` is true: the calcium of that salt
+sits in tank B beside the sulfates. Alone in a tank it is not flagged.
 
 ## A concentrate that will not dissolve says so, with numbers
 

@@ -8,7 +8,7 @@
       It depends on the version of SYT.NPKTools in src/Directory.Build.props, which has to be on NuGet first.
     -->
     <Version>1.0.0-preview.1</Version>
-    <!-- Not on NuGet yet, so there is nothing to compare with, and it stays a preview when the library is 1.0. -->
+    <!-- It stays a preview when the library is 1.0, and names may still change. -->
     <EnablePackageValidation>false</EnablePackageValidation>
     <Title>SYT NPKTools Blazor</Title>
     <Description>A fertilizer calculator as a Blazor component, for Server and WebAssembly: a target in ppm, the salts you have and your water in, the weights out. Speaks eight languages, needs no service registered and keeps its styles to itself. NpkRecipe shows a finished recipe on a static page, without JavaScript.</Description>

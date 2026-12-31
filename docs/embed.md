@@ -24,7 +24,7 @@ All of it is optional and goes on the `<div>`:
 |---|---|---|
 | `data-lang` | the `lang` of your page, else English | `en`, `ru`, `uk`, `nl`, `de`, `es`, `pl` or `tr`. `de-AT` is `de`. |
 | `data-theme` | `auto` | `light`, `dark`, or what the visitor's system is set to. If your page has only one of the two, say which. |
-| `data-target` | the starter target | What the calculator opens with, in ppm, as in its field *As text*. Name the litres too: without `L=` it is 1 L, and some of the amounts for that are too small to weigh. |
+| `data-target` | the starter target | What the calculator opens with, in ppm, as in its field *As a string*. Name the litres too: without `L=` it is 1 L, and some of the amounts for that are too small to weigh. |
 | `data-catalog` | the 39 salts of the library | The address of a [file of fertilizers](fertilizer-format.md), which are offered **instead of** the 39 salts. Make it on [the page for that](https://lab.mixsystems.net/npk/fertilizers). |
 
 `data-target` and `data-catalog` are for the calculator. The recipe that is there before it is always the same example, and says so.

@@ -1,15 +1,17 @@
 using System.Globalization;
 using AwesomeAssertions;
+using SYT.NPKTools.Catalog;
 using SYT.NPKTools.Concentrates;
 using SYT.NPKTools.Fertilizers;
 using SYT.NPKTools.Nutrients;
+using SYT.NPKTools.Optimization;
 using SYT.NPKTools.Recipes;
 using Xunit;
 
 namespace SYT.NPKTools.IntegrationTests;
 
 /// <summary>
-/// The worked examples from <c>docs/examples.md</c>, as tests.
+/// The worked examples from <c>docs/examples.md</c>, and the ones with figures from the other pages, as tests.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -435,6 +437,9 @@ public class DocumentedExamplesTests
         // Calcium is never stored beside sulfate or phosphate: at concentrate strength they precipitate.
         plan.TankA.Components.Should().OnlyContain(c => c.Fertilizer.Type == ConcentrateType.A);
         plan.TankB.Components.Should().OnlyContain(c => c.Fertilizer.Type == ConcentrateType.B);
+
+        plan.MillilitersPerLiter.Should().BeApproximately(20, 1e-9);
+        plan.HasWarnings.Should().BeFalse(because: "there is no monocalcium phosphate in this one");
     }
 
     /// <summary>
@@ -459,4 +464,186 @@ public class DocumentedExamplesTests
         warning.Actual.Should().BeApproximately(40, 1e-9, because: "20 g in 0.5 L is 40 g/L");
         warning.Allowed.Should().Be(18, because: "that is what the table gives at 20 °C");
     }
+
+    /// <summary>
+    /// Four salts that cannot meet the target exactly, and the way out through <c>RangeFactor</c>.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_ALooserSearch()
+    {
+        Fertilizer[] shelf =
+        [
+            new FertilizerBuilder().AddName("Calcium Nitrate Tetrahydrate").AddNo3(11.86).AddCaNonChelated(16.97).Build(),
+            new FertilizerBuilder().AddName("Potassium Nitrate").AddNo3(13.85).AddK(38.67).Build(),
+            new FertilizerBuilder().AddName("Magnesium Sulfate Heptahydrate").AddMgNonChelated(9.86).AddS(13.01).Build(),
+            new FertilizerBuilder().AddName("Monopotassium Phosphate").AddP(22.76).AddK(28.73).Build(),
+        ];
+        PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 L=100");
+
+        Solution? Mix(double rangeFactor) => NpkTools.CreateOptimizer().Optimize(target, shelf, new SolutionFinderSettingsBuilder()
+            .AddRangeFactor(rangeFactor).AddN(1).AddP(1).AddK(1).AddCa(1).AddMg(1)
+            .Build());
+
+        Mix(1).Should().BeNull();
+        Ppm loose = NpkTools.CreatePpmCalculator().CalculatePpm(Mix(0.95)!, 100);
+        loose.Nitrogen.Value.Should().BeInRange(142.5, 157.5);
+        loose.Calcium.Value.Should().BeApproximately(152, 0.1, because: "the lightest mix sits at the lower end");
+
+        // Without a precision an element is free, whatever the target says.
+        Solution free = NpkTools.CreateOptimizer().Optimize(target, shelf, new SolutionFinderSettingsBuilder().AddN(1).AddMg(1).Build())!;
+        NpkTools.CreatePpmCalculator().CalculatePpm(free, 100).Calcium.Value.Should().Be(0);
+    }
+
+    /// <summary>
+    /// The tables of <c>docs/guide.md</c> about source water, ignored and deducted.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheGuideSourceWater()
+    {
+        IFertilizerOptimizationService optimizer = NpkTools.CreateOptimizationService();
+        PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=200 Ca=100 Mg=50 S=60 L=100");
+        WaterProfile tap = new WaterProfileBuilder().AddCa(45).AddMg(15).AddS(20).AddNa(25).AddCl(30).AddNitrate(6).Build();
+
+        double[] InReservoir(PpmTarget wanted)
+        {
+            Solution mix = optimizer.FindMacroSolutions(wanted)[0];
+            Ppm all = NpkTools.CreatePpmCalculator().CalculatePpm(mix, mix.WaterLiters).Plus(tap);
+            return [Math.Round(all.Calcium.Value, 1), Math.Round(all.Magnesium.Value, 1), Math.Round(all.Sulfur.Value, 1)];
+        }
+
+        InReservoir(target).Should().Equal(145, 65, 80);
+        InReservoir(target.AdjustFor(tap).Target).Should().Equal(100, 50, 60);
+    }
+
+    /// <summary>
+    /// The tables of <c>docs/guide.md</c> about mM, charges and what drives the EC.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheGuideChargesAndIons()
+    {
+        Ppm ppm = new PpmBuilder().AddNitrate(150).AddP(50).AddK(210).AddCa(160).AddMg(50).AddS(65).AddLiters(100).Build();
+
+        MolarProfile mM = ppm.AsMillimolar();
+        Rounded(2, mM.Nitrate, mM.Phosphorus, mM.Potassium, mM.Calcium, mM.Magnesium, mM.Sulfur)
+            .Should().Equal(10.71, 1.61, 5.37, 3.99, 2.06, 2.03);
+
+        IonBalance ions = ppm.IonBalance();
+        Rounded(2, ions.Nitrate, ions.Phosphate, ions.Potassium, ions.Calcium, ions.Magnesium, ions.Sulfate)
+            .Should().Equal(10.71, 1.61, 5.37, 7.98, 4.11, 4.05);
+        Rounded(2, ions.Cations, ions.Anions, ions.Total).Should().Equal(17.47, 16.38, 33.85);
+
+        ConductivityEstimate ec = ppm.EstimateConductivity();
+        ec.AsTdsPpm(500).Should().BeApproximately(908, 0.5);
+        Rounded(0, ec.Nitrate, ec.Calcium, ec.Potassium, ec.Sulfate, ec.Magnesium, ec.Phosphate)
+            .Should().Equal(765, 475, 395, 324, 218, 58);
+
+        // A gram of each preset macro salt in a litre: all but three are neutral.
+        NpkTools.CreateBundleRepository().Macro().SelectMany(bundle => bundle).DistinctBy(salt => salt.CatalogueId)
+            .ToDictionary(salt => salt.CatalogueId!, salt => Math.Round(
+                NpkTools.CreatePpmCalculator().CalculatePpm([salt.With(new FertilizerWeight(1))], 1).IonBalance().AcidEquivalents, 2))
+            .Where(salt => salt.Value != 0).Should().BeEquivalentTo(new Dictionary<string, double>
+            {
+                ["phosphoric-acid-100"] = 10.20,
+                ["dipotassium-phosphate"] = -5.74,
+                ["urea-phosphate"] = 6.33,
+            });
+    }
+
+    /// <summary>
+    /// One reservoir through <c>docs/guide.md</c>: the water, the mix for it, what the meter shows, and the same mix as a
+    /// concentrate.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheGuideReservoir()
+    {
+        WaterProfile tap = new WaterProfileBuilder().AddCa(45).AddMg(12).AddS(18).AddNa(20).AddCl(25).Build();
+        double bicarbonate = tap.EstimatedAlkalinity();
+        Rounded(0, bicarbonate * 61, bicarbonate * 50, tap.EstimateConductivity().MicroSiemensPerCm,
+            tap.AsPpm().EstimateConductivity().MicroSiemensPerCm).Should().Equal(139, 114, 454, 319);
+
+        PpmTarget target = NpkTools.CreateTargetParser().Parse("N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100");
+        Solution mix = NpkTools.CreateOptimizationService().FindMacroSolutions(target.AdjustFor(tap).Target)[0];
+        mix.ToDictionary(salt => salt.CatalogueId!, salt => Math.Round(salt.Weight.Value, 2)).Should().Equal(
+            new Dictionary<string, double>
+            {
+                ["calcium-nitrate-pure"] = 67.76,
+                ["potassium-nitrate"] = 37.98,
+                ["magnesium-sulfate"] = 36.13,
+                ["ammonium-nitrate"] = 4.08,
+                ["monopotassium-phosphate"] = 21.97,
+                ["magnesium-nitrate"] = 2.50,
+            });
+
+        Ppm salts = NpkTools.CreatePpmCalculator().CalculatePpm(mix, mix.WaterLiters);
+        Ppm tank = salts.Plus(tap);
+        Rounded(2, salts.EstimateConductivity().MilliSiemensPerCm, tank.EstimateConductivity().MilliSiemensPerCm,
+            tank.EstimateConductivity(bicarbonate).MilliSiemensPerCm).Should().Equal(1.61, 1.89, 1.97);
+
+        ConcentratePlan plan = mix.AsConcentrate(concentrateLiters: 1);
+        Rounded(1, plan.DilutionRatio, plan.MillilitersPerLiter, plan.TankA.TotalGramsPerLiter, plan.TankB.TotalGramsPerLiter)
+            .Should().Equal(100, 10, 112.3, 58.1);
+        plan.HasWarnings.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// What a shelf cannot do, and the figure for a salt that the solubility table does not have, from <c>docs/guide.md</c>.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_TheGuideShelfAndSolubility()
+    {
+        Fertilizer own = new FertilizerBuilder().AddName("My Own Salt").AddType(ConcentrateType.A).AddNo3(14).AddCaNonChelated(17).Build();
+        Fertilizer tableSalt = new FertilizerBuilder().AddName("Table salt").AddNa(39.3).AddCl(60.7).Build();
+        CustomFertilizerBundleRepository bundles = NpkTools.CreateBundleRepository(
+            [own, tableSalt, .. new FertilizerCollectionBuilder().PotassiumNitrate().Mkp().Sop().Build()]);
+
+        bundles.MacroGeneration.IsComplete.Should().BeFalse();
+        bundles.MacroGeneration.UncoveredElements.Should().Equal("Mg");
+        bundles.UnusableSalts.Should().Equal("Table salt");
+        bundles.Macro()[0].Except(bundles.Macro()[^1]).Should().ContainSingle();
+
+        Solution mix = new([own.With(new FertilizerWeight(400))], waterLiters: 100);
+        mix.AsConcentrate(concentrateLiters: 1).UnknownSolubility.Should().Equal("My Own Salt");
+        SolubilityTable table = SolubilityTable.Default.With("My Own Salt", gramsPerLiterAt20C: 320);
+        ConcentratePlan plan = mix.AsConcentrate(concentrateLiters: 1, table);
+        plan.ExceedsSolubility.Should().BeTrue();
+        plan.MaxDilutionRatio.Should().BeApproximately(80, 1e-9);
+
+        new FertilizerCollectionBuilder().All().Build().Count(salt => SolubilityTable.Default.Limit(salt.Name.Value) is not null)
+            .Should().Be(24);
+    }
+
+    /// <summary>
+    /// The feed in <c>docs/api-reference.md</c>, copied from its label, and the file of <c>docs/fertilizer-format.md</c>.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Example_ABagByItsLabel()
+    {
+        FertilizerDefinition feed = new()
+        {
+            Id = "tomato-feed",
+            Name = "Tomato feed",
+            Label =
+            [
+                new("N-NO3", LabelBasis.Element, 4),
+                new("P", LabelBasis.Oxide, 18),
+                new("K", LabelBasis.Oxide, 38),
+                new("Fe", LabelBasis.Element, 0.4, "DTPA"),
+            ],
+        };
+
+        feed.Check().Should().NotContain(problem => problem.IsError);
+        feed.ToFertilizer().Phosphorus.Value.Should().BeApproximately(7.86, 0.01);
+
+        FertilizerFile file = FertilizerCatalog.Read(FertilizerCatalog.Write([feed]));
+        file.HasErrors.Should().BeFalse();
+        FertilizerCatalog.ToFertilizers(file.Items).Should().ContainSingle().Which.Potassium.Value.Should().BeApproximately(31.55, 0.01);
+    }
+
+    private static double[] Rounded(int digits, params double[] values) => [.. values.Select(value => Math.Round(value, digits))];
 }

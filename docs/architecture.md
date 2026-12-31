@@ -96,7 +96,7 @@ Three consequences worth knowing before changing anything here:
   missing an element, and a two-salt shelf does solve a target that does not mention the others. What makes
   a small shelf fail is that `RangeFactor` defaults to 1 — the tightest it goes — which turns every element
   the target names into an exact equality: the mix is over-constrained rather than disqualified. *Lower* the
-  factor and shelves that "cannot" solve begin to. Sulfur the target never mentions is unconstrained; any other
+  factor, which `IFertilizerOptimizer.Optimize` takes, and shelves that "cannot" solve begin to. Sulfur the target never mentions is unconstrained; any other
   macronutrient, and chloride, is then pinned to zero, the same as when you set it to zero.
 - **Bundles are not combinations.** The generator takes the whole shelf, then the shelf minus each salt in
   turn, capped by `MaxBundles`. That is `n + 1` linear programs for `n` salts, not `2ⁿ` — which is why the
@@ -259,7 +259,7 @@ anything depending on it is server-only. The problem is small enough that this c
 macronutrient bundle is at most 16 variables and 7 range constraints, and a full preset search is 22
 such problems.
 
-The library's own contribution to a download is **347 KB, or about 129 KB gzipped**, and the interface's 516 and 179 KB. Everything
+The library's own contribution to a download is **345 KB, or about 129 KB gzipped**, and the interface's 516 and 178 KB. Everything
 else is the .NET runtime and Blazor. [The site](site.md#how-long-it-takes-to-start) has the whole of it, and how long it takes to start.
 
 The site itself is a shell: `Program.cs`, the header, the footer, the pages around the calculator, the legal page, the 404 page

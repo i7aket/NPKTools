@@ -3,6 +3,10 @@
 What the library does beyond [the quick start](../README.md#quick-start), and why. Shorter pieces of code, each of them a test,
 are in the [examples](examples.md), and the signatures in the [API reference](api-reference.md).
 
+```bash
+dotnet add package SYT.NPKTools --version 1.0.0-rc.1
+```
+
 ## The search over preset bundles
 
 The older search takes no shelf. It tries the bundles of the [preset catalogue](architecture.md#the-preset-catalogue), macro and micro
@@ -109,12 +113,12 @@ This answers what a bare recipe cannot — which salt is responsible for the sul
 recipe for the target above with `S=60` left out, `N=150 P=50 K=200 Ca=100 Mg=50 L=100`:
 
 ```
-salt                                     g      N      P      K     Ca     Mg      S
-Calcium Nitrate Tetrahydrate          58.9   69.9    0.0    0.0  100.0    0.0    0.0
-Potassium Nitrate                     35.4   49.0    0.0  136.9    0.0    0.0    0.0
-Magnesium Sulfate Heptahydrate        23.4    0.0    0.0    0.0    0.0   23.0   30.4
-Potassium Dihydrogen Phosphate        22.0    0.0   50.0   63.1    0.0    0.0    0.0
-Magnesium Nitrate Hexahydrate         28.4   31.1    0.0    0.0    0.0   27.0    0.0
+salt                                                     g      N      P      K     Ca     Mg      S
+Calcium Nitrate, Pure Tetrahydrate (11.9% N, 17% Ca)  58.9   69.9    0.0    0.0  100.0    0.0    0.0
+Potassium Nitrate                                     35.4   49.0    0.0  136.9    0.0    0.0    0.0
+Magnesium Sulfate Heptahydrate (MGS)                  23.4    0.0    0.0    0.0    0.0   23.0   30.4
+Potassium Dihydrogen Phosphate (MKP)                  22.0    0.0   50.0   63.1    0.0    0.0    0.0
+Magnesium Nitrate Hexahydrate (MAG)                   28.4   31.1    0.0    0.0    0.0   27.0    0.0
 ```
 
 Every salt brings a counter-ion along with the nutrient you wanted, so an unrequested element is rarely
@@ -147,7 +151,7 @@ cations 17.47  anions 16.38  total 33.85 meq/L
 
 **The gap between the two sides is not an error.** Every salt is electrically neutral, so a recipe of
 nothing but salts balances exactly — and where it does not, the gap is the acid or base the recipe itself
-contributes. `AcidEquivalents` is that number, in meq/L of H⁺:
+contributes. `AcidEquivalents` is that number, in meq/L of H⁺. For a gram of the salt in a litre:
 
 | salt | AcidEquivalents | why |
 | --- | --- | --- |
@@ -157,8 +161,8 @@ contributes. `AcidEquivalents` is that number, in meq/L of H⁺:
 
 Positive means the recipe pulls pH down by itself, so less pH-down is needed than the water's alkalinity
 alone suggests. Negative means it pushes pH up. Across the preset bundles, fourteen of the seventeen
-macro salts come out at exactly zero; the three that do not are precisely the three with acid-base
-character.
+macro salts come out at exactly zero. The three that do not are precisely the three with acid-base
+character: the two above and urea phosphate, +6.33.
 
 ### Your water's alkalinity, for free
 
@@ -225,6 +229,9 @@ Ppm salts = calculator.CalculatePpm(mix, mix.WaterLiters);
 Ppm tank = salts.Plus(tap);
 ConductivityEstimate ec = tank.EstimateConductivity(tap.EstimatedAlkalinity());
 ```
+
+With the water of [the section above](#your-waters-alkalinity-for-free), and the first recipe for what it leaves of
+`N=150 P=50 K=210 Ca=160 Mg=50 S=65 L=100`:
 
 | what you measure | mS/cm |
 | --- | --- |
@@ -410,7 +417,8 @@ foreach (ConcentrateComponent c in plan.TankA.Components)
 
 The whole recipe's salt goes into the smaller volume, so a 100-liter recipe concentrated into 1 liter is
 1:100. Concentrating changes how much water the salt goes into, never how much salt is needed — the
-weights are the working recipe's weights, which is why the finished solution still lands on target:
+weights are the working recipe's weights, which is why the finished solution still lands on target. This is
+[the recipe the EC was predicted for](#predict-what-the-ec-meter-will-say):
 
 ```
 === working mix, 100 L ===
@@ -532,7 +540,7 @@ services.AddSingleton(NpkTools.CreateTargetParser());
 **Or take the optional extension package** and do it in one line:
 
 ```bash
-dotnet add package SYT.NPKTools.DependencyInjection --prerelease
+dotnet add package SYT.NPKTools.DependencyInjection --version 1.0.0-rc.1
 ```
 
 ```csharp

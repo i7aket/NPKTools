@@ -373,14 +373,18 @@ reader's language.
 **`ElementGroups`** — `Macro` (six), `Micro` (eight), `CounterIons` (Cl and Na), `All` (sixteen). Use these
 rather than writing the lists out; they are what the app's grids iterate.
 
-**`SolutionFinderSettings`** controls the search, and one field explains most surprises: `RangeFactor`
-defaults to **1, which is the tightest it goes** — every element the target names becomes an exact
-equality, and a value above 1 is rejected. So a short shelf that "cannot" solve is usually
-over-constrained rather than short of an element, and the way to loosen it is to *lower* the factor.
+**`SolutionFinderSettings`**, from `SolutionFinderSettingsBuilder`, is for `IFertilizerOptimizer.Optimize`. The `Find…`
+methods have their own, which want every element exactly. An element counts only if the settings give it a precision,
+`AddN(1)`; without one it is free, whatever the target says. `RangeFactor` is for all of them together, and the looser of the
+two decides. It defaults to **1, which is the tightest it goes** — an exact equality — and a value above 1 is rejected. So a
+short shelf that "cannot" solve is usually over-constrained rather than short of an element, and the way to loosen it is to
+*lower* the factor: [an example](examples.md#your-own-shelf-instead-of-the-catalogue).
 
-One nuance worth having: an element the target does not mention at all is unconstrained, but an element
-you explicitly set to zero is pinned to zero. `Ca=0` is a requirement, not a shrug.
-`BundleGenerationSettings.MaxBundles` caps how many subsets of your shelf are tried.
+One nuance worth having: an element with a precision that the target does not mention is held at zero, the same as with
+`Ca=0`. `FindMacroSolutions` does that to N, P, K, Ca, Mg and Cl, and leaves only sulfur free when it is not mentioned.
+`RecipeFinder` leaves free whatever is not mentioned.
+
+**`BundleGenerationSettings.MaxBundles`** caps how many subsets of your shelf are tried, 64 unless set.
 
 ## What is not API
 

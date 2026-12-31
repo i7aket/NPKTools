@@ -13,8 +13,15 @@ Five complete pages with the calculator. [The calculator on your page](../docs/y
 `html` and `react` show the calculator of <https://lab.mixsystems.net/npk/> in a frame. With every change, CI builds the React one
 from its lock file and uses both in Chrome with the site it has just built: `scripts/site-embed.mjs`.
 
-The other three take `SYT.NPKTools.Blazor` from NuGet and not from `src`, so they are not in the solution, and to run one
-before the first version is published, or with a change of your own, there has to be a package:
+The other three take `SYT.NPKTools.Blazor` from NuGet and not from `src`, so they are not in the solution. In an application of
+your own, the same reference is
+
+```bash
+dotnet add package SYT.NPKTools.Blazor --version 1.0.0-preview.1
+```
+
+and `SYT.NPKTools`, which `StaticSsr` works its recipe out with, comes along. If NuGet does not find that version, it is not out
+yet. Then, or to run a sample with a change of your own, make the package first:
 
 ```bash
 dotnet pack --configuration Release --output nupkgs
